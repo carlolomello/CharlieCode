@@ -39,10 +39,6 @@
       <stop offset="0%" stop-color="#15293c" />
       <stop offset="100%" stop-color="#091320" />
     </linearGradient>
-    <linearGradient id="frame" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#3b475e" />
-      <stop offset="100%" stop-color="#222b3b" />
-    </linearGradient>
     <clipPath id="squircle">
       <rect width="1024" height="1024" rx="232" />
     </clipPath>
@@ -52,93 +48,77 @@
     <rect width="1024" height="1024" fill="url(#bg)" />
     <rect width="1024" height="1024" fill="url(#glow)" />
 
-    <!-- sedia: solo lo schienale, dietro a tutto il resto -->
-    <rect x="176" y="520" width="410" height="290" rx="96" fill="#202939" />
+    <!-- scrivania -->
+    <rect x="96" y="720" width="832" height="36" rx="18" fill="url(#desk)" />
+    <rect x="96" y="720" width="832" height="12" rx="6" fill="#b3855a" opacity="0.55" />
+    <rect x="96" y="756" width="832" height="16" fill="#3f2c1d" />
+    <rect x="160" y="772" width="38" height="200" fill="#4a3322" />
+    <rect x="826" y="772" width="38" height="200" fill="#4a3322" />
 
-    <!-- monitor, dietro il bordo della scrivania -->
-    <rect x="596" y="372" width="316" height="262" rx="32" fill="url(#frame)" />
-    <rect x="613" y="389" width="282" height="200" rx="18" fill="url(#screen)" />
-    <rect x="633" y="420" width="94" height="15" rx="7.5" fill="#6ee7a8" />
-    <rect x="633" y="452" width="152" height="15" rx="7.5" fill="#7c9cff" />
-    <rect x="633" y="484" width="120" height="15" rx="7.5" fill="#a78bfa" />
-    <rect x="633" y="516" width="78" height="15" rx="7.5" fill="#6ee7a8" opacity="0.6" />
-    <rect x="633" y="548" width="134" height="15" rx="7.5" fill="#2f3c53" />
-    <path d="M716 634 H792 L806 694 H702 Z" fill="#2a3344" />
-    <ellipse cx="754" cy="696" rx="92" ry="13" fill="#212a38" />
+    <!-- portatile sulla scrivania -->
+    <rect x="372" y="596" width="280" height="172" rx="20" fill="url(#screen)" stroke="#2d3a4f" stroke-width="6" />
+    <rect x="396" y="620" width="104" height="16" rx="8" fill="#6ee7a8" />
+    <rect x="396" y="652" width="168" height="16" rx="8" fill="#7c9cff" />
+    <rect x="396" y="684" width="136" height="16" rx="8" fill="#a78bfa" />
+    <rect x="396" y="716" width="90" height="16" rx="8" fill="#6ee7a8" opacity="0.6" />
+    <path d="M336 768 H688 L660 800 H364 Z" fill="#2b3646" />
+    <rect x="476" y="772" width="72" height="6" rx="3" fill="#3c4d63" />
 
-    <!-- Charlie: busto, collo, braccia, testa -->
-    <path d="M246 720 V614 Q246 514 346 514 H462 Q562 514 562 614 V720 Z" fill="url(#shirt)" />
-    <path d="M246 646 Q246 514 386 514 Q526 514 526 646 L526 720 H246 Z" fill="#ffffff" opacity="0.06" />
-    <path d="M390 514 h46 v48 q-23 17 -46 0 Z" fill="#e8b492" />
-    <path d="M382 542 q40 36 80 0" stroke="#dfe8ff" stroke-width="9" stroke-linecap="round" fill="none" opacity="0.85" />
-    <path d="M356 606 q38 28 76 0" stroke="#ffffff" stroke-width="8" stroke-linecap="round" fill="none" opacity="0.15" />
+    <!-- Charlie: busto e braccia -->
+    <path d="M392 600 V500 Q392 410 480 410 H544 Q632 410 632 500 V600 Z" fill="url(#shirt)" />
+    <path d="M392 540 Q392 410 512 410 Q632 410 632 540 L632 600 H392 Z" fill="#ffffff" opacity="0.06" />
+    <path d="M492 410 h40 v44 q-20 16 -40 0 Z" fill="url(#skin)" />
 
-    <path d="M286 610 Q262 648 288 682" stroke="url(#sleeve)" stroke-width="38" stroke-linecap="round" fill="none" />
-    <path d="M520 610 Q546 648 520 682" stroke="url(#sleeve)" stroke-width="38" stroke-linecap="round" fill="none" />
+    <path d="M424 496 Q396 532 424 564" stroke="url(#sleeve)" stroke-width="46" stroke-linecap="round" fill="none" />
+    <path d="M600 496 Q628 532 600 564" stroke="url(#sleeve)" stroke-width="46" stroke-linecap="round" fill="none" />
+    <ellipse cx="420" cy="566" rx="34" ry="26" fill="url(#skin)" />
+    <ellipse cx="604" cy="564" rx="34" ry="26" fill="url(#skin)" />
 
-    <g transform="translate(404 342) scale(11.6)">
-      <ellipse cx="-15" cy="2" rx="2.7" ry="3.1" fill="url(#skin)" />
-      <ellipse cx="15" cy="2" rx="2.7" ry="3.1" fill="url(#skin)" />
-      <ellipse cx="0" cy="0" rx="15" ry="14.6" fill="url(#skin)" />
+    <!-- testa (senza barba) -->
+    <g transform="translate(512 248)">
+      <ellipse cx="-17" cy="2" rx="3" ry="3.4" fill="url(#skin)" />
+      <ellipse cx="17" cy="2" rx="3" ry="3.4" fill="url(#skin)" />
+      <ellipse cx="0" cy="0" rx="124" ry="120" fill="url(#skin)" />
 
-      <!-- capelli con la riga al lato -->
+      <!-- capelli (riga al lato), senza barba -->
       <g fill="url(#hair)">
-        <path d="M-15 -2.5 Q-14.5 -16.8 0 -17 Q14.5 -16.8 15 -2.5 Q8.5 -11 0 -11 Q-8.5 -11 -15 -2.5 Z" />
-        <path d="M-14.6 -7.8 Q-14.2 -14.4 -4.6 -14.6 Q3.8 -14.8 10.8 -10.6 Q12.9 -10.1 14.1 -8.4 Q8.4 -9.9 2.4 -9.4 Q-4 -9.2 -8.8 -7.8 Q-11.8 -6.8 -14.6 -7.8 Z" />
-        <path d="M-5.2 -14.1 Q-7.6 -12 -9.4 -9.2" stroke="url(#hair)" stroke-width="1.1" fill="none" opacity="0.55" />
-        <path d="M-14.7 -8.2 L-15.2 -3.6" stroke="url(#hair)" stroke-width="2.4" stroke-linecap="round" />
+        <path d="M-124 -28 Q-120 -140 0 -144 Q120 -140 124 -28 Q72 -96 0 -96 Q-72 -96 -124 -28 Z" />
+        <path d="M-120 -72 Q-116 -128 -40 -130 Q32 -132 96 -96 Q112 -92 122 -78 Q72 -92 20 -88 Q-32 -86 -72 -72 Q-96 -64 -120 -72 Z" />
+        <path d="M-44 -124 Q-64 -104 -80 -78" stroke="url(#hair)" stroke-width="10" fill="none" opacity="0.55" />
+        <path d="M-122 -76 L-126 -32" stroke="url(#hair)" stroke-width="22" stroke-linecap="round" />
       </g>
 
-      <!-- occhi dietro le lenti, occhiali da nerd -->
-      <ellipse cx="-7.5" cy="-3.2" rx="1.9" ry="2.3" fill="#16202c" />
-      <ellipse cx="7.5" cy="-3.2" rx="1.9" ry="2.3" fill="#16202c" />
-      <circle cx="-8.1" cy="-4" r="0.75" fill="#fff" opacity="0.92" />
-      <circle cx="6.9" cy="-4" r="0.75" fill="#fff" opacity="0.92" />
-      <rect x="-13" y="-7.8" width="11.4" height="8.6" rx="2.2" fill="url(#lens)" fill-opacity="0.34" stroke="#233043" stroke-width="1.5" />
-      <rect x="1.6" y="-7.8" width="11.4" height="8.6" rx="2.2" fill="url(#lens)" fill-opacity="0.34" stroke="#233043" stroke-width="1.5" />
-      <path d="M-1.6 -3.9 H1.6" stroke="#233043" stroke-width="1.5" stroke-linecap="round" />
-      <path d="M-13 -4.5 L-15.3 -5.1 M13 -4.5 L15.3 -5.1" stroke="#233043" stroke-width="1.4" stroke-linecap="round" />
+      <!-- occhi -->
+      <ellipse cx="-40" cy="-28" rx="16" ry="19" fill="#16202c" />
+      <ellipse cx="40" cy="-28" rx="16" ry="19" fill="#16202c" />
+      <circle cx="-46" cy="-36" r="7" fill="#fff" opacity="0.92" />
+      <circle cx="34" cy="-36" r="7" fill="#fff" opacity="0.92" />
 
-      <!-- sopracciglia, guance, barba, sorriso -->
-      <g stroke="#3a2b24" stroke-width="1.7" stroke-linecap="round">
-        <path d="M-11 -10.6 Q-8 -12 -5 -10.6" />
-        <path d="M5 -10.6 Q8 -12 11 -10.6" />
+      <!-- occhiali da nerd -->
+      <g>
+        <rect x="-92" y="-66" width="90" height="72" rx="18" fill="url(#lens)" fill-opacity="0.34" stroke="#233043" stroke-width="12" />
+        <rect x="2" y="-66" width="90" height="72" rx="18" fill="url(#lens)" fill-opacity="0.34" stroke="#233043" stroke-width="12" />
+        <path d="M-2 -32 H2" stroke="#233043" stroke-width="12" stroke-linecap="round" />
+        <path d="M-92 -38 L-116 -44 M92 -38 L116 -44" stroke="#233043" stroke-width="11" stroke-linecap="round" />
+        <path d="M-78 -54 L-56 -16" stroke="#fff" stroke-width="10" stroke-linecap="round" opacity="0.5" />
+        <path d="M18 -54 L40 -16" stroke="#fff" stroke-width="10" stroke-linecap="round" opacity="0.5" />
       </g>
-      <ellipse cx="-10.5" cy="4" rx="2.5" ry="1.6" fill="#ff9d9d" opacity="0.42" />
-      <ellipse cx="10.5" cy="4" rx="2.5" ry="1.6" fill="#ff9d9d" opacity="0.42" />
-      <g fill="url(#hair)">
-        <path d="M-13.2 -0.6 Q-13.6 7.6 0 13.6 Q13.6 7.6 13.2 -0.6 Q11 4.4 8.6 7.6 Q4.6 10.9 0 11 Q-4.6 10.9 -8.6 7.6 Q-11 4.4 -13.2 -0.6 Z" opacity="0.9" />
-        <path d="M-3.8 4.4 Q-1.4 3.2 0 4.2 Q1.4 3.2 3.8 4.4 Q2 5.4 0 4.9 Q-2 5.4 -3.8 4.4 Z" opacity="0.78" />
+
+      <!-- sopracciglia -->
+      <g stroke="#3a2b24" stroke-width="14" stroke-linecap="round">
+        <path d="M-80 -86 Q-52 -100 -24 -86" />
+        <path d="M24 -86 Q52 -100 80 -86" />
       </g>
-      <path d="M-3 6.4 Q0 9 3 6.4" stroke="#7a3f3a" stroke-width="1.8" stroke-linecap="round" fill="none" />
+
+      <!-- guance -->
+      <ellipse cx="-84" cy="20" rx="22" ry="14" fill="#ff9d9d" opacity="0.42" />
+      <ellipse cx="84" cy="20" rx="22" ry="14" fill="#ff9d9d" opacity="0.42" />
+
+      <!-- sorriso -->
+      <path d="M-26 44 Q0 72 26 44" stroke="#7a3f3a" stroke-width="14" stroke-linecap="round" fill="none" />
     </g>
 
-    <!-- scrivania davanti a Charlie: piano, bordo, gambe -->
-    <rect x="64" y="700" width="896" height="34" rx="17" fill="url(#desk)" />
-    <rect x="64" y="700" width="896" height="11" rx="5.5" fill="#b3855a" opacity="0.55" />
-    <rect x="64" y="734" width="896" height="16" fill="#3f2c1d" />
-    <rect x="126" y="750" width="36" height="280" fill="#4a3322" />
-    <rect x="862" y="750" width="36" height="280" fill="#4a3322" />
-
-    <!-- tastiera sulla scrivania, mani sopra -->
-    <rect x="248" y="688" width="326" height="44" rx="15" fill="#1b2433" stroke="#2d3a4f" stroke-width="4" />
-    <g fill="#3c4d63">
-      <rect x="278" y="702" width="58" height="8" rx="4" />
-      <rect x="348" y="702" width="58" height="8" rx="4" />
-      <rect x="418" y="702" width="58" height="8" rx="4" />
-      <rect x="488" y="702" width="48" height="8" rx="4" />
-      <rect x="328" y="716" width="150" height="8" rx="4" />
-    </g>
-    <ellipse cx="288" cy="686" rx="30" ry="22" fill="url(#skin)" />
-    <ellipse cx="522" cy="684" rx="30" ry="22" fill="url(#skin)" />
-
-    <!-- tazza fumante a sinistra -->
-    <rect x="140" y="628" width="72" height="64" rx="15" fill="#e7ecf3" />
-    <rect x="140" y="628" width="72" height="13" rx="6.5" fill="#c9d3e2" />
-    <path d="M212 646 q28 4 0 32" stroke="#e7ecf3" stroke-width="11" fill="none" stroke-linecap="round" />
-    <path d="M162 606 q10 -18 -2 -32 M188 606 q10 -18 -2 -32" stroke="#9fb0c6" stroke-width="7" stroke-linecap="round" opacity="0.5" fill="none" />
-
-    <!-- luce dello schermo sul bordo della scrivania -->
-    <path d="M604 700 H906" stroke="#7c9cff" stroke-width="6" stroke-linecap="round" opacity="0.3" />
+    <!-- luce dello schermo -->
+    <path d="M380 768 H644" stroke="#7c9cff" stroke-width="6" stroke-linecap="round" opacity="0.3" />
   </g>
 </svg>
