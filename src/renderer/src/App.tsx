@@ -60,20 +60,77 @@ function formatTokens(value: number): string {
 }
 
 /**
- * The settings drawer has six independent jobs. One long scroll hid the last
- * two behind everything else, so each job is a tab: the drawer shows one
- * section at a time and the tab bar never scrolls away.
+ * Settings are four groups, not six equal tabs: connection, project,
+ * extensions, security. A grouped navigation says what each section is for,
+ * and the pane shows one section at a time.
  */
 type DrawerSection = 'models' | 'plugins' | 'project' | 'skills' | 'permissions' | 'instructions'
 
-const DRAWER_SECTIONS: { id: DrawerSection; label: string }[] = [
-  { id: 'models', label: 'Modelli' },
-  { id: 'plugins', label: 'Plugin' },
-  { id: 'project', label: 'Progetto' },
-  { id: 'skills', label: 'Skill' },
-  { id: 'permissions', label: 'Permessi' },
-  { id: 'instructions', label: 'Istruzioni' }
+interface DrawerGroup {
+  label: string
+  sections: { id: DrawerSection; label: string; hint: string; glyph: string }[]
+}
+
+const DRAWER_GROUPS: DrawerGroup[] = [
+  {
+    label: 'Connessioni',
+    sections: [
+      {
+        id: 'models',
+        label: 'Modelli e chiavi',
+        hint: 'Provider, chiavi, catalogo e endpoint raggiungibili.',
+        glyph: '◈'
+      }
+    ]
+  },
+  {
+    label: 'Progetto',
+    sections: [
+      {
+        id: 'project',
+        label: 'Progetto',
+        hint: 'Cartella aperta, memoria e routing dei subagenti.',
+        glyph: '▤'
+      },
+      {
+        id: 'instructions',
+        label: 'Istruzioni',
+        hint: 'AGENTS.md, CHARLIECODE.md e regole globali.',
+        glyph: '✎'
+      }
+    ]
+  },
+  {
+    label: 'Estensioni',
+    sections: [
+      {
+        id: 'plugins',
+        label: 'Plugin',
+        hint: 'Memoria, consigliere di setup e lettura del web.',
+        glyph: '❖'
+      },
+      {
+        id: 'skills',
+        label: 'Skill',
+        hint: 'Procedure riutilizzabili, globali o del progetto.',
+        glyph: '✦'
+      }
+    ]
+  },
+  {
+    label: 'Sicurezza',
+    sections: [
+      {
+        id: 'permissions',
+        label: 'Permessi',
+        hint: 'Cosa può fare l’agente senza chiedere.',
+        glyph: '⛨'
+      }
+    ]
+  }
 ]
+
+const DRAWER_SECTIONS = DRAWER_GROUPS.flatMap((group) => group.sections)
 
 function modelLabel(model: ModelEntry): string {
   // "gratis", not a star: the star now belongs to the favorites toggle.
@@ -135,6 +192,7 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false)
   /** Which drawer section is on screen; the drawer is tabbed, not scrolled. */
   const [drawerTab, setDrawerTab] = useState<DrawerSection>('models')
+  const activeSection = DRAWER_SECTIONS.find((section) => section.id === drawerTab) ?? DRAWER_SECTIONS[0]!
   const [keyDrafts, setKeyDrafts] = useState<Record<string, string>>({})
   const [newProvider, setNewProvider] = useState({ id: '', label: '', baseUrl: '' })
   const [dragging, setDragging] = useState(false)
@@ -1567,30 +1625,57 @@ export default function App() {
 
       {settingsOpen && (
         <div className="overlay" onClick={() => setSettingsOpen(false)}>
-          <div className="drawer" ref={drawerRef} onClick={(event) => event.stopPropagation()}>
+          <div className="drawer drawer-wide" ref={drawerRef} onClick={(event) => event.stopPropagation()}>
             <div className="drawer-head">
-              <h2>Impostazioni</h2>
-              <button className="ghost" onClick={() => setSettingsOpen(false)}>
+              <div>
+                <h2>Impostazioni</h2>
+                <p className="drawer-sub">
+                  Connessioni, comportamento, estensioni e sicurezza in un posto solo.
+                </p>
+              </div>
+              <button
+                className="ghost icon"
+                onClick={() => setSettingsOpen(false)}
+                title="Chiudi le impostazioni"
+                aria-label="Chiudi le impostazioni"
+              >
                 ✕
               </button>
             </div>
 
-            <nav className="drawer-tabs" role="tablist" aria-label="Sezioni delle impostazioni">
-              {DRAWER_SECTIONS.map((section) => (
-                <button
-                  key={section.id}
-                  role="tab"
-                  aria-selected={drawerTab === section.id}
-                  className={`drawer-tab ${drawerTab === section.id ? 'active' : ''}`}
-                  onClick={() => {
-                    setDrawerTab(section.id)
-                    drawerRef.current?.scrollTo({ top: 0 })
-                  }}
-                >
-                  {section.label}
-                </button>
-              ))}
-            </nav>
+            <div className="drawer-body">
+              <nav className="settings-nav" role="tablist" aria-label="Sezioni delle impostazioni">
+                {DRAWER_GROUPS.map((group) => (
+                  <div key={group.label} className="settings-group">
+                    <div className="settings-group-label" aria-hidden="true">
+                      {group.label}
+                    </div>
+                    {group.sections.map((section) => (
+                      <button
+                        key={section.id}
+                        role="tab"
+                        aria-selected={drawerTab === section.id}
+                        className={`settings-nav-item ${drawerTab === section.id ? 'active' : ''}`}
+                        onClick={() => {
+                          setDrawerTab(section.id)
+                          drawerRef.current?.scrollTo({ top: 0 })
+                        }}
+                      >
+                        <span className="settings-nav-glyph" aria-hidden="true">
+                          {section.glyph}
+                        </span>
+                        <span className="settings-nav-text">
+                          <span className="settings-nav-label">{section.label}</span>
+                          <span className="settings-nav-hint">{section.hint}</span>
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                ))}
+              </nav>
+
+              <div className="settings-pane">
+                <p className="settings-pane-hint">{activeSection.hint}</p>
 
             {drawerTab === 'models' && (
               <>
@@ -2046,6 +2131,8 @@ export default function App() {
               {updateCheck === 'unknown' && (
                 <span className="muted small">Controllo non riuscito: riprova più tardi.</span>
               )}
+            </div>
+              </div>
             </div>
           </div>
         </div>

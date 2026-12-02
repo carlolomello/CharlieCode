@@ -79,13 +79,27 @@ describe('TurnEmitter', () => {
     })
 
     expect(turn.toolCalls).toBe(1)
-    expect(events[0]).toMatchObject({ type: 'tool-call', id: 'cli-write-src/a.ts' })
+    expect(events[0]).toMatchObject({ type: 'tool-call', id: 'cli-write-1' })
     expect(events[1]).toMatchObject({
       type: 'tool-result',
       name: 'cli-write',
       summary: '2 aggiunte, 1 rimosse',
       diff: { path: 'src/a.ts' }
     })
+  })
+
+  it('due scritture sullo stesso file restano due righe distinte', () => {
+    const { events, turn } = setup()
+    const write = { path: 'src/a.ts', title: 'src/a.ts', summary: 'ok' }
+
+    turn.fileWrite(write)
+    turn.fileWrite(write)
+
+    const calls = events.filter((event) => event.type === 'tool-call')
+    const ids = calls.map((event) => (event.type === 'tool-call' ? event.id : ''))
+    expect(calls).toHaveLength(2)
+    expect(new Set(ids).size).toBe(2)
+    expect(turn.toolCalls).toBe(2)
   })
 
   it('riporta token e step del worker solo quando ci sono', () => {

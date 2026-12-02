@@ -191,7 +191,10 @@ export class TurnEmitter {
   /** A file a CLI wrote: it counts as a tool row, so the turn reports it. */
   fileWrite(input: { path: string; title: string; summary: string; diff?: FileDiff }): void {
     this.writes += 1
-    const id = `${this.idPrefix}-write-${input.path}`
+    // The same file can be written twice in one turn (a write, then an edit).
+    // Keying the row by path produced two rows with the same id: a `tool-result`
+    // updated both of them, so the transcript showed the same change twice.
+    const id = this.nextId('write')
     this.emit({
       type: 'tool-call',
       id,
@@ -265,6 +268,7 @@ export class TurnEmitter {
     this.generated += 1
     return `${this.idPrefix}-${kind}-${this.generated}`
   }
+
 
   private pair(
     id: string,

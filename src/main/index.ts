@@ -147,6 +147,12 @@ const cancellations = new Map<string, TurnCancellation>()
 const subagentRetries = new Map<string, SubagentRetries>()
 
 /** Permission prompts waiting for the renderer: permissionId → resolver. */
+/**
+ * The async turn behind a requestId. `chat:stop` waits for it: the final
+ * message is persisted after the abort, and a caller that reloads the session
+ * straight away must not read the last draft without its tail.
+ */
+const turns = new Map<string, Promise<void>>()
 const permissionResolvers = new Map<string, (decision: PermissionDecision) => void>()
 const permissionRequests = new Map<string, string>()
 
@@ -256,12 +262,14 @@ async function assertWorkspace(path: unknown): Promise<string> {
 
 function createWindow(): BrowserWindow {
   const window = new BrowserWindow({
-    width: 1320,
-    height: 880,
-    minWidth: 980,
-    minHeight: 640,
+    width: 1360,
+    height: 900,
+    // Narrow layouts need room to exist: at 980 the 1080px breakpoint only had
+    // a 100px band, so the compact shell was effectively unreachable.
+    minWidth: 720,
+    minHeight: 600,
     show: false,
-    backgroundColor: '#0e1116',
+    backgroundColor: '#0b0e14',
     title: 'CharlieCode',
     titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
     ...(process.platform === 'darwin' ? { trafficLightPosition: { x: 16, y: 18 } } : {}),
@@ -294,7 +302,9 @@ function createWindow(): BrowserWindow {
 
   // The app needs no camera, microphone, geolocation or notifications. Copy
   // still works: clipboard writes are the only permission we grant.
-  const allowedPermissions = new Set<string>(['clipboard-sanitized-write', 'clipboard-read'])
+  // Reads are not granted: a renderer that can read the clipboard can exfiltrate
+  // whatever the user copied. Copy and paste inside the app keep working.
+  const allowedPermissions = new Set<string>(['clipboard-sanitized-write'])
   window.webContents.session.setPermissionRequestHandler(
     (_contents, permission, callback) => callback(allowedPermissions.has(permission))
   )
@@ -1220,7 +1230,7 @@ hanno priorità su queste.
         workspacePath: workspace
       })
 
-      void (async () => {
+      const turn = (async (): Promise<void> => {
         let text = ''
         let usedModel = payload.modelKey
         let meta: string | undefined
@@ -1420,7 +1430,12 @@ hanno priorità su queste.
                 messages: [],
                 system,
                 effort: payload.effort,
-                maxOutputTokens: Math.min(payload.maxOutputTokens ?? 4096, 32_000),
+                // The engine owns the budget (`outputTokenBudget`: a quarter of the
+                // model's window). A hard 4096 here cut a long `write` mid-file,
+                // which is the exact bug that budget was introduced to fix.
+                ...(payload.maxOutputTokens !== undefined
+                  ? { maxOutputTokens: Math.min(payload.maxOutputTokens, 32_000) }
+                  : {}),
                 signal: controller.signal,
                 mode: payload.mode ?? 'build',
                 ...(payload.team ? { team: true } : {})
@@ -1509,25 +1524,30 @@ hanno priorità su queste.
                 title: saved?.title ?? session.title,
                 updatedAt: saved?.updatedAt ?? new Date().toISOString()
               })
-              sender.send('charliecode:chat:end', { requestId: payload.requestId })
             }
           } catch (persistError) {
             console.error('[charliecode] impossibile salvare la sessione:', persistError)
           }
+          turns.delete(payload.requestId)
         }
       })()
+      turns.set(payload.requestId, turn)
+      void turn
 
       return { ok: true, sessionId: session.id }
     }
   )
 
-  ipcMain.handle('charliecode:chat:stop', (_event, requestId: string): void => {
+  ipcMain.handle('charliecode:chat:stop', async (_event, requestId: string): Promise<void> => {
+    // Read before aborting: the turn's own `finally` removes the entry.
+    const turn = turns.get(requestId)
     inFlight.get(requestId)?.abort()
     inFlight.delete(requestId)
     for (const [permissionId, owner] of permissionRequests) {
       if (owner !== requestId) continue
       permissionResolvers.get(permissionId)?.('deny')
     }
+    await turn?.catch(() => undefined)
   })
 
   /**

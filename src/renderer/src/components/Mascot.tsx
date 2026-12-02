@@ -1,496 +1,360 @@
+import { useId } from 'react'
+
 /**
- * Charlie, in pixel art.
+ * Charlie, disegnato.
  *
- * A full-body little guy with glasses and a fringe falling over them, drawn on a
- * 32×32 grid so every pixel stays crisp at any size. Two poses:
+ * Era una griglia 32×32 di `<rect>`: a ogni dimensione sembrava un pupazzo di
+ * pixel. Ora è un personaggio a curve, con un gradiente morbido sulla maglia,
+ * occhiali tondi e un respiro lento. Le espressioni sono nella faccia (occhi e
+ * sopracciglia), non nella posizione di un pixel, e ogni variante riusa lo
+ * stesso disegno.
  *
- * - `Mascot` walks (two-frame sprite swap, legs and arms mirrored, one-pixel bob)
- * - `MascotDesk` sits at a desk typing when the agent is working
+ * - `Mascot` sta in piedi e respira
+ * - `MascotDesk` scrive al portatile quando l'agente lavora
+ * - `MascotTeam` supervisiona i subagenti, ognuno al suo computer
+ *
+ * La mascotte è decorativa: `aria-hidden`, non intercetta click e non sposta il
+ * contenuto quando si muove.
  */
 export type MascotMood = 'idle' | 'thinking' | 'happy' | 'worried'
 
-interface MascotProps {
+interface GradientIds {
+  skin: string
+  hair: string
+  shirt: string
+  lens: string
+  screen: string
+  desk: string
+}
+
+function useGradientIds(prefix: string): GradientIds {
+  // `useId` contains colons, which are not valid in an SVG id reference.
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '')
+  return {
+    skin: `${prefix}-skin-${uid}`,
+    hair: `${prefix}-hair-${uid}`,
+    shirt: `${prefix}-shirt-${uid}`,
+    lens: `${prefix}-lens-${uid}`,
+    screen: `${prefix}-screen-${uid}`,
+    desk: `${prefix}-desk-${uid}`
+  }
+}
+
+function Defs({ ids }: { ids: GradientIds }): React.JSX.Element {
+  return (
+    <defs>
+      <linearGradient id={ids.skin} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor="#ffe3cc" />
+        <stop offset="100%" stopColor="#efbd9b" />
+      </linearGradient>
+      <linearGradient id={ids.hair} x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stopColor="#4b3a32" />
+        <stop offset="100%" stopColor="#2b201c" />
+      </linearGradient>
+      <linearGradient id={ids.shirt} x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stopColor="#9ab4ff" />
+        <stop offset="52%" stopColor="#6f92ff" />
+        <stop offset="100%" stopColor="#a78bfa" />
+      </linearGradient>
+      <linearGradient id={ids.lens} x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stopColor="#eef6ff" stopOpacity="0.95" />
+        <stop offset="100%" stopColor="#b7d2ff" stopOpacity="0.62" />
+      </linearGradient>
+      <linearGradient id={ids.screen} x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stopColor="#122738" />
+        <stop offset="100%" stopColor="#0c1622" />
+      </linearGradient>
+      <linearGradient id={ids.desk} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor="#4a3a2e" />
+        <stop offset="100%" stopColor="#33261d" />
+      </linearGradient>
+    </defs>
+  )
+}
+
+/** Faccia di Charlie, disegnata attorno all'origine: si riusa a ogni scala. */
+function Head({
+  mood,
+  ids,
+  still
+}: {
+  mood: MascotMood
+  ids: GradientIds
+  still?: boolean
+}): React.JSX.Element {
+  return (
+    <g>
+      <ellipse cx={-15} cy={2} rx={2.7} ry={3.1} fill={`url(#${ids.skin})`} />
+      <ellipse cx={15} cy={2} rx={2.7} ry={3.1} fill={`url(#${ids.skin})`} />
+      <ellipse cx={0} cy={0} rx={15} ry={14.6} fill={`url(#${ids.skin})`} />
+
+      {/* capelli: calotta + ciuffo che cade sulla fronte */}
+      <path
+        d="M-15 -2.5 Q-14.5 -16.5 0 -16.5 Q14.5 -16.5 15 -2.5 Q8.5 -11 0 -11 Q-8.5 -11 -15 -2.5 Z"
+        fill={`url(#${ids.hair})`}
+      />
+      <path
+        d="M-11 -5.5 Q-7 2 -2 -6 Q2.5 2 7 -6 Q10 -1 12 -4"
+        stroke={`url(#${ids.hair})`}
+        strokeWidth={4.2}
+        strokeLinecap="round"
+        fill="none"
+      />
+
+      {/* occhiali tondi, con un riflesso che scorre */}
+      <g className={still ? undefined : 'mc-shine'}>
+        <rect
+          x={-13}
+          y={-7.5}
+          width={11}
+          height={9}
+          rx={4.2}
+          fill={`url(#${ids.lens})`}
+          stroke="#1b2534"
+          strokeWidth={2.1}
+        />
+        <rect
+          x={2}
+          y={-7.5}
+          width={11}
+          height={9}
+          rx={4.2}
+          fill={`url(#${ids.lens})`}
+          stroke="#1b2534"
+          strokeWidth={2.1}
+        />
+      </g>
+      <path d="M-2 -3.6 H2" stroke="#1b2534" strokeWidth={2.1} strokeLinecap="round" />
+      <path d="M-13 -4.2 L-15.6 -4.8 M13 -4.2 L15.6 -4.8" stroke="#1b2534" strokeWidth={2} strokeLinecap="round" />
+
+      {mood === 'happy' ? (
+        <g stroke="#1b2534" strokeWidth={2} strokeLinecap="round" fill="none">
+          <path d="M-10.5 -3.4 Q-7.5 -6.6 -4.5 -3.4" />
+          <path d="M4.5 -3.4 Q7.5 -6.6 10.5 -3.4" />
+        </g>
+      ) : (
+        <g className={still ? undefined : 'mc-eyes'}>
+          <ellipse cx={-7.5} cy={-3.2} rx={1.9} ry={2.3} fill="#16202c" />
+          <ellipse cx={7.5} cy={-3.2} rx={1.9} ry={2.3} fill="#16202c" />
+          <circle cx={-8.1} cy={-4} r={0.75} fill="#fff" opacity={0.92} />
+          <circle cx={6.9} cy={-4} r={0.75} fill="#fff" opacity={0.92} />
+        </g>
+      )}
+
+      {/* sopracciglia: è qui che si legge l'umore */}
+      {mood === 'worried' ? (
+        <g stroke="#3a2b24" strokeWidth={1.7} strokeLinecap="round">
+          <path d="M-11 -11.5 L-5 -9.6" />
+          <path d="M11 -11.5 L5 -9.6" />
+        </g>
+      ) : mood === 'thinking' ? (
+        <g stroke="#3a2b24" strokeWidth={1.7} strokeLinecap="round">
+          <path d="M-11 -10.4 Q-8 -11.8 -5 -10.4" />
+          <path d="M5 -11.6 Q8 -12.6 11 -10.6" />
+        </g>
+      ) : (
+        <g stroke="#3a2b24" strokeWidth={1.7} strokeLinecap="round">
+          <path d="M-11 -10.6 Q-8 -12 -5 -10.6" />
+          <path d="M5 -10.6 Q8 -12 11 -10.6" />
+        </g>
+      )}
+
+      <ellipse cx={-10.5} cy={4} rx={2.5} ry={1.6} fill="#ff9d9d" opacity={0.42} />
+      <ellipse cx={10.5} cy={4} rx={2.5} ry={1.6} fill="#ff9d9d" opacity={0.42} />
+
+      {mood === 'happy' ? (
+        <path d="M-4 6 Q0 10.6 4 6" stroke="#7a3f3a" strokeWidth={1.8} strokeLinecap="round" fill="none" />
+      ) : mood === 'worried' ? (
+        <path d="M-3 8 Q0 5.8 3 8" stroke="#7a3f3a" strokeWidth={1.8} strokeLinecap="round" fill="none" />
+      ) : mood === 'thinking' ? (
+        <path d="M-1.6 7 H2.4" stroke="#7a3f3a" strokeWidth={1.8} strokeLinecap="round" />
+      ) : (
+        <path d="M-3 6.4 Q0 9 3 6.4" stroke="#7a3f3a" strokeWidth={1.8} strokeLinecap="round" fill="none" />
+      )}
+    </g>
+  )
+}
+
+/** Corpo in piedi: felpa con gradiente, mani tonde, scarpe morbide. */
+function StandingBody({ ids, still }: { ids: GradientIds; still?: boolean }): React.JSX.Element {
+  return (
+    <g className={still ? undefined : 'mc-breathe'}>
+      <ellipse cx={0} cy={44} rx={19} ry={3.6} fill="#000" opacity={0.32} />
+      <rect x={-9} y={22} width={7.5} height={20} rx={3.75} fill="#2a3244" />
+      <rect x={1.5} y={22} width={7.5} height={20} rx={3.75} fill="#2a3244" />
+      <ellipse cx={-5.2} cy={42} rx={6} ry={3.2} fill="#eef3fb" />
+      <ellipse cx={5.2} cy={42} rx={6} ry={3.2} fill="#eef3fb" />
+
+      <path
+        d="M-14 0 Q-14 -5 -8 -6 L8 -6 Q14 -5 14 0 L15 19 Q15 25 9 25 L-9 25 Q-15 25 -15 19 Z"
+        fill={`url(#${ids.shirt})`}
+      />
+      <path d="M-6 -6 Q0 -1.5 6 -6" stroke="#e9f0ff" strokeWidth={1.6} fill="none" opacity={0.75} />
+      <path d="M0 -4 V3" stroke="#e9f0ff" strokeWidth={1.4} opacity={0.55} />
+      <path d="M-9 14 Q0 19 9 14" stroke="#ffffff" strokeWidth={1.3} opacity={0.25} fill="none" />
+
+      <path
+        d="M-14 0 Q-19 5 -18 15"
+        stroke={`url(#${ids.shirt})`}
+        strokeWidth={7}
+        strokeLinecap="round"
+        fill="none"
+      />
+      <path
+        d="M14 0 Q19 5 18 15"
+        stroke={`url(#${ids.shirt})`}
+        strokeWidth={7}
+        strokeLinecap="round"
+        fill="none"
+      />
+      <circle cx={-18} cy={16} r={3.2} fill={`url(#${ids.skin})`} />
+      <circle cx={18} cy={16} r={3.2} fill={`url(#${ids.skin})`} />
+    </g>
+  )
+}
+
+export interface MascotProps {
   size?: number
   mood?: MascotMood
   className?: string
-  /** Freeze the walk cycle, e.g. for a static avatar. */
+  /** Ferma respiro e battito di ciglia (avatar statico). */
   still?: boolean
 }
 
-const HAIR = '#3a2a22'
-const HAIR_LIGHT = '#5a4133'
-const SKIN = '#f3c9a2'
-const SKIN_SHADE = '#d9a97f'
-const FRAME = '#1b2430'
-const LENS = '#d6efff'
-const PUPIL = '#101820'
-const SHIRT = '#262a31'
-const SHIRT_DARK = '#191c21'
-const SLEEVE = '#2f343c'
-const SHIRT_EDGE = '#3d434d'
-const PANTS = '#6b4a2f'
-const PANTS_DARK = '#553a25'
-const SHOE = '#f2f5f9'
-const SHOE_DARK = '#c7ced8'
-const MOUTH = '#7a3f3a'
-const DESK = '#5a4633'
-const DESK_DARK = '#3f3124'
-const SCREEN = '#0d1a24'
-const SCREEN_LINE = '#57d6a8'
-const SCREEN_LINE_2 = '#5b86ff'
-
-/** One pixel-grid rectangle. */
-function px(x: number, y: number, w: number, h: number, fill: string): React.JSX.Element {
-  return <rect x={x} y={y} width={w} height={h} fill={fill} />
-}
-
-function Head({ mood }: { mood: MascotMood }): React.JSX.Element {
+export function Mascot({ size = 120, mood = 'idle', className, still }: MascotProps): React.JSX.Element {
+  const ids = useGradientIds('m')
   return (
-    <g>
-      {/* hair silhouette + ears */}
-      {px(9, 5, 2, 10, HAIR)}
-      {px(21, 5, 2, 10, HAIR)}
-      {px(10, 11, 1, 3, SKIN_SHADE)}
-      {px(21, 11, 1, 3, SKIN_SHADE)}
-
-      {/* face */}
-      {px(12, 7, 8, 9, SKIN)}
-
-      {/* hair: top, cowlick, forehead */}
-      {px(11, 3, 10, 1, HAIR)}
-      {px(10, 4, 12, 4, HAIR)}
-      {px(11, 7, 10, 2, HAIR)}
-      {px(14, 2, 2, 1, HAIR)}
-      {px(15, 1, 1, 1, HAIR)}
-      {px(13, 4, 3, 1, HAIR_LIGHT)}
-      {px(18, 4, 2, 1, HAIR_LIGHT)}
-
-      {/* glasses: two lenses, bridge, temples */}
-      {px(9, 11, 2, 1, FRAME)}
-      {px(21, 11, 2, 1, FRAME)}
-      {px(11, 10, 4, 4, FRAME)}
-      {px(17, 10, 4, 4, FRAME)}
-      {px(15, 11, 2, 1, FRAME)}
-      {px(12, 11, 2, 2, LENS)}
-      {px(18, 11, 2, 2, LENS)}
-      {px(mood === 'worried' ? 12 : 13, 12, 1, 1, PUPIL)}
-      {px(mood === 'worried' ? 18 : 19, 12, 1, 1, PUPIL)}
-
-      {/* fringe strands, drawn after the glasses so they fall in front */}
-      {px(12, 9, 1, 3, HAIR)}
-      {px(14, 9, 1, 2, HAIR)}
-      {px(18, 9, 1, 3, HAIR)}
-      {px(20, 9, 1, 2, HAIR)}
-      {px(13, 9, 1, 1, HAIR_LIGHT)}
-
-      {/* cheeks + mouth */}
-      {px(11, 13, 1, 1, '#ef9d9d')}
-      {px(20, 13, 1, 1, '#ef9d9d')}
-      {mood === 'happy'
-        ? px(14, 14, 4, 1, MOUTH)
-        : mood === 'worried'
-          ? px(15, 14, 2, 1, MOUTH)
-          : mood === 'thinking'
-            ? px(15, 14, 1, 1, MOUTH)
-            : px(15, 14, 2, 1, MOUTH)}
-    </g>
+    <span className={`mascot ${className ?? ''}`} aria-hidden="true">
+      <svg width={size} height={size} viewBox="0 0 80 92" fill="none">
+        <Defs ids={ids} />
+        <g transform="translate(40 20)">
+          <Head mood={mood} ids={ids} {...(still ? { still } : {})} />
+        </g>
+        <g transform="translate(40 44)">
+          <StandingBody ids={ids} {...(still ? { still } : {})} />
+        </g>
+        {mood === 'thinking' && !still && (
+          <g fill="#b9c9ff" opacity={0.85}>
+            <circle className="mc-bubble" cx={62} cy={18} r={2.4} />
+            <circle className="mc-bubble" cx={66} cy={12} r={1.8} />
+            <circle className="mc-bubble" cx={69} cy={7} r={1.3} />
+          </g>
+        )}
+      </svg>
+    </span>
   )
 }
 
-function Torso(): React.JSX.Element {
-  return (
-    <g>
-      {px(12, 16, 3, 1, SHIRT_DARK)}
-      {px(17, 16, 3, 1, SHIRT_DARK)}
-      {px(15, 16, 2, 1, SKIN_SHADE)}
-      {px(14, 15, 4, 1, SKIN)}
-      {px(11, 17, 10, 7, SHIRT)}
-      {px(11, 17, 10, 1, SHIRT_EDGE)}
-      {px(13, 18, 6, 1, SHIRT_DARK)}
-      {px(15, 19, 1, 2, SHIRT_DARK)}
-      {px(14, 21, 4, 1, SHIRT_DARK)}
-    </g>
-  )
-}
-
-/**
- * Frame A: left leg forward (shoe lower and wider), right arm swung forward.
- * The displacement is deliberately exaggerated: at 38px a subtle step reads as
- * "standing still with a twitch".
- */
-function FrameA(): React.JSX.Element {
-  return (
-    <g className="walk-frame-a">
-      {/* left arm down/back, right arm forward/up */}
-      {px(8, 17, 2, 6, SLEEVE)}
-      {px(8, 23, 2, 1, SKIN)}
-      {px(22, 17, 2, 3, SLEEVE)}
-      {px(22, 20, 2, 1, SKIN)}
-      {/* left leg forward, right leg bent back */}
-      {px(13, 24, 2, 5, PANTS)}
-      {px(13, 28, 1, 1, PANTS_DARK)}
-      {px(11, 29, 4, 1, SHOE)}
-      {px(18, 23, 2, 4, PANTS)}
-      {px(18, 27, 3, 1, SHOE_DARK)}
-    </g>
-  )
-}
-
-/** Frame B: mirrored — right leg forward, left arm swung forward. */
-function FrameB(): React.JSX.Element {
-  return (
-    <g className="walk-frame-b">
-      {px(8, 17, 2, 3, SLEEVE)}
-      {px(8, 20, 2, 1, SKIN)}
-      {px(22, 17, 2, 6, SLEEVE)}
-      {px(22, 23, 2, 1, SKIN)}
-      {px(13, 23, 2, 4, PANTS)}
-      {px(13, 27, 3, 1, SHOE_DARK)}
-      {px(17, 24, 2, 5, PANTS)}
-      {px(18, 28, 1, 1, PANTS_DARK)}
-      {px(17, 29, 4, 1, SHOE)}
-    </g>
-  )
-}
-
-/** Feet together, arms down: what Charlie does between walks. */
-function Standing(): React.JSX.Element {
-  return (
-    <g className="pose-stand">
-      {px(8, 17, 2, 6, SLEEVE)}
-      {px(8, 23, 2, 1, SKIN)}
-      {px(22, 17, 2, 6, SLEEVE)}
-      {px(22, 23, 2, 1, SKIN)}
-      {px(13, 24, 2, 5, PANTS)}
-      {px(12, 29, 3, 1, SHOE)}
-      {px(17, 24, 2, 5, PANTS)}
-      {px(17, 29, 3, 1, SHOE)}
-    </g>
-  )
-}
-
-/** Standing with a hand on the chin and a thought bubble. */
-function Thinking(): React.JSX.Element {
-  return (
-    <g className="pose-think">
-      {px(8, 17, 2, 6, SLEEVE)}
-      {px(8, 23, 2, 1, SKIN)}
-      {px(21, 18, 2, 3, SLEEVE)}
-      {px(19, 15, 3, 2, SLEEVE)}
-      {px(18, 14, 2, 1, SKIN_SHADE)}
-      {px(13, 24, 2, 5, PANTS)}
-      {px(12, 29, 3, 1, SHOE)}
-      {px(17, 24, 2, 5, PANTS)}
-      {px(17, 29, 3, 1, SHOE)}
-      {/* thought bubble */}
-      {px(24, 4, 5, 4, '#e8eef7')}
-      {px(23, 7, 1, 1, '#e8eef7')}
-      {px(25, 5, 1, 1, '#3a4a5a')}
-      {px(27, 5, 1, 1, '#3a4a5a')}
-      {px(25, 7, 1, 1, '#3a4a5a')}
-    </g>
-  )
-}
-
-export function Mascot({ size = 56, mood = 'idle', className, still }: MascotProps): React.JSX.Element {
-  return (
-    <svg
-      className={`mascot ${mood} ${still ? 'still' : ''} ${className ?? ''}`}
-      width={size}
-      height={size}
-      viewBox="0 0 32 32"
-      shapeRendering="crispEdges"
-      role="img"
-      aria-label="Charlie, la mascotte"
-    >
-      {/* ground shadow */}
-      <ellipse cx="16" cy="31" rx="8" ry="1.4" fill="#000000" opacity="0.28" />
-
-      <g className="mascot-bob">
-        <Torso />
-        <Head mood={mood} />
-        <Standing />
-        <Thinking />
-        <FrameA />
-        <FrameB />
-      </g>
-    </svg>
-  )
-}
-
-/**
- * Charlie at his desk, typing. Used while the agent is working.
- *
- * Wider viewBox (40×32) because a desk needs horizontal room; the character sits
- * on the left, the monitor is on the right, and the hands alternate on the
- * keyboard.
- */
-export function MascotDesk({
-  width = 148,
-  mood = 'thinking',
-  className
-}: {
+export interface MascotDeskProps {
   width?: number
   mood?: MascotMood
   className?: string
-}): React.JSX.Element {
+}
+
+export function MascotDesk({ width = 118, mood = 'thinking', className }: MascotDeskProps): React.JSX.Element {
+  const ids = useGradientIds('d')
   return (
-    <svg
-      className={`mascot desk ${mood} ${className ?? ''}`}
-      width={width}
-      height={(width * 32) / 40}
-      viewBox="0 0 40 32"
-      shapeRendering="crispEdges"
-      role="img"
-      aria-label="Charlie al computer"
-    >
-      {/* floor + desk shadow */}
-      <ellipse cx="22" cy="30.5" rx="15" ry="1.6" fill="#000000" opacity="0.26" />
-
-      {/* chair */}
-      {px(6, 12, 2, 11, '#2a2f38')}
-      {px(6, 22, 7, 1, '#333a45')}
-      {px(7, 23, 1, 6, '#22272f')}
-      {px(11, 23, 1, 6, '#22272f')}
-
-      {/* sitting Charlie: head shifted onto the chair */}
-      <g transform="translate(-3,-2)">
-        <Head mood={mood} />
-      </g>
-      {/* torso */}
-      {px(8, 15, 8, 6, SHIRT)}
-      {px(8, 15, 8, 1, SHIRT_EDGE)}
-      {px(8, 20, 8, 1, SHIRT_DARK)}
-      {/* thighs + lower legs + shoes */}
-      {px(8, 21, 7, 2, PANTS)}
-      {px(13, 23, 2, 5, PANTS)}
-      {px(12, 28, 4, 1, SHOE)}
-      {px(9, 23, 2, 1, PANTS_DARK)}
-
-      {/* arms reaching the keyboard */}
-      <g className="desk-hands">
-        {px(15, 17, 4, 1, SLEEVE)}
-        {px(18, 17, 2, 1, SKIN)}
-      </g>
-      <g className="desk-hands-alt">
-        {px(15, 19, 4, 1, SLEEVE)}
-        {px(18, 19, 2, 1, SKIN)}
-      </g>
-
-      {/* desk */}
-      {px(19, 20, 20, 2, DESK)}
-      {px(19, 22, 20, 1, DESK_DARK)}
-      {px(21, 23, 2, 7, DESK_DARK)}
-      {px(35, 23, 2, 7, DESK_DARK)}
-
-      {/* keyboard */}
-      {px(20, 19, 9, 1, '#7b8794')}
-      {px(21, 18, 1, 1, '#a9b4c0')}
-      {px(23, 18, 1, 1, '#a9b4c0')}
-      {px(25, 18, 1, 1, '#a9b4c0')}
-      {px(27, 18, 1, 1, '#a9b4c0')}
-
-      {/* monitor */}
-      {px(27, 18, 2, 2, '#3a4048')}
-      {px(25, 19, 6, 1, '#3a4048')}
-      {px(23, 7, 14, 11, '#2b3038')}
-      {px(24, 8, 12, 9, SCREEN)}
-      {px(25, 9, 5, 1, SCREEN_LINE)}
-      {px(25, 11, 8, 1, '#3a4a5a')}
-      {px(25, 12, 6, 1, SCREEN_LINE_2)}
-      {px(25, 13, 7, 1, '#3a4a5a')}
-      {px(25, 14, 4, 1, SCREEN_LINE)}
-      <rect className="desk-cursor" x="25" y="15" width="1" height="1" fill="#d7f5e9" />
-
-      {/* mug + steam */}
-      {px(33, 17, 3, 3, '#8a6a4f')}
-      {px(36, 18, 1, 1, '#8a6a4f')}
-      <g className="desk-steam">
-        {px(34, 15, 1, 1, '#c9d4e0')}
-        {px(35, 14, 1, 1, '#c9d4e0')}
-      </g>
-    </svg>
-  )
-}
-
-/* ------------------------------------------------------------------ */
-/* multi-agent scene                                                   */
-/* ------------------------------------------------------------------ */
-
-/**
- * Charlie supervising the subagents.
- *
- * Each running `task` becomes a worker at its own little desk: same pixel
- * language as Charlie, different people — the point is that a team is not four
- * copies of the boss. Charlie stands behind them with a whip and cracks it
- * until they are done. Pure decoration: it never lies about state, it is only
- * shown while `subagent-start` runs and disappears at `subagent-end`.
- */
-export interface TeamMember {
-  id: string
-  label: string
-}
-
-interface WorkerPalette {
-  skin: string
-  skinShade: string
-  hair: string
-  shirt: string
-  shirtDark: string
-}
-
-/** Four people, four looks. Skin and hair vary; the shirts are just colours. */
-const WORKER_PALETTES: WorkerPalette[] = [
-  { skin: '#8d5524', skinShade: '#74451b', hair: '#1b1310', shirt: '#3a5f8f', shirtDark: '#2c4a70' },
-  { skin: '#e8b98a', skinShade: '#cf9f70', hair: '#141414', shirt: '#7a4f8f', shirtDark: '#603d70' },
-  { skin: '#c68642', skinShade: '#a86c31', hair: '#221812', shirt: '#2f7f6a', shirtDark: '#256555' },
-  { skin: '#f3c9a2', skinShade: '#d9a97f', hair: '#7a4a1e', shirt: '#8f5a3a', shirtDark: '#70452c' }
-]
-
-function Worker({ x, palette }: { x: number; palette: WorkerPalette }): React.JSX.Element {
-  return (
-    <g transform={`translate(${x},0)`} className="team-worker">
-      <ellipse cx="16" cy="31" rx="11" ry="1.3" fill="#000000" opacity="0.24" />
-
-      {/* chair */}
-      {px(3, 12, 2, 10, '#2a2f38')}
-      {px(3, 21, 7, 1, '#333a45')}
-      {px(4, 22, 1, 6, '#22272f')}
-      {px(8, 22, 1, 6, '#22272f')}
-
-      {/* head + hair */}
-      {px(6, 3, 9, 2, palette.hair)}
-      {px(5, 5, 2, 5, palette.hair)}
-      {px(7, 5, 7, 6, palette.skin)}
-      {px(13, 6, 1, 4, palette.hair)}
-      {px(9, 7, 1, 1, PUPIL)}
-      {px(11, 7, 1, 1, PUPIL)}
-      {px(9, 9, 2, 1, MOUTH)}
-
-      {/* body */}
-      {px(5, 11, 7, 6, palette.shirt)}
-      {px(5, 11, 7, 1, palette.shirtDark)}
-      {px(8, 11, 2, 1, palette.skin)}
-
-      {/* typing arm + thigh, shin, shoe */}
-      <g className="team-worker-hand">
-        {px(11, 13, 4, 1, palette.shirtDark)}
-        {px(14, 13, 2, 1, palette.skin)}
-      </g>
-      {px(5, 17, 6, 2, PANTS)}
-      {px(10, 19, 2, 5, PANTS)}
-      {px(9, 24, 4, 1, SHOE)}
-
-      {/* desk */}
-      {px(15, 16, 15, 2, DESK)}
-      {px(15, 18, 15, 1, DESK_DARK)}
-      {px(17, 19, 2, 7, DESK_DARK)}
-      {px(27, 19, 2, 7, DESK_DARK)}
-
-      {/* laptop + keyboard */}
-      {px(16, 15, 8, 1, '#7b8794')}
-      {px(18, 6, 10, 9, '#2b3038')}
-      {px(19, 7, 8, 7, SCREEN)}
-      {px(20, 8, 5, 1, SCREEN_LINE)}
-      {px(20, 10, 6, 1, '#3a4a5a')}
-      {px(20, 11, 4, 1, SCREEN_LINE_2)}
-      <rect className="team-cursor" x="20" y="12" width="1" height="1" fill="#d7f5e9" />
-
-      {/* sweat: the model is not the only one under pressure */}
-      <g className="team-sweat">
-        {px(15, 4, 1, 1, '#cfe0f7')}
-        {px(16, 5, 1, 1, '#cfe0f7')}
-      </g>
-    </g>
-  )
-}
-
-/** Charlie, standing, arm raised, whip arcing over the nearest worker. */
-function Supervisor(): React.JSX.Element {
-  return (
-    <g>
-      <ellipse cx="16" cy="31" rx="8" ry="1.4" fill="#000000" opacity="0.28" />
-      <Torso />
-      <Head mood="happy" />
-
-      {/* standing legs */}
-      {px(13, 24, 2, 5, PANTS)}
-      {px(12, 29, 3, 1, SHOE)}
-      {px(17, 24, 2, 5, PANTS)}
-      {px(17, 29, 3, 1, SHOE)}
-      {/* left arm down */}
-      {px(8, 17, 2, 6, SLEEVE)}
-      {px(8, 23, 2, 1, SKIN)}
-      {/* right arm raised away from the face, hand up */}
-      {px(21, 16, 2, 3, SLEEVE)}
-      {px(23, 13, 2, 3, SLEEVE)}
-      {px(24, 10, 2, 3, SLEEVE)}
-      {px(25, 8, 2, 2, SKIN)}
-
-      {/* the whip: a lash that arcs over the first worker's head and cracks */}
-      <g className="team-whip">
-        <path
-          d="M26 9 C 30 1.5, 38 0.4, 45 2.4"
-          fill="none"
-          stroke="#7b5533"
-          strokeWidth="1.3"
-          strokeLinecap="round"
-        />
-        <path
-          d="M45 2.4 l 2.2 2.8"
-          fill="none"
-          stroke="#e8e2d4"
-          strokeWidth="1.1"
-          strokeLinecap="round"
-        />
-        {/* the crack: two frames per snap, which is what sells the hit */}
-        <g className="team-crack">
-          <path
-            d="M47.6 6.4 l 2.2 1.8 M48 4.4 l 2.4 -0.8 M46.4 7.6 l 0.6 2.4"
-            stroke="#f2c14e"
-            strokeWidth="1"
-            strokeLinecap="round"
-          />
+    <span className={`desk ${className ?? ''}`} aria-hidden="true">
+      <svg width={width} height={Math.round((width * 104) / 132)} viewBox="0 0 132 104" fill="none">
+        <Defs ids={ids} />
+        <g transform="translate(60 34) scale(0.92)">
+          <Head mood={mood} ids={ids} />
         </g>
-      </g>
-    </g>
+        <path
+          d="M44 40 Q44 34 51 33 L69 33 Q76 34 76 40 L77 62 L43 62 Z"
+          fill={`url(#${ids.shirt})`}
+        />
+        <g className="mc-typing">
+          <path d="M47 50 Q42 55 43 61" stroke={`url(#${ids.shirt})`} strokeWidth={6} strokeLinecap="round" fill="none" />
+          <path d="M73 50 Q78 55 77 61" stroke={`url(#${ids.shirt})`} strokeWidth={6} strokeLinecap="round" fill="none" />
+          <circle cx={43} cy={62} r={2.8} fill={`url(#${ids.skin})`} />
+          <circle cx={77} cy={62} r={2.8} fill={`url(#${ids.skin})`} />
+        </g>
+
+        {/* portatile */}
+        <rect x={46} y={44} width={26} height={17} rx={3} fill={`url(#${ids.screen})`} stroke="#243449" strokeWidth={1.4} />
+        <rect x={49} y={47} width={11} height={1.6} rx={0.8} fill="#6ee7a8" opacity={0.9} />
+        <rect x={49} y={50.5} width={17} height={1.6} rx={0.8} fill="#7c9cff" opacity={0.8} />
+        <rect x={49} y={54} width={8} height={1.6} rx={0.8} fill="#a78bfa" opacity={0.8} />
+        <path d="M40 66 H78 L75 71 H43 Z" fill="#2b3646" />
+
+        {/* scrivania */}
+        <rect x={16} y={71} width={100} height={7} rx={3.5} fill={`url(#${ids.desk})`} />
+        <rect x={26} y={78} width={6} height={16} rx={3} fill="#2e231c" />
+        <rect x={100} y={78} width={6} height={16} rx={3} fill="#2e231c" />
+
+        {/* tazza con vapore */}
+        <rect x={90} y={60} width={9} height={10} rx={2.4} fill="#f2f6ff" opacity={0.9} />
+        <path d="M99 63 Q103 65 99 68" stroke="#f2f6ff" strokeWidth={1.6} fill="none" opacity={0.7} />
+        <path className="mc-steam" d="M94 57 Q92 52 95 48" stroke="#cfe0ff" strokeWidth={1.5} fill="none" strokeLinecap="round" />
+      </svg>
+    </span>
   )
 }
 
-/**
- * The whole workshop: Charlie plus one worker per running subagent (max four,
- * beyond that the scene would turn into confetti).
- */
-export function MascotTeam({
-  members,
-  width = 220,
-  className
-}: {
-  members: TeamMember[]
+export interface MascotTeamProps {
   width?: number
+  members: { id: string; label: string }[]
   className?: string
-}): React.JSX.Element {
-  const shown = members.slice(0, 4)
-  const viewWidth = 34 + shown.length * 34
+}
 
+/**
+ * Charlie in piedi con il suo team: un lavoratore per subagente, al massimo
+ * quattro. Le pose si alternano per non sembrare un fotogramma congelato.
+ */
+export function MascotTeam({ width = 320, members, className }: MascotTeamProps): React.JSX.Element {
+  const ids = useGradientIds('t')
+  const workers = members.slice(0, 4)
   return (
-    <svg
-      className={`mascot team ${className ?? ''}`}
-      width={width}
-      height={(width * 32) / viewWidth}
-      viewBox={`0 0 ${viewWidth} 32`}
-      shapeRendering="crispEdges"
-      role="img"
-      aria-label={`Charlie supervisiona ${shown.length} subagenti`}
-    >
-      <Supervisor />
-      {shown.map((member, index) => (
-        <Worker
-          key={member.id}
-          x={34 + index * 34}
-          palette={WORKER_PALETTES[index % WORKER_PALETTES.length] as WorkerPalette}
-        />
-      ))}
-    </svg>
+    <span className={`team ${className ?? ''}`} aria-hidden="true">
+      <svg
+        width={width}
+        height={Math.round((width * 128) / 360)}
+        viewBox="0 0 360 128"
+        fill="none"
+        style={{ maxWidth: '100%', height: 'auto' }}
+      >
+        <Defs ids={ids} />
+        <ellipse cx={180} cy={118} rx={150} ry={7} fill="#000" opacity={0.22} />
+
+        <g transform="translate(44 20) scale(0.86)">
+          <Head mood="happy" ids={ids} />
+        </g>
+        <g transform="translate(44 42) scale(0.86)">
+          <path d="M-14 0 Q-14 -5 -8 -6 L8 -6 Q14 -5 14 0 L15 22 L-15 22 Z" fill={`url(#${ids.shirt})`} />
+          <path d="M-14 1 Q-20 8 -19 18" stroke={`url(#${ids.shirt})`} strokeWidth={7} strokeLinecap="round" fill="none" />
+          <path d="M14 1 Q22 4 26 10" stroke={`url(#${ids.shirt})`} strokeWidth={7} strokeLinecap="round" fill="none" />
+          <circle cx={-19} cy={19} r={3.2} fill={`url(#${ids.skin})`} />
+          <circle cx={27} cy={11} r={3.2} fill={`url(#${ids.skin})`} />
+        </g>
+        {/* lavagna con il piano */}
+        <rect x={64} y={58} width={38} height={27} rx={5} fill="#121a26" stroke="#2a3a4e" strokeWidth={1.5} />
+        <rect x={70} y={64} width={20} height={2} rx={1} fill="#6ee7a8" opacity={0.85} />
+        <rect x={70} y={69} width={26} height={2} rx={1} fill="#7c9cff" opacity={0.8} />
+        <rect x={70} y={74} width={14} height={2} rx={1} fill="#a78bfa" opacity={0.8} />
+
+        {workers.map((worker, index) => {
+          const x = 132 + index * 56
+          return (
+            <g key={worker.id} transform={`translate(${x} 0)`}>
+              <g className="mc-worker" style={{ animationDelay: `${index * 0.32}s` }}>
+                <g transform="translate(0 44) scale(0.56)">
+                  <Head mood={index % 2 === 0 ? 'happy' : 'idle'} ids={ids} />
+                </g>
+                <path d="M-13 64 Q-13 58 -6 57 L6 57 Q13 58 13 64 L14 82 L-14 82 Z" fill={`url(#${ids.shirt})`} />
+                <g className="mc-typing" style={{ animationDelay: `${index * 0.18}s` }}>
+                  <path d="M-12 70 Q-18 74 -17 80" stroke={`url(#${ids.shirt})`} strokeWidth={5} strokeLinecap="round" fill="none" />
+                  <path d="M12 70 Q18 74 17 80" stroke={`url(#${ids.shirt})`} strokeWidth={5} strokeLinecap="round" fill="none" />
+                </g>
+              </g>
+              <rect x={-26} y={86} width={52} height={5} rx={2.5} fill={`url(#${ids.desk})`} />
+              <rect x={-19} y={91} width={4} height={12} rx={2} fill="#2e231c" />
+              <rect x={15} y={91} width={4} height={12} rx={2} fill="#2e231c" />
+              <rect x={-9} y={76} width={18} height={8} rx={2} fill={`url(#${ids.screen})`} stroke="#243449" strokeWidth={1} />
+            </g>
+          )
+        })}
+      </svg>
+    </span>
   )
 }
