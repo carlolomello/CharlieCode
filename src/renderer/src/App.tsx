@@ -18,6 +18,7 @@ import { Sidebar } from './components/Sidebar'
 import { baseName, formatBytes, formatTokens } from './format'
 import { runAppCommand } from './app-commands'
 import { useChat } from './hooks/useChat'
+import { useProjects } from './hooks/useProjects'
 import { Markdown } from './components/Markdown'
 import { PermissionModal } from './components/PermissionModal'
 import { SetupWizard, type SetupPath } from './components/SetupWizard'
@@ -615,71 +616,15 @@ export default function App() {
   }, [startNewChat])
 
   /** Projects in the sidebar: the open one first, then the recent ones. */
-  const projects = useMemo(() => {
-    const list = [workspace, ...(info?.recentWorkspaces ?? [])].filter(
-      (entry): entry is string => Boolean(entry)
-    )
-    return list.filter((entry, index) => list.indexOf(entry) === index)
-  }, [workspace, info?.recentWorkspaces])
-
-  const switchProject = useCallback(
-    async (path: string): Promise<void> => {
-      if (path === workspace) return
-      try {
-        const result = await window.charliecode.useWorkspace(path)
-        if (!result.path) return
-        setWorkspace(result.path)
-        startNewChat()
-        await refreshSessions()
-        setInfo(await window.charliecode.info())
-      } catch (cause) {
-        setFatal(cause instanceof Error ? cause.message : String(cause))
-      }
-    },
-    [workspace, startNewChat, refreshSessions]
-  )
-
-  /** Forgets a project from the sidebar; the folder and its chats are untouched. */
-  const removeProject = useCallback(
-    async (path: string): Promise<void> => {
-      if (path === workspace) return
-      if (
-        !window.confirm(
-          `Rimuovere «${baseName(path)}» dalla lista dei progetti?\n\nLa cartella e le sue chat restano salvate: per riaprirla basta sceglierla di nuovo.`
-        )
-      ) {
-        return
-      }
-      const result = await window.charliecode.forgetWorkspace(path)
-      setInfo((current) =>
-        current ? { ...current, recentWorkspaces: result.recentWorkspaces } : current
-      )
-    },
-    [workspace]
-  )
-
-  const pickWorkspace = useCallback(async (): Promise<void> => {
-    const result = await window.charliecode.pickWorkspace()
-    const picked = result.path
-    if (!picked) return
-    setWorkspace(picked)
-    // A new project starts a new chat: keeping the previous one open would
-    // write its next message into a folder you just left.
-    startNewChat()
-    setInfo((current) =>
-      current
-        ? {
-            ...current,
-            workspacePath: picked,
-            recentWorkspaces: [
-              picked,
-              ...current.recentWorkspaces.filter((entry) => entry !== picked)
-            ].slice(0, 8)
-          }
-        : current
-    )
-    await refreshSessions()
-  }, [refreshSessions, startNewChat])
+  const { projects, switchProject, removeProject, pickWorkspace } = useProjects({
+      workspace,
+      setWorkspace,
+      info,
+      setInfo,
+      onProjectOpened: startNewChat,
+      refreshSessions,
+      onError: setFatal
+    })
 
   // The menu owns the accelerators now, so a shortcut arrives as a command and
   // not as a keydown: one implementation per action, no double fire.
