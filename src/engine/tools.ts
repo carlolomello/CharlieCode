@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs'
 import { mkdir, readdir, readFile, realpath, stat, writeFile } from 'node:fs/promises'
 import { lookup } from 'node:dns/promises'
 import { isIP } from 'node:net'
-import { dirname, isAbsolute, join, normalize, relative, resolve, sep } from 'node:path'
+import { dirname, join, relative, resolve, sep } from 'node:path'
 import { tool } from 'ai'
 import { z } from 'zod'
 import { createDiff } from './diff'
@@ -61,6 +61,11 @@ const MAX_GREP_FILE_BYTES = 512_000
 
 import { isPrivateAddress, isRiskyRegex, matchesApprovedCommand } from './tool-safety'
 export { hasShellOperator, isPrivateAddress, isRiskyRegex, matchesApprovedCommand } from './tool-safety'
+
+import type { ResolvedPath } from './tool-paths'
+import { resolveWorkspacePath } from './tool-paths'
+export type { ResolvedPath } from './tool-paths'
+export { resolveWorkspacePath } from './tool-paths'
 
 export interface SubagentRequest {
   description: string
@@ -120,20 +125,7 @@ export interface ToolOutcome {
   diff?: FileDiff
 }
 
-interface ResolvedPath {
-  abs: string
-  rel: string
-  outside: boolean
-}
 
-export function resolveWorkspacePath(runtime: ToolRuntime, input: string): ResolvedPath {
-  const raw = input.trim()
-  if (!raw) throw new Error('Percorso mancante.')
-  const abs = normalize(isAbsolute(raw) ? raw : resolve(runtime.workspace, raw))
-  const rel = relative(runtime.workspace, abs) || '.'
-  const outside = rel.startsWith('..') || isAbsolute(rel)
-  return { abs, rel: outside ? abs : rel.split(sep).join('/'), outside }
-}
 
 function truncate(text: string, limit = MAX_OUTPUT): string {
   return text.length > limit ? `${text.slice(0, limit)}\n\n[…output troncato: ${text.length - limit} caratteri]` : text
