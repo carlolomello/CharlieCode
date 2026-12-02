@@ -1,4 +1,3 @@
-import { spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { mkdtemp, rm, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -20,12 +19,8 @@ import { complete, resetProviderCache } from '../engine/client'
 import {
   CONFIG_FILE,
   CREDENTIALS_FILE,
-  deleteCredential,
   loadConfig,
-  maskKey,
-  resolveApiKey,
-  saveConfig,
-  writeCredentials
+  saveConfig
 } from '../engine/config'
 import {
   compactAgentContext,
@@ -59,9 +54,10 @@ import {
   saveCliProfile,
   validateCliProfile
 } from '../engine/cli-profiles'
-import { dockerAvailable, hasBinary, probeEndpoint, scanLocalEndpoints } from '../engine/local'
 import { platform } from './platform'
 import { registerLibraryIpc } from './ipc/library'
+import { registerProvidersIpc } from './ipc/providers'
+import { registerRuntimesIpc } from './ipc/runtimes'
 import { registerWorkspaceIpc } from './ipc/workspace'
 import { checkForUpdates, cleanupPreviousBundles } from './updater'
 import { appMenuTemplate, REPOSITORY_URL } from './menu'
@@ -93,7 +89,6 @@ import type {
   ToolLog
 } from '../engine/types'
 import type {
-  AddProviderPayload,
   AppInfo,
   ChatStartPayload,
   CliConnectReport,
@@ -101,10 +96,7 @@ import type {
   CliPreviewPayload,
   CliProfilesStatus,
   CliTestResult,
-  DetectedLocal,
   ModelsResponse,
-  ProviderStatus,
-  RoutersStatus,
   RoutingStatus,
   UpdateCheckResult,
   UpdateStatus
@@ -289,27 +281,6 @@ function createWindow(): BrowserWindow {
   return window
 }
 
-async function providerStatuses(config: CharlieCodeConfig): Promise<ProviderStatus[]> {
-  const statuses: ProviderStatus[] = []
-  for (const provider of config.providers) {
-    const key = await resolveApiKey(platform, provider)
-    statuses.push({
-      id: provider.id,
-      label: provider.label,
-      baseUrl: provider.baseUrl,
-      kind: provider.kind,
-      enabled: provider.enabled,
-      hasKey: Boolean(key.apiKey),
-      keyHint: key.apiKey ? maskKey(key.apiKey) : key.hint,
-      keySource: key.source,
-      showAllModels: Boolean(provider.showAllModels),
-      ...(provider.docs ? { docs: provider.docs } : {}),
-      ...(provider.free ? { free: true } : {})
-    })
-  }
-  return statuses
-}
-
 /** Token budget of the model in use, for the context badge and compaction. */
 async function modelContextBudget(modelKey?: string): Promise<number> {
   const { config } = await loadConfig(platform)
@@ -363,48 +334,12 @@ async function askUser(
   return decision
 }
 
-function launchRuntime(id: 'freellmapi' | 'ollama'): boolean {
-  const label = id === 'freellmapi' ? 'FreeLLMAPI' : 'Ollama'
-  const track = (child: ReturnType<typeof spawn>): void => {
-    // Without this listener a missing binary emits an unhandled `error` and,
-    // on Linux, can take the whole app down.
-    child.on('error', (error) => {
-      console.error(`[charliecode] impossibile avviare ${label}:`, error)
-    })
-    child.unref()
-  }
-
-  try {
-    if (platform.id === 'darwin') {
-      track(spawn('open', ['-a', label], { detached: true, stdio: 'ignore' }))
-      return true
-    }
-    if (platform.isWindows) {
-      const command = id === 'freellmapi' ? 'FreeLLMAPI' : 'ollama'
-      track(
-        spawn('cmd.exe', ['/c', 'start', '', command], {
-          detached: true,
-          stdio: 'ignore'
-        })
-      )
-      return true
-    }
-    track(
-      spawn(id === 'freellmapi' ? 'freellmapi' : 'ollama', ['serve'], {
-        detached: true,
-        stdio: 'ignore'
-      })
-    )
-    return true
-  } catch {
-    return false
-  }
-}
-
 function registerIpc(): void {
   // Domain registrars: each file owns its channels, this only wires them.
   registerWorkspaceIpc()
   registerLibraryIpc()
+  registerProvidersIpc()
+  registerRuntimesIpc()
   // The drawer's own "Controlla aggiornamenti": the same check, but the user
   // is asking, so a previous "più tardi" does not silence it.
   ipcMain.handle('charliecode:updates:check', async (): Promise<UpdateCheckResult> => {
@@ -450,89 +385,6 @@ function registerIpc(): void {
       defaultModel: pickDefaultModel(models, config)?.key ?? config.defaultModel
     }
   })
-
-  ipcMain.handle('charliecode:providers:list', async (): Promise<ProviderStatus[]> => {
-    const { config } = await loadConfig(platform)
-    return providerStatuses(config)
-  })
-
-  ipcMain.handle(
-    'charliecode:providers:set-key',
-    async (_event, providerId: string, apiKey: string): Promise<ProviderStatus[]> => {
-      const trimmed = apiKey.trim()
-      if (trimmed) await writeCredentials(platform, providerId, trimmed)
-      else await deleteCredential(platform, providerId)
-      resetProviderCache()
-      const { config } = await loadConfig(platform)
-      return providerStatuses(config)
-    }
-  )
-
-  ipcMain.handle(
-    'charliecode:providers:toggle',
-    async (_event, providerId: string, enabled: boolean): Promise<ProviderStatus[]> => {
-      const { config } = await loadConfig(platform)
-      const next: CharlieCodeConfig = {
-        ...config,
-        providers: config.providers.map((provider) =>
-          provider.id === providerId ? { ...provider, enabled } : provider
-        )
-      }
-      await saveConfig(platform, next)
-      resetProviderCache()
-      return providerStatuses(next)
-    }
-  )
-
-  ipcMain.handle(
-    'charliecode:providers:show-all-models',
-    async (_event, providerId: string, showAll: boolean): Promise<ProviderStatus[]> => {
-      const { config } = await loadConfig(platform)
-      const next: CharlieCodeConfig = {
-        ...config,
-        providers: config.providers.map((provider) =>
-          provider.id === providerId ? { ...provider, showAllModels: showAll } : provider
-        )
-      }
-      await saveConfig(platform, next)
-      resetProviderCache()
-      return providerStatuses(next)
-    }
-  )
-
-  ipcMain.handle(
-    'charliecode:providers:add',
-    async (_event, payload: AddProviderPayload): Promise<ProviderStatus[]> => {
-      const id = payload.id.trim().toLowerCase().replace(/[^a-z0-9._-]/g, '-')
-      const baseUrl = payload.baseUrl.trim().replace(/\/+$/, '')
-      if (!id) throw new Error('Serve un id per il provider.')
-      if (!/^https?:\/\//i.test(baseUrl)) {
-        throw new Error('La base URL deve iniziare con http:// o https://')
-      }
-
-      const { config } = await loadConfig(platform)
-      if (config.providers.some((provider) => provider.id === id)) {
-        throw new Error(`Esiste già un provider con id "${id}".`)
-      }
-
-      const next: CharlieCodeConfig = {
-        ...config,
-        providers: [
-          ...config.providers,
-          {
-            id,
-            label: payload.label.trim() || id,
-            baseUrl,
-            kind: payload.kind === 'router' ? 'router' : 'direct',
-            enabled: true
-          }
-        ]
-      }
-      await saveConfig(platform, next)
-      resetProviderCache()
-      return providerStatuses(next)
-    }
-  )
 
   /* ----------------------------- agent CLIs ----------------------------- */
 
@@ -886,58 +738,6 @@ function registerIpc(): void {
       return cliStatus()
     }
   )
-
-  ipcMain.handle('charliecode:routers:status', async (): Promise<RoutersStatus> => {
-    const freePrimary = await probeEndpoint('http://127.0.0.1:31415/v1')
-    const freeFallback = freePrimary.ok
-      ? freePrimary
-      : await probeEndpoint('http://127.0.0.1:3001/v1')
-    const ollamaProbe = await probeEndpoint('http://localhost:11434/v1')
-    const detected = await scanLocalEndpoints()
-
-    const freellmapiInstalled =
-      platform.id === 'darwin'
-        ? existsSync('/Applications/FreeLLMAPI.app')
-        : existsSync(join(process.env.LOCALAPPDATA ?? '', 'Programs', 'freellmapi', 'FreeLLMAPI.exe'))
-
-    return {
-      freellmapi: {
-        id: 'freellmapi',
-        label: 'FreeLLMAPI',
-        running: freeFallback.ok,
-        installed: freellmapiInstalled,
-        baseUrl: freeFallback.baseUrl,
-        hint: freeFallback.ok
-          ? `${freeFallback.models ?? '?'} modelli dal router locale`
-          : 'Router locale non in esecuzione'
-      },
-      ollama: {
-        id: 'ollama',
-        label: 'Ollama',
-        running: ollamaProbe.ok,
-        installed: hasBinary('ollama') || existsSync('/Applications/Ollama.app'),
-        baseUrl: ollamaProbe.baseUrl,
-        hint: ollamaProbe.ok
-          ? `${ollamaProbe.models ?? '?'} modelli locali`
-          : 'Nessun modello locale in ascolto su 11434'
-      },
-      detected: detected.map((entry): DetectedLocal => ({
-        id: entry.preset.id,
-        label: entry.preset.label,
-        baseUrl: entry.preset.baseUrl,
-        models: entry.models,
-        needsKey: entry.preset.needsKey,
-        docs: entry.preset.docs,
-        startCommand: entry.preset.startCommand,
-        container: entry.preset.container
-      })),
-      docker: await dockerAvailable()
-    }
-  })
-
-  ipcMain.handle('charliecode:routers:launch', (_event, id: 'freellmapi' | 'ollama'): boolean => {
-    return launchRuntime(id)
-  })
 
   ipcMain.handle('charliecode:open-external', async (_event, url: string): Promise<void> => {
     const opened = await openExternalWithConsent(url)
