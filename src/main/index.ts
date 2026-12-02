@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
-import { mkdir, mkdtemp, rm, stat, writeFile } from 'node:fs/promises'
+import { mkdtemp, rm, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -8,7 +8,7 @@ import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, shell } from 'e
 import { buildSystemPrompt, nativeBackend } from '../engine/agent'
 import { applyConfigPatch, type AppConfigPatch } from '../engine/app-config'
 import { selfKnowledgePrompt } from '../engine/self-knowledge'
-import { globalAgentsPath, loadProjectContext } from '../engine/agents'
+import { loadProjectContext } from '../engine/agents'
 import {
   deleteSessionAttachments,
   materializeHistory,
@@ -52,7 +52,6 @@ import {
   discoverModelCommand,
   ensureCliArgs
 } from '../engine/cli-connect'
-import { listWorkspaceDir, readWorkspaceFile } from '../engine/workspace-files'
 import {
   deleteCliProfile,
   listCliProfiles,
@@ -61,26 +60,12 @@ import {
   validateCliProfile
 } from '../engine/cli-profiles'
 import { dockerAvailable, hasBinary, probeEndpoint, scanLocalEndpoints } from '../engine/local'
-import { createPlatform } from '../engine/platform'
+import { platform } from './platform'
+import { registerLibraryIpc } from './ipc/library'
+import { registerWorkspaceIpc } from './ipc/workspace'
 import { checkForUpdates, cleanupPreviousBundles } from './updater'
 import { appMenuTemplate, REPOSITORY_URL } from './menu'
 import { presenceSink, TurnPresence } from './presence'
-import { ensureProjectMemory, resolvePlugins } from '../engine/plugins'
-import { suggestSetup } from '../engine/advisor'
-import { changeDiff, initRepository, listChanges, revertChange, workspacePath } from '../engine/changes'
-import {
-  globalSkillsDir,
-  installSkillFromGit,
-  listSkills,
-  projectSkillsDir,
-  removeSkill
-} from '../engine/skills'
-import {
-  applyOnboarding,
-  inspectProject,
-  planOnboarding,
-  skipOnboarding
-} from '../engine/onboarding'
 import {
   appendMessage,
   createSession,
@@ -118,22 +103,12 @@ import type {
   CliTestResult,
   DetectedLocal,
   ModelsResponse,
-  OnboardingAnswers,
-  OnboardingApplyPayload,
-  OnboardingFacts,
-  OnboardingResult,
   ProviderStatus,
-  WorkspaceChange,
-  WorkspaceChanges,
   RoutersStatus,
   RoutingStatus,
   UpdateCheckResult,
-  UpdateStatus,
-  WorkspaceDirListing,
-  WorkspaceFile
+  UpdateStatus
 } from '../shared/ipc'
-
-const platform = createPlatform()
 
 /** Progress of a self-update, to every window that is open. */
 function sendUpdateStatus(status: UpdateStatus): void {
@@ -233,33 +208,6 @@ function isAppNavigation(rawUrl: string): boolean {
   }
   const appUrl = pathToFileURL(join(__dirname, '../renderer/index.html')).toString()
   return rawUrl === appUrl || rawUrl.startsWith(`${appUrl}#`)
-}
-
-/**
- * Every project path coming from the renderer must be one the user opened.
- * `chat:start`, changes and onboarding used to trust it blindly.
- */
-async function assertDirectory(path: unknown): Promise<string> {
-  if (typeof path !== 'string' || !path.trim()) throw new Error('Progetto mancante.')
-  const resolved = resolve(path)
-  const info = await stat(resolved).catch(() => undefined)
-  if (!info?.isDirectory()) throw new Error(`La cartella del progetto non esiste: ${path}`)
-  return resolved
-}
-
-async function assertWorkspace(path: unknown): Promise<string> {
-  if (typeof path !== 'string' || !path.trim()) throw new Error('Progetto mancante.')
-  const resolved = resolve(path)
-  const { config } = await loadConfig(platform)
-  const allowed = new Set(
-    [config.workspace, ...config.recentWorkspaces]
-      .filter((entry): entry is string => Boolean(entry))
-      .map((entry) => resolve(entry))
-  )
-  if (!allowed.has(resolved)) throw new Error('Progetto non valido o non aperto di recente.')
-  const info = await stat(resolved).catch(() => undefined)
-  if (!info?.isDirectory()) throw new Error(`La cartella del progetto non esiste: ${path}`)
-  return resolved
 }
 
 function createWindow(): BrowserWindow {
@@ -362,11 +310,6 @@ async function providerStatuses(config: CharlieCodeConfig): Promise<ProviderStat
   return statuses
 }
 
-function rememberWorkspace(config: CharlieCodeConfig, workspace: string): CharlieCodeConfig {
-  const recent = [workspace, ...config.recentWorkspaces.filter((entry) => entry !== workspace)]
-  return { ...config, workspace, recentWorkspaces: recent.slice(0, 8) }
-}
-
 /** Token budget of the model in use, for the context badge and compaction. */
 async function modelContextBudget(modelKey?: string): Promise<number> {
   const { config } = await loadConfig(platform)
@@ -459,6 +402,9 @@ function launchRuntime(id: 'freellmapi' | 'ollama'): boolean {
 }
 
 function registerIpc(): void {
+  // Domain registrars: each file owns its channels, this only wires them.
+  registerWorkspaceIpc()
+  registerLibraryIpc()
   // The drawer's own "Controlla aggiornamenti": the same check, but the user
   // is asking, so a previous "più tardi" does not silence it.
   ipcMain.handle('charliecode:updates:check', async (): Promise<UpdateCheckResult> => {
@@ -504,59 +450,6 @@ function registerIpc(): void {
       defaultModel: pickDefaultModel(models, config)?.key ?? config.defaultModel
     }
   })
-
-  ipcMain.handle('charliecode:workspace:pick', async (event): Promise<{ path?: string }> => {
-    const window = BrowserWindow.fromWebContents(event.sender)
-    const options: Electron.OpenDialogOptions = {
-      title: 'Scegli il progetto',
-      buttonLabel: 'Apri progetto',
-      properties: ['openDirectory', 'createDirectory', 'promptToCreate']
-    }
-    const result = window
-      ? await dialog.showOpenDialog(window, options)
-      : await dialog.showOpenDialog(options)
-    const picked = result.filePaths[0]
-    if (result.canceled || !picked) return {}
-
-    const { config } = await loadConfig(platform)
-    await saveConfig(platform, rememberWorkspace(config, picked))
-    return { path: picked }
-  })
-
-  ipcMain.handle(
-    'charliecode:workspace:use',
-    async (_event, path: string): Promise<{ path?: string }> => {
-      if (!path) return {}
-      // `useWorkspace` is how a project enters the recent list (a session can
-      // point at a folder older than the last eight), so it checks that the
-      // folder exists. The dangerous handlers check the allow-list.
-      const valid = await assertDirectory(path)
-      const { config } = await loadConfig(platform)
-      await saveConfig(platform, rememberWorkspace(config, valid))
-      return { path: valid }
-    }
-  )
-
-  ipcMain.handle('charliecode:workspace:open', async (): Promise<void> => {
-    const { config } = await loadConfig(platform)
-    if (config.workspace) await shell.openPath(config.workspace)
-  })
-
-  ipcMain.handle(
-    'charliecode:workspace:tree',
-    async (_event, workspace: string, path?: string): Promise<WorkspaceDirListing> => {
-      const root = await assertDirectory(workspace)
-      return listWorkspaceDir(root, path ?? '')
-    }
-  )
-
-  ipcMain.handle(
-    'charliecode:workspace:file',
-    async (_event, workspace: string, path: string): Promise<WorkspaceFile> => {
-      const root = await assertDirectory(workspace)
-      return readWorkspaceFile(root, path)
-    }
-  )
 
   ipcMain.handle('charliecode:providers:list', async (): Promise<ProviderStatus[]> => {
     const { config } = await loadConfig(platform)
@@ -993,26 +886,6 @@ function registerIpc(): void {
       return cliStatus()
     }
   )
-
-  ipcMain.handle('charliecode:agents:open-global', async (): Promise<void> => {
-    const path = globalAgentsPath(platform)
-    if (!existsSync(path)) {
-      await writeFile(
-        path,
-        `# Istruzioni globali per CharlieCode
-
-Valgono per ogni progetto aperto. Le istruzioni nel \`AGENTS.md\` del progetto
-hanno priorità su queste.
-
-- Rispondi in italiano.
-- Preferisci soluzioni semplici e leggibili.
-- Prima di modificare un file, spiega cosa stai cambiando.
-`,
-        'utf8'
-      )
-    }
-    await shell.openPath(path)
-  })
 
   ipcMain.handle('charliecode:routers:status', async (): Promise<RoutersStatus> => {
     const freePrimary = await probeEndpoint('http://127.0.0.1:31415/v1')
@@ -1591,202 +1464,6 @@ hanno priorità su queste.
     await shell.openPath(platform.configDir)
   })
 
-  /** The list of tools and bash prefixes that never ask the user. */
-  ipcMain.handle('charliecode:agents:auto-approve', async () => {
-    const { config } = await loadConfig(platform)
-    return {
-      tools: [...config.agents.autoApprove].sort(),
-      commands: [...config.agents.autoApproveCommands].sort()
-    }
-  })
-
-  ipcMain.handle(
-    'charliecode:agents:auto-approve:set',
-    async (
-      _event,
-      payload: { tool?: string; command?: string; remove?: boolean }
-    ): Promise<{ tools: string[]; commands: string[] }> => {
-      const { config } = await loadConfig(platform)
-      const next: CharlieCodeConfig = structuredClone(config)
-      const list = payload.command ? next.agents.autoApproveCommands : next.agents.autoApprove
-      const entry = (payload.command ?? payload.tool ?? '').trim()
-
-      if (payload.remove) {
-        const index = list.indexOf(entry)
-        if (index > -1) list.splice(index, 1)
-      } else if (entry) {
-        if (!list.includes(entry)) list.push(entry)
-      }
-
-      await saveConfig(platform, next)
-      return {
-        tools: [...next.agents.autoApprove].sort(),
-        commands: [...next.agents.autoApproveCommands].sort()
-      }
-    }
-  )
-
-  /* ---------------------------- plugins ---------------------------- */
-
-  ipcMain.handle('charliecode:plugins:list', async () => {
-    const { config } = await loadConfig(platform)
-    return resolvePlugins(config)
-  })
-
-  ipcMain.handle('charliecode:plugins:set', async (_event, id: string, enabled: boolean) => {
-    const { config } = await loadConfig(platform)
-    const next: CharlieCodeConfig = {
-      ...config,
-      plugins: { ...(config.plugins ?? {}), [id]: { enabled } }
-    }
-    await saveConfig(platform, next)
-    return resolvePlugins(next)
-  })
-
-  /** Runs the setup advisor for the open project, outside the agent loop. */
-  ipcMain.handle('charliecode:plugins:suggest-setup', async (): Promise<string> => {
-    const { config } = await loadConfig(platform)
-    if (!config.workspace) throw new Error('Apri prima un progetto.')
-    const report = await suggestSetup(config.workspace)
-    return report.markdown
-  })
-
-  /**
-   * Project memory lives in the project (`.charliecode/memory.md`) so it is
-   * visible, editable and can be committed with the code.
-   */
-  ipcMain.handle('charliecode:plugins:open-memory', async (): Promise<string | null> => {
-    const { config } = await loadConfig(platform)
-    if (!config.workspace) return null
-    const path = await ensureProjectMemory(config.workspace)
-    await shell.openPath(path)
-    return path
-  })
-
-  /* ----------------------------- skills ----------------------------- */
-
-  const skillsFor = async (): Promise<{ workspace?: string; skills: Awaited<ReturnType<typeof listSkills>> }> => {
-    const { config } = await loadConfig(platform)
-    return { workspace: config.workspace, skills: await listSkills(platform, config.workspace) }
-  }
-
-  /* --------------------------- onboarding --------------------------- */
-
-  ipcMain.handle(
-    'charliecode:onboarding:facts',
-    async (_event, workspace: string): Promise<OnboardingFacts> =>
-      inspectProject(platform, await assertWorkspace(workspace))
-  )
-
-  ipcMain.handle(
-    'charliecode:onboarding:preview',
-    async (_event, payload: { workspace: string; answers: OnboardingAnswers }) =>
-      planOnboarding(await assertWorkspace(payload.workspace), payload.answers)
-  )
-
-  ipcMain.handle(
-    'charliecode:onboarding:apply',
-    async (
-      _event,
-      payload: { workspace: string; apply: OnboardingApplyPayload }
-    ): Promise<OnboardingResult> => {
-      const result = await applyOnboarding(
-        platform,
-        await assertWorkspace(payload.workspace),
-        payload.apply
-      )
-      if (result.autoApprove.length > 0) {
-        const { config } = await loadConfig(platform)
-        const merged = [...new Set([...config.agents.autoApproveCommands, ...result.autoApprove])]
-        await saveConfig(platform, {
-          ...config,
-          agents: { ...config.agents, autoApproveCommands: merged }
-        })
-      }
-      return result
-    }
-  )
-
-  ipcMain.handle('charliecode:onboarding:skip', async (_event, workspace: string): Promise<void> => {
-    await skipOnboarding(await assertWorkspace(workspace))
-  })
-
-  /* ----------------------------- changes ---------------------------- */
-
-  ipcMain.handle(
-    'charliecode:changes:list',
-    async (_event, workspace: string): Promise<WorkspaceChanges> => {
-      const valid = await assertWorkspace(workspace)
-      return listChanges(valid)
-    }
-  )
-
-  ipcMain.handle(
-    'charliecode:changes:init',
-    async (_event, workspace: string): Promise<WorkspaceChanges> => {
-      const valid = await assertWorkspace(workspace)
-      return initRepository(valid)
-    }
-  )
-
-  ipcMain.handle(
-    'charliecode:changes:diff',
-    async (_event, payload: { workspace: string; path: string }) => {
-      const valid = await assertWorkspace(payload.workspace)
-      return changeDiff(valid, payload.path)
-    }
-  )
-
-  ipcMain.handle(
-    'charliecode:changes:revert',
-    async (
-      _event,
-      payload: { workspace: string; change: WorkspaceChange }
-    ): Promise<WorkspaceChanges> => {
-      const valid = await assertWorkspace(payload.workspace)
-      await revertChange(valid, payload.change)
-      return listChanges(valid)
-    }
-  )
-
-  ipcMain.handle(
-    'charliecode:file:open',
-    async (_event, payload: { workspace: string; path: string }): Promise<void> => {
-      const valid = await assertWorkspace(payload.workspace)
-      const target = workspacePath(valid, payload.path)
-      const error = await shell.openPath(target)
-      if (error) throw new Error(error)
-    }
-  )
-
-  ipcMain.handle('charliecode:skills:list', async () => (await skillsFor()).skills)
-
-  ipcMain.handle(
-    'charliecode:skills:install',
-    async (_event, payload: { url: string; target: 'global' | 'project' }) => {
-      const { workspace } = await skillsFor()
-      await installSkillFromGit(platform, payload.url, payload.target, workspace)
-      return (await skillsFor()).skills
-    }
-  )
-
-  ipcMain.handle(
-    'charliecode:skills:remove',
-    async (_event, payload: { dir: string; source: 'global' | 'project' }) => {
-      const { workspace } = await skillsFor()
-      await removeSkill(platform, payload, workspace)
-      return (await skillsFor()).skills
-    }
-  )
-
-  ipcMain.handle('charliecode:skills:open-dir', async (_event, target: 'global' | 'project') => {
-    const { workspace } = await skillsFor()
-    if (target === 'project' && !workspace) throw new Error('Apri prima un progetto.')
-    const dir =
-      target === 'project' ? projectSkillsDir(workspace as string) : globalSkillsDir(platform)
-    await mkdir(dir, { recursive: true })
-    await shell.openPath(dir)
-  })
 }
 
 const presence = new TurnPresence(
