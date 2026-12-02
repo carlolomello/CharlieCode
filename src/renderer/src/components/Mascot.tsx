@@ -182,15 +182,40 @@ function Hair({ style, fill }: { style: WorkerHair; fill: string }): React.JSX.E
     )
   }
 
+  // Riga al lato: il ciuffo scende verso destra da una scriminatura, senza
+  // mai attraversare la faccia (un zigzag qui si legge come una lettera).
   return (
     <g fill={fill}>
-      <path d="M-15 -2.5 Q-14.5 -16.5 0 -16.5 Q14.5 -16.5 15 -2.5 Q8.5 -11 0 -11 Q-8.5 -11 -15 -2.5 Z" />
+      <path d="M-15 -2.5 Q-14.5 -16.8 0 -17 Q14.5 -16.8 15 -2.5 Q8.5 -11 0 -11 Q-8.5 -11 -15 -2.5 Z" />
+      <path d="M-14.6 -7.8 Q-14.2 -14.4 -4.6 -14.6 Q3.8 -14.8 10.8 -10.6 Q12.9 -10.1 14.1 -8.4 Q8.4 -9.9 2.4 -9.4 Q-4 -9.2 -8.8 -7.8 Q-11.8 -6.8 -14.6 -7.8 Z" />
       <path
-        d="M-11 -5.5 Q-7 2 -2 -6 Q2.5 2 7 -6 Q10 -1 12 -4"
+        d="M-5.2 -14.1 Q-7.6 -12 -9.4 -9.2"
         stroke={fill}
-        strokeWidth={4.2}
-        strokeLinecap="round"
+        strokeWidth={1.1}
         fill="none"
+        opacity={0.55}
+      />
+      <path d="M-14.7 -8.2 L-15.2 -3.6" stroke={fill} strokeWidth={2.4} strokeLinecap="round" />
+    </g>
+  )
+}
+
+/**
+ * Barba corta: sta sotto la bocca e lungo la mascella, e lascia libere guance
+ * e sorriso, altrimenti a 64px la faccia diventa una macchia sola.
+ */
+function Beard({ fill }: { fill: string }): React.JSX.Element {
+  return (
+    <g fill={fill}>
+      {/* risale verso le orecchie come una barba vera, e lascia libera la bocca */}
+      <path
+        d="M-13.2 -0.6 Q-13.6 7.6 0 13.6 Q13.6 7.6 13.2 -0.6 Q11 4.4 8.6 7.6 Q4.6 10.9 0 11 Q-4.6 10.9 -8.6 7.6 Q-11 4.4 -13.2 -0.6 Z"
+        opacity={0.9}
+      />
+      {/* baffi sottili, staccati dalla barba */}
+      <path
+        d="M-3.8 4.4 Q-1.4 3.2 0 4.2 Q1.4 3.2 3.8 4.4 Q2 5.4 0 4.9 Q-2 5.4 -3.8 4.4 Z"
+        opacity={0.78}
       />
     </g>
   )
@@ -254,7 +279,8 @@ function Head({
   skin = `url(#${ids.skin})`,
   hair = `url(#${ids.hair})`,
   hairStyle = 'short',
-  accessory = 'none'
+  accessory = 'none',
+  beard = false
 }: {
   mood: MascotMood
   ids: GradientIds
@@ -264,6 +290,8 @@ function Head({
   hair?: string
   hairStyle?: WorkerHair
   accessory?: WorkerAccessory
+  /** Solo Charlie: i worker restano senza barba, così la squadra resta varia. */
+  beard?: boolean
 }): React.JSX.Element {
   return (
     <g>
@@ -273,32 +301,6 @@ function Head({
 
       <Hair style={hairStyle} fill={hair} />
       <HeadAccessory kind={accessory} />
-
-      {/* occhiali tondi, con un riflesso che scorre */}
-      <g className={still ? undefined : 'mc-shine'}>
-        <rect
-          x={-13}
-          y={-7.5}
-          width={11}
-          height={9}
-          rx={4.2}
-          fill={`url(#${ids.lens})`}
-          stroke="#1b2534"
-          strokeWidth={2.1}
-        />
-        <rect
-          x={2}
-          y={-7.5}
-          width={11}
-          height={9}
-          rx={4.2}
-          fill={`url(#${ids.lens})`}
-          stroke="#1b2534"
-          strokeWidth={2.1}
-        />
-      </g>
-      <path d="M-2 -3.6 H2" stroke="#1b2534" strokeWidth={2.1} strokeLinecap="round" />
-      <path d="M-13 -4.2 L-15.6 -4.8 M13 -4.2 L15.6 -4.8" stroke="#1b2534" strokeWidth={2} strokeLinecap="round" />
 
       {mood === 'happy' ? (
         <g stroke="#1b2534" strokeWidth={2} strokeLinecap="round" fill="none">
@@ -313,6 +315,44 @@ function Head({
           <circle cx={6.9} cy={-4} r={0.75} fill="#fff" opacity={0.92} />
         </g>
       )}
+
+      {/* occhiali da nerd: lenti rettangolari, montatura sottile, occhi
+          visibili dietro il vetro (disegnati prima, non sopra) */}
+      <g>
+        <rect
+          x={-13}
+          y={-7.8}
+          width={11.4}
+          height={8.6}
+          rx={2.2}
+          fill={`url(#${ids.lens})`}
+          fillOpacity={0.34}
+          stroke="#233043"
+          strokeWidth={1.5}
+        />
+        <rect
+          x={1.6}
+          y={-7.8}
+          width={11.4}
+          height={8.6}
+          rx={2.2}
+          fill={`url(#${ids.lens})`}
+          fillOpacity={0.34}
+          stroke="#233043"
+          strokeWidth={1.5}
+        />
+        <path d="M-1.6 -3.9 H1.6" stroke="#233043" strokeWidth={1.5} strokeLinecap="round" />
+        <path
+          d="M-13 -4.5 L-15.3 -5.1 M13 -4.5 L15.3 -5.1"
+          stroke="#233043"
+          strokeWidth={1.4}
+          strokeLinecap="round"
+        />
+        <g className={still ? undefined : 'mc-shine'}>
+          <path d="M-11.3 -6.3 L-8.7 -1.9" stroke="#fff" strokeWidth={1.3} strokeLinecap="round" opacity={0.5} />
+          <path d="M3.3 -6.3 L5.9 -1.9" stroke="#fff" strokeWidth={1.3} strokeLinecap="round" opacity={0.5} />
+        </g>
+      </g>
 
       {/* sopracciglia: è qui che si legge l'umore */}
       {mood === 'worried' ? (
@@ -334,6 +374,8 @@ function Head({
 
       <ellipse cx={-10.5} cy={4} rx={2.5} ry={1.6} fill="#ff9d9d" opacity={0.42} />
       <ellipse cx={10.5} cy={4} rx={2.5} ry={1.6} fill="#ff9d9d" opacity={0.42} />
+
+      {beard ? <Beard fill={hair} /> : null}
 
       {mood === 'happy' ? (
         <path d="M-4 6 Q0 10.6 4 6" stroke="#7a3f3a" strokeWidth={1.8} strokeLinecap="round" fill="none" />
@@ -401,7 +443,7 @@ export function Mascot({ size = 120, mood = 'idle', className, still }: MascotPr
       <svg width={size} height={size} viewBox="0 0 80 92" fill="none">
         <Defs ids={ids} />
         <g transform="translate(40 20)">
-          <Head mood={mood} ids={ids} {...(still ? { still } : {})} />
+          <Head mood={mood} ids={ids} beard {...(still ? { still } : {})} />
         </g>
         <g transform="translate(40 44)">
           <StandingBody ids={ids} {...(still ? { still } : {})} />
@@ -431,7 +473,7 @@ export function MascotDesk({ width = 118, mood = 'thinking', className }: Mascot
       <svg width={width} height={Math.round((width * 104) / 132)} viewBox="0 0 132 104" fill="none">
         <Defs ids={ids} />
         <g transform="translate(60 34) scale(0.92)">
-          <Head mood={mood} ids={ids} />
+          <Head mood={mood} ids={ids} beard />
         </g>
         <path
           d="M44 40 Q44 34 51 33 L69 33 Q76 34 76 40 L77 62 L43 62 Z"
