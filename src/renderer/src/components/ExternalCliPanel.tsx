@@ -1115,7 +1115,9 @@ export function ExternalCliPanel({ onClose }: { onClose: () => void }): React.JS
               <span className="muted small">
                 Gli argomenti devono mettere la CLI in sola lettura. Se non esiste un flag
                 dedicato, indica un agente di sola lettura (es. <code>--agent plan</code>).
-                Senza questi argomenti la modalità Piano resta disattivata per questo backend.
+                Senza questi argomenti la modalità Piano esegue la CLI su una copia temporanea
+                del progetto, che viene cancellata alla fine: il progetto resta intatto, ma il
+                flag resta la scelta migliore quando esiste.
               </span>
             </label>
 

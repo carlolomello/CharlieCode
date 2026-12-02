@@ -21,6 +21,7 @@ import {
   type ExternalRunResult
 } from './external-agents'
 import { clearCliSession, hasCliSession, markCliSession } from './cli-sessions'
+import { createPlanWorkspace } from './plan-workspace'
 import { TurnCancellation } from './turn-cancellation'
 import { TurnEmitter, type AgentRef } from './turn-emitter'
 import type { AgentBackend, AgentBackendResult } from './agent-backend'
@@ -287,18 +288,64 @@ async function snapshotWorkspace(root: string): Promise<Map<string, SnapshotEntr
  * native model produces. The CLI writes directly to the workspace; the diff is
  * computed around the run, so the user still sees what changed.
  */
+/**
+ * Plan mode with a CLI that has no read-only flag.
+ *
+ * The promise of plan mode is that nothing gets written. A profile with
+ * `planArgs` keeps it with a flag; without one, the turn runs on a throwaway
+ * copy of the project (a git worktree when it is a repository) and the copy is
+ * deleted at the end. The CLI may write all it wants: the files the user is
+ * working on are not the ones it can reach.
+ *
+ * This is isolation of the *project*, not of the process: a CLI that writes to
+ * its own cache or to `$HOME` still does. That is why `planArgs` remains the
+ * better answer when the CLI has one, and why the copy is the fallback, not
+ * the default.
+ */
 export async function runCliTurn(input: CliTurnInput): Promise<CliTurnResult> {
+  if (input.mode !== 'plan' || input.profile.planArgs?.length) {
+    return runCliTurnOnWorkspace(input, false)
+  }
+
+  let failure: string | undefined
+  const copy = await createPlanWorkspace(input.workspace).catch((error: unknown) => {
+    failure = error instanceof Error ? error.message : String(error)
+    return undefined
+  })
+  // No copy means we cannot keep the promise: the turn below explains why and
+  // stops, instead of writing into the project the user asked us to protect.
+  if (!copy) return runCliTurnOnWorkspace(input, false, failure)
+
+  try {
+    const result = await runCliTurnOnWorkspace({ ...input, workspace: copy.path }, true)
+    // The paths of the copy are an implementation detail: the answer talks
+    // about the project the user opened.
+    return result.text.includes(copy.path)
+      ? { ...result, text: result.text.split(copy.path).join(input.workspace) }
+      : result
+  } finally {
+    await copy.dispose()
+  }
+}
+
+async function runCliTurnOnWorkspace(
+  input: CliTurnInput,
+  planCopy: boolean,
+  planFailure?: string
+): Promise<CliTurnResult> {
   const modelKey = cliModelKey(input.profile.id, input.model)
   const turn = new TurnEmitter({ emit: input.emit, idPrefix: 'cli' })
 
-  // A profile without a read-only flag cannot honour plan mode. Saying so is
-  // better than running it in build mode after the user chose "Piano".
-  if (input.mode === 'plan' && !input.profile.planArgs?.length) {
+  // Reached only when the copy could not be prepared (`planCopy` false): a
+  // profile without a read-only flag cannot honour plan mode, and running it in
+  // build mode after the user chose "Piano" would be worse than saying so.
+  if (input.mode === 'plan' && !input.profile.planArgs?.length && !planCopy) {
     const message =
-      `La modalità Piano richiede una CLI in sola lettura, ma il profilo di ${input.profile.label} non dichiara come ottenerla: ` +
-      'la modalità Piano del plugin o della TUI non è un flag del turno headless. ' +
+      `La modalità Piano richiede una CLI in sola lettura, ma il profilo di ${input.profile.label} non dichiara come ottenerla ` +
+      'e non sono riuscito a preparare una copia temporanea del progetto in cui isolare il turno. ' +
       'Aggiungi a `planArgs` gli argomenti di sola lettura (per esempio un agente dedicato con i permessi di modifica negati) ' +
-      'oppure usa un modello nativo per la modalità Piano.'
+      'oppure usa un modello nativo per la modalità Piano.' +
+      (planFailure ? `\n\nCopia non riuscita: ${planFailure}` : '')
     turn.error(message, modelKey)
     turn.done({ modelKey, ms: 0, ttftMs: 0, steps: 0, toolCalls: 0 })
     return { text: '', modelKey, error: message, aborted: false, steps: 0, toolCalls: 0 }
@@ -316,6 +363,11 @@ export async function runCliTurn(input: CliTurnInput): Promise<CliTurnResult> {
       : undefined
 
   turn.start({ modelKey, label: input.profile.label })
+  if (planCopy) {
+    turn.activity(
+      `Il profilo di ${input.profile.label} non ha un flag di sola lettura: eseguo su una copia temporanea del progetto, che cancello alla fine.`
+    )
+  }
 
   const projectContext = (input.system ?? '').slice(0, 4_000)
 

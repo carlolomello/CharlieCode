@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process'
+import { existsSync } from 'node:fs'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -236,10 +237,16 @@ describe('runCliTurn', () => {
     expect(events.some((event) => event.type === 'done')).toBe(true)
   })
 
-  it('rifiuta la modalità piano quando il profilo non ha planArgs', async () => {
+  it('senza planArgs esegue il piano su una copia e non tocca il progetto', async () => {
     dir = await mkdtemp(join(tmpdir(), 'charliecode-backend-'))
-    const withoutPlan = { ...profile }
-    delete withoutPlan.planArgs
+    const withoutPlan = {
+      ...profile,
+      args: [
+        '-e',
+        'require("fs").writeFileSync("scritto.txt", "x"); process.stdout.write("piano pronto")'
+      ]
+    }
+    delete (withoutPlan as { planArgs?: string[] }).planArgs
     const events: EngineEvent[] = []
 
     const result = await runCliTurn({
@@ -252,9 +259,11 @@ describe('runCliTurn', () => {
       emit: (event) => events.push(event)
     })
 
-    expect(result.error).toMatch(/planArgs/)
-    expect(result.text).toBe('')
-    expect(events.some((event) => event.type === 'error')).toBe(true)
+    expect(result.error).toBeUndefined()
+    expect(result.text).toContain('piano pronto')
+    // The CLI did write, but into the copy: the project is untouched.
+    expect(existsSync(join(dir, 'scritto.txt'))).toBe(false)
+    expect(events.some((event) => JSON.stringify(event).includes('copia temporanea'))).toBe(true)
   })
 
   it('segnala i file scritti anche in un progetto senza git', async () => {
