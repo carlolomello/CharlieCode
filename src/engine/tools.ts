@@ -59,6 +59,9 @@ const MAX_RESULTS = 400
 const MAX_GREP_MATCHES = 200
 const MAX_GREP_FILE_BYTES = 512_000
 
+import { isPrivateAddress, isRiskyRegex, matchesApprovedCommand } from './tool-safety'
+export { hasShellOperator, isPrivateAddress, isRiskyRegex, matchesApprovedCommand } from './tool-safety'
+
 export interface SubagentRequest {
   description: string
   prompt: string
@@ -159,59 +162,8 @@ export function toolTitle(name: string, input: unknown): string {
  * Without this, `git status && curl … | sh` would be approved by the `git
  * status` entry. Quotes are respected, so `git commit -m "a; b"` stays safe.
  */
-export function hasShellOperator(command: string): boolean {
-  let quote: "'" | '"' | null = null
-
-  for (let index = 0; index < command.length; index++) {
-    const char = command[index]!
-
-    if (quote === "'") {
-      if (char === "'") quote = null
-      continue
-    }
-
-    if (quote === '"') {
-      if (char === '\\') {
-        index++
-        continue
-      }
-      if (char === '"') {
-        quote = null
-        continue
-      }
-      // Command substitution still runs inside double quotes.
-      if (char === '`' || (char === '$' && command[index + 1] === '(')) return true
-      continue
-    }
-
-    if (char === "'" || char === '"') {
-      quote = char
-      continue
-    }
-    if (char === '\\') {
-      index++
-      continue
-    }
-    if (';&|<>`'.includes(char)) return true
-    if (char === '$' && command[index + 1] === '(') return true
-    if (char === '\n' || char === '\r') return true
-  }
-
-  return false
-}
 
 /** Prefix match with a word boundary: `git status` never approves `git statusx`. */
-export function matchesApprovedCommand(command: string, prefixes: string[]): boolean {
-  const trimmed = command.trim()
-  if (!trimmed || hasShellOperator(trimmed)) return false
-
-  return prefixes.some((raw) => {
-    const prefix = raw.trim()
-    if (!prefix || !trimmed.startsWith(prefix)) return false
-    const next = trimmed[prefix.length]
-    return next === undefined || /\s/.test(next)
-  })
-}
 
 async function permission(
   runtime: ToolRuntime,
@@ -301,11 +253,6 @@ async function ensureInsideProject(
  * process (and the UI) for minutes. Nested quantifiers are the usual culprit;
  * refusing them is cheaper than a worker and covers the realistic cases.
  */
-const RISKY_REGEX = /(\([^)]*[+*][^)]*\)[+*])|(\[[^\]]*\][+*][+*])/
-
-export function isRiskyRegex(pattern: string): boolean {
-  return pattern.length > 500 || RISKY_REGEX.test(pattern)
-}
 
 export class DeniedError extends Error {
   constructor() {
@@ -1177,35 +1124,6 @@ function pluginTools(runtime: ToolRuntime): Record<string, unknown> {
 const MAX_FETCH_BYTES = 600_000
 
 /** True for loopback, link-local, private, CGNAT and multicast addresses. */
-export function isPrivateAddress(address: string): boolean {
-  const value = address.trim().toLowerCase()
-  const version = isIP(value)
-  if (version === 4) {
-    const parts = value.split('.').map(Number)
-    if (parts.length !== 4 || parts.some((part) => !Number.isInteger(part))) return true
-    const [a, b] = parts as [number, number, number, number]
-    return (
-      a === 0 ||
-      a === 10 ||
-      a === 127 ||
-      (a === 100 && b >= 64 && b <= 127) ||
-      (a === 169 && b === 254) ||
-      (a === 172 && b >= 16 && b <= 31) ||
-      (a === 192 && b === 168) ||
-      (a === 192 && b === 0) ||
-      (a === 198 && (b === 18 || b === 19)) ||
-      a >= 224
-    )
-  }
-  if (version === 6) {
-    if (value === '::' || value === '::1') return true
-    if (value.startsWith('fc') || value.startsWith('fd')) return true
-    if (/^fe[89ab]/.test(value)) return true
-    if (value.startsWith('::ffff:')) return isPrivateAddress(value.slice(7))
-    return false
-  }
-  return true
-}
 
 async function assertPublicUrl(url: URL): Promise<void> {
   // Opt-out for local documentation during development.
