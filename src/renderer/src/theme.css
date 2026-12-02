@@ -2278,6 +2278,38 @@ input[type='checkbox'] {
   animation: mc-sweat 1.9s var(--ease) infinite;
 }
 
+/* monitor di ogni worker: le righe pulsano fuori fase, così la fila non è
+   un fotogramma unico acceso e spento insieme */
+.mc-screen {
+  animation: mc-screen 2.8s ease-in-out infinite;
+}
+
+.mc-led {
+  animation: mc-led 2.4s steps(1, end) infinite;
+}
+
+@keyframes mc-screen {
+  0%,
+  100% {
+    opacity: 0.95;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@keyframes mc-led {
+  0%,
+  55%,
+  100% {
+    opacity: 0.3;
+  }
+  60%,
+  88% {
+    opacity: 1;
+  }
+}
+
 @keyframes mc-whip-sway {
   0%,
   100% {
@@ -2533,6 +2565,8 @@ input[type='checkbox'] {
   .mc-crack,
   .mc-lash,
   .mc-sweat,
+  .mc-screen,
+  .mc-led,
   .mc-shine,
   .pulse::before,
   .tool-dot.running {

@@ -11,7 +11,7 @@ import { useId } from 'react'
  *
  * - `Mascot` sta in piedi e respira
  * - `MascotDesk` scrive al portatile quando l'agente lavora
- * - `MascotTeam` supervisiona i subagenti, ognuno al suo computer
+ * - `MascotTeam` supervisiona i subagenti, ognuno al suo PC con monitor
  *
  * La mascotte è decorativa: `aria-hidden`, non intercetta click e non sposta il
  * contenuto quando si muove.
@@ -552,6 +552,53 @@ function AlienHead({ skin, mood }: { skin: string; mood: MascotMood }): React.JS
 }
 
 /**
+ * La postazione di un worker: monitor sulla scrivania e torretta sotto.
+ *
+ * Il monitor sta a destra della tastiera, dietro l'avambraccio: al centro
+ * coprirebbe la faccia o la mano che scrive, e senza schermo un worker davanti
+ * a una tastiera sembra un tavolo con sopra una testa. Sta nel gruppo disegnato
+ * prima della persona, così il braccio gli passa davanti invece di tagliarlo.
+ */
+function Workstation({ ids, index }: { ids: GradientIds; index: number }): React.JSX.Element {
+  return (
+    <g>
+      {/* schermo orizzontale: uno verticale, a questa scala, si legge come un
+          telefono appoggiato al tavolo */}
+      <rect
+        x={18}
+        y={65}
+        width={19}
+        height={13}
+        rx={2}
+        fill={`url(#${ids.screen})`}
+        stroke="#243449"
+        strokeWidth={1.2}
+      />
+      {/* le righe si accendono a turno: è ciò che rende la scena viva come una gif */}
+      <g className="mc-screen" style={{ animationDelay: `${index * 0.26}s` }}>
+        <rect x={21} y={68} width={7} height={1.4} rx={0.7} fill="#6ee7a8" opacity={0.9} />
+        <rect x={21} y={71} width={12} height={1.4} rx={0.7} fill="#7c9cff" opacity={0.85} />
+        <rect x={21} y={74} width={6} height={1.4} rx={0.7} fill="#a78bfa" opacity={0.85} />
+      </g>
+      {/* collo e base: il monitor poggia sul piano, non galleggia */}
+      <rect x={25} y={78} width={5} height={6} fill="#2b3646" />
+      <rect x={20} y={84} width={15} height={4} rx={1.6} fill="#2b3646" />
+    </g>
+  )
+}
+
+/** Torretta sotto la scrivania: chiude il "proprio PC" senza rubare spazio al tavolo. */
+function PcTower(): React.JSX.Element {
+  return (
+    <g>
+      <rect x={2} y={92} width={11} height={14} rx={2} fill="#1a2432" stroke="#2a3a4e" strokeWidth={1} />
+      <path d="M4.5 95.5 H10.5 M4.5 98 H10.5" stroke="#31435a" strokeWidth={1} strokeLinecap="round" />
+      <circle className="mc-led" cx={9.5} cy={102} r={0.9} fill="#6ee7a8" />
+    </g>
+  )
+}
+
+/**
  * Un worker seduto: spalle, braccia in due segmenti, mani sulla scrivania e
  * schienale dietro. Prima era un busto rettangolare con due aste: la sagoma
  * non si leggeva e i worker sembravano ritagli appoggiati al tavolo.
@@ -646,13 +693,13 @@ export function MascotTeam({ width = 320, members, className }: MascotTeamProps)
     <span className={`team ${className ?? ''}`} aria-hidden="true">
       <svg
         width={width}
-        height={Math.round((width * 128) / 360)}
-        viewBox="0 0 360 128"
+        height={Math.round((width * 132) / 470)}
+        viewBox="0 0 470 132"
         fill="none"
         style={{ maxWidth: '100%', height: 'auto' }}
       >
         <Defs ids={ids} />
-        <ellipse cx={180} cy={118} rx={150} ry={7} fill="#000" opacity={0.22} />
+        <ellipse cx={235} cy={122} rx={212} ry={6.5} fill="#000" opacity={0.22} />
 
         <g transform="translate(44 20) scale(0.86)">
           <Head mood="happy" ids={ids} />
@@ -707,15 +754,19 @@ export function MascotTeam({ width = 320, members, className }: MascotTeamProps)
 
         {workers.map((worker, index) => {
           const look = WORKER_LOOKS[index % WORKER_LOOKS.length]!
-          const x = 118 + index * 44
+          // 62 unità per postazione: scrivania, monitor a destra e spazio per
+          // l'avambraccio del vicino. Le scrivanie si toccano, una panca sola.
+          const x = 116 + index * 62
           return (
             <g key={worker.id} transform={`translate(${x} 0)`}>
+              <Workstation ids={ids} index={index} />
               <g className="mc-worker" style={{ animationDelay: `${index * 0.32}s` }}>
                 <Worker ids={ids} look={look} index={index} />
               </g>
-              <rect x={-20} y={88} width={40} height={5} rx={2.5} fill={`url(#${ids.desk})`} />
-              <rect x={-16} y={93} width={4} height={12} rx={2} fill="#2e231c" />
-              <rect x={12} y={93} width={4} height={12} rx={2} fill="#2e231c" />
+              <rect x={-22} y={88} width={62} height={5} rx={2.5} fill={`url(#${ids.desk})`} />
+              <rect x={-18} y={93} width={4} height={12} rx={2} fill="#2e231c" />
+              <rect x={34} y={93} width={4} height={12} rx={2} fill="#2e231c" />
+              <PcTower />
             </g>
           )
         })}
