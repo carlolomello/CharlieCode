@@ -28,7 +28,8 @@ const KINDS = [
 interface ProjectWizardProps {
   workspace: string
   onClose: (result?: OnboardingResult) => void
-  onApplied: () => Promise<void>
+  /** Optional: the settings drawer re-reads skills and plugins when it opens. */
+  onApplied?: () => Promise<void>
 }
 
 export function ProjectWizard({
@@ -115,7 +116,7 @@ export function ProjectWizard({
       })
       setResult(applied)
       setStep(3)
-      await onApplied()
+      await onApplied?.()
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause))
     } finally {

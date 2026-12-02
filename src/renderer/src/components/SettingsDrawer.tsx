@@ -1,0 +1,799 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type {
+  AppInfo,
+  PluginStatus,
+  ProviderStatus,
+  RoutingStatus,
+  SkillInfo
+} from '../../../shared/ipc'
+import { Markdown } from './Markdown'
+import type { SetupPath } from './SetupWizard'
+
+/**
+ * The settings drawer: connections, project, extensions and security in one
+ * panel, one section at a time.
+ *
+ * It owns its data because nothing outside needs it: plugins, skills, the
+ * auto-approve lists and the routing file are read here and written here. The
+ * only things that travel are the provider list (the picker and the wizard use
+ * it too) and a change signal, so the catalog is re-read after a key is saved.
+ */
+
+/**
+ * Settings are four groups, not six equal tabs: connection, project,
+ * extensions, security. A grouped navigation says what each section is for,
+ * and the pane shows one section at a time.
+ */
+type DrawerSection = 'models' | 'plugins' | 'project' | 'skills' | 'permissions' | 'instructions'
+
+interface DrawerGroup {
+  label: string
+  sections: { id: DrawerSection; label: string; hint: string; glyph: string }[]
+}
+
+const DRAWER_GROUPS: DrawerGroup[] = [
+  {
+    label: 'Connessioni',
+    sections: [
+      {
+        id: 'models',
+        label: 'Modelli e chiavi',
+        hint: 'Provider, chiavi, catalogo e endpoint raggiungibili.',
+        glyph: '◈'
+      }
+    ]
+  },
+  {
+    label: 'Progetto',
+    sections: [
+      {
+        id: 'project',
+        label: 'Progetto',
+        hint: 'Cartella aperta, memoria e routing dei subagenti.',
+        glyph: '▤'
+      },
+      {
+        id: 'instructions',
+        label: 'Istruzioni',
+        hint: 'AGENTS.md, CHARLIECODE.md e regole globali.',
+        glyph: '✎'
+      }
+    ]
+  },
+  {
+    label: 'Estensioni',
+    sections: [
+      {
+        id: 'plugins',
+        label: 'Plugin',
+        hint: 'Memoria, consigliere di setup e lettura del web.',
+        glyph: '❖'
+      },
+      {
+        id: 'skills',
+        label: 'Skill',
+        hint: 'Procedure riutilizzabili, globali o del progetto.',
+        glyph: '✦'
+      }
+    ]
+  },
+  {
+    label: 'Sicurezza',
+    sections: [
+      {
+        id: 'permissions',
+        label: 'Permessi',
+        hint: 'Cosa può fare l’agente senza chiedere.',
+        glyph: '⛨'
+      }
+    ]
+  }
+]
+
+const DRAWER_SECTIONS = DRAWER_GROUPS.flatMap((group) => group.sections)
+
+export type UpdateCheck = 'idle' | 'checking' | 'current' | 'unknown'
+
+export interface SettingsDrawerProps {
+  onClose: () => void
+  info: AppInfo | null
+  workspace?: string
+  providers: ProviderStatus[]
+  /** The provider list changed: the shell keeps its own copy for the picker. */
+  onProviders: (providers: ProviderStatus[]) => void
+  /** Keys and endpoints changed the catalog: re-read the models. */
+  onCatalogChanged: () => void
+  onOpenWizard: (path: SetupPath) => void
+  onOpenProjectWizard: (workspace: string) => void
+  onCheckUpdates: () => void
+  updateCheck: UpdateCheck
+  onError: (message: string) => void
+}
+
+export function SettingsDrawer({
+  onClose,
+  info,
+  workspace,
+  providers,
+  onProviders,
+  onCatalogChanged,
+  onOpenWizard,
+  onOpenProjectWizard,
+  onCheckUpdates,
+  updateCheck,
+  onError
+}: SettingsDrawerProps): React.JSX.Element {
+  const [tab, setTab] = useState<DrawerSection>('models')
+  const [keyDrafts, setKeyDrafts] = useState<Record<string, string>>({})
+  const [newProvider, setNewProvider] = useState({ id: '', label: '', baseUrl: '' })
+  const [plugins, setPlugins] = useState<PluginStatus[]>([])
+  const [skills, setSkills] = useState<SkillInfo[]>([])
+  const [skillUrl, setSkillUrl] = useState('')
+  const [skillTarget, setSkillTarget] = useState<'global' | 'project'>('global')
+  const [skillBusy, setSkillBusy] = useState(false)
+  const [skillError, setSkillError] = useState<string | null>(null)
+  const [setupReport, setSetupReport] = useState<string | null>(null)
+  const [setupBusy, setSetupBusy] = useState(false)
+  const [autoApprove, setAutoApprove] = useState<{ tools: string[]; commands: string[] } | null>(
+    null
+  )
+  const [newToolDraft, setNewToolDraft] = useState('')
+  const [newCommandDraft, setNewCommandDraft] = useState('')
+  const [routing, setRouting] = useState<RoutingStatus | null>(null)
+  const drawerRef = useRef<HTMLDivElement>(null)
+
+  const activeSection = DRAWER_SECTIONS.find((section) => section.id === tab) ?? DRAWER_SECTIONS[0]!
+
+  const refreshPlugins = useCallback(async (): Promise<void> => {
+    try {
+      setPlugins(await window.charliecode.plugins())
+    } catch {
+      setPlugins([])
+    }
+  }, [])
+
+  const refreshSkills = useCallback(async (): Promise<void> => {
+    try {
+      setSkills(await window.charliecode.skills())
+    } catch {
+      setSkills([])
+    }
+  }, [])
+
+  const refreshAutoApprove = useCallback(async (): Promise<void> => {
+    try {
+      setAutoApprove(await window.charliecode.autoApprove())
+    } catch {
+      setAutoApprove(null)
+    }
+  }, [])
+
+  const refreshRouting = useCallback(async (): Promise<void> => {
+    try {
+      setRouting(await window.charliecode.routing())
+    } catch {
+      setRouting(null)
+    }
+  }, [])
+
+  // The routing file is edited outside the app: re-read it every time the
+  // drawer opens, and load the rest with it. The drawer is mounted only while
+  // it is open, so this doubles as the "just opened" hook.
+  useEffect(() => {
+    void refreshPlugins()
+    void refreshSkills()
+    void refreshAutoApprove()
+    void refreshRouting()
+  }, [refreshPlugins, refreshSkills, refreshAutoApprove, refreshRouting])
+
+  const saveKey = useCallback(
+    async (providerId: string): Promise<void> => {
+      const value = keyDrafts[providerId] ?? ''
+      onProviders(await window.charliecode.setProviderKey(providerId, value))
+      setKeyDrafts((previous) => ({ ...previous, [providerId]: '' }))
+      onCatalogChanged()
+    },
+    [keyDrafts, onCatalogChanged, onProviders]
+  )
+
+  const toggleProvider = useCallback(
+    async (providerId: string, enabled: boolean): Promise<void> => {
+      onProviders(await window.charliecode.toggleProvider(providerId, enabled))
+      onCatalogChanged()
+    },
+    [onCatalogChanged, onProviders]
+  )
+
+  const toggleShowAllModels = useCallback(
+    async (providerId: string, showAll: boolean): Promise<void> => {
+      onProviders(await window.charliecode.setProviderShowAllModels(providerId, showAll))
+      onCatalogChanged()
+    },
+    [onCatalogChanged, onProviders]
+  )
+
+  const addProvider = useCallback(async (): Promise<void> => {
+    const { id, label, baseUrl } = newProvider
+    if (!id.trim() || !baseUrl.trim()) return
+    onProviders(
+      await window.charliecode.addProvider({
+        id: id.trim(),
+        label: label.trim() || id.trim(),
+        baseUrl: baseUrl.trim(),
+        kind: 'direct'
+      })
+    )
+    setNewProvider({ id: '', label: '', baseUrl: '' })
+    onCatalogChanged()
+  }, [newProvider, onCatalogChanged, onProviders])
+
+  const togglePlugin = useCallback(async (id: string, enabled: boolean): Promise<void> => {
+    setPlugins(await window.charliecode.setPluginEnabled(id, enabled))
+  }, [])
+
+  const runSetupAdvisor = useCallback(async (): Promise<void> => {
+    setSetupBusy(true)
+    try {
+      setSetupReport(await window.charliecode.suggestSetup())
+    } catch (error) {
+      setSetupReport(error instanceof Error ? error.message : String(error))
+    } finally {
+      setSetupBusy(false)
+    }
+  }, [])
+
+  const installSkill = useCallback(async (): Promise<void> => {
+    const url = skillUrl.trim()
+    if (!url) return
+    setSkillBusy(true)
+    setSkillError(null)
+    try {
+      setSkills(await window.charliecode.installSkill({ url, target: skillTarget }))
+      setSkillUrl('')
+    } catch (error) {
+      setSkillError(error instanceof Error ? error.message : String(error))
+    } finally {
+      setSkillBusy(false)
+    }
+  }, [skillTarget, skillUrl])
+
+  const uninstallSkill = useCallback(async (skill: SkillInfo): Promise<void> => {
+    if (!window.confirm(`Rimuovere la skill "${skill.name}"?`)) return
+    try {
+      setSkills(await window.charliecode.removeSkill({ dir: skill.dir, source: skill.source }))
+    } catch (error) {
+      setSkillError(error instanceof Error ? error.message : String(error))
+    }
+  }, [])
+
+  const addAutoApprove = useCallback(async (tool?: string, command?: boolean): Promise<void> => {
+    const entry = (tool ?? '').trim()
+    if (!entry) return
+    const next = await window.charliecode.setAutoApprove({
+      tool: command ? undefined : entry,
+      command: command ? entry : undefined
+    })
+    setAutoApprove(next)
+  }, [])
+
+  const removeAutoApprove = useCallback(
+    async (entry: string, command?: boolean): Promise<void> => {
+      const next = await window.charliecode.setAutoApprove({
+        tool: command ? undefined : entry,
+        command: command ? entry : undefined,
+        remove: true
+      })
+      setAutoApprove(next)
+    },
+    []
+  )
+
+  return (
+    <div className="overlay" onClick={onClose}>
+      <div className="drawer drawer-wide" ref={drawerRef} onClick={(event) => event.stopPropagation()}>
+        <div className="drawer-head">
+          <div>
+            <h2>Impostazioni</h2>
+            <p className="drawer-sub">
+              Connessioni, comportamento, estensioni e sicurezza in un posto solo.
+            </p>
+          </div>
+          <button
+            className="ghost icon"
+            onClick={onClose}
+            title="Chiudi le impostazioni"
+            aria-label="Chiudi le impostazioni"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div className="drawer-body">
+          <nav className="settings-nav" role="tablist" aria-label="Sezioni delle impostazioni">
+            {DRAWER_GROUPS.map((group) => (
+              <div key={group.label} className="settings-group">
+                <div className="settings-group-label" aria-hidden="true">
+                  {group.label}
+                </div>
+                {group.sections.map((section) => (
+                  <button
+                    key={section.id}
+                    role="tab"
+                    aria-selected={tab === section.id}
+                    className={`settings-nav-item ${tab === section.id ? 'active' : ''}`}
+                    onClick={() => {
+                      setTab(section.id)
+                      drawerRef.current?.scrollTo({ top: 0 })
+                    }}
+                  >
+                    <span className="settings-nav-glyph" aria-hidden="true">
+                      {section.glyph}
+                    </span>
+                    <span className="settings-nav-text">
+                      <span className="settings-nav-label">{section.label}</span>
+                      <span className="settings-nav-hint">{section.hint}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            ))}
+          </nav>
+
+          <div className="settings-pane">
+            <p className="settings-pane-hint">{activeSection.hint}</p>
+
+            {tab === 'models' && (
+              <>
+                <h3 id="set-models">Modelli</h3>
+                <p className="muted small">
+                  Le chiavi finiscono in{' '}
+                  <code>{info?.credentialsPath ?? '~/.charliecode/credentials.json'}</code>{' '}
+                  con permessi 600. Vengono usate solo verso il provider a cui appartengono.
+                </p>
+
+                <p className="muted small">
+                  CharlieCode conosce la propria architettura: in chat puoi chiedere «configura
+                  CharlieCode per …» e l’agente legge la configurazione, propone la modifica e
+                  mostra il diff prima di applicarla. Le chiavi API restano fuori: le imposti solo
+                  tu, qui.
+                </p>
+
+                <div className="provider-list">
+                  {providers.map((provider) => (
+                    <div key={provider.id} className="provider">
+                      <div className="provider-head">
+                        <label className="provider-toggle">
+                          <input
+                            type="checkbox"
+                            checked={provider.enabled}
+                            onChange={(event) =>
+                              void toggleProvider(provider.id, event.target.checked)
+                            }
+                          />
+                          <span className="provider-label">{provider.label}</span>
+                          {provider.free && <span className="provider-badge">gratis</span>}
+                        </label>
+                        <span className={`key-state ${provider.hasKey ? 'ok' : 'warn'}`}>
+                          {provider.hasKey ? `key ${provider.keyHint}` : 'nessuna key'}
+                        </span>
+                      </div>
+                      <div className="provider-url">
+                        {provider.baseUrl}
+                        {provider.docs && (
+                          <button
+                            className="link-button"
+                            onClick={() => void window.charliecode.openExternal(provider.docs as string)}
+                          >
+                            come ottenere la key
+                          </button>
+                        )}
+                      </div>
+                      {provider.kind === 'router' && (
+                        <label className="provider-toggle small-toggle">
+                          <input
+                            type="checkbox"
+                            checked={provider.showAllModels}
+                            onChange={(event) =>
+                              void toggleShowAllModels(provider.id, event.target.checked)
+                            }
+                          />
+                          <span>mostra tutti i modelli del router (di default ne basta uno)</span>
+                        </label>
+                      )}
+                      <div className="provider-key">
+                        <input
+                          type="password"
+                          placeholder={provider.hasKey ? 'sostituisci la key…' : 'incolla la API key…'}
+                          value={keyDrafts[provider.id] ?? ''}
+                          onChange={(event) =>
+                            setKeyDrafts((previous) => ({
+                              ...previous,
+                              [provider.id]: event.target.value
+                            }))
+                          }
+                          onKeyDown={(event) => {
+                            if (event.key === 'Enter') void saveKey(provider.id)
+                          }}
+                        />
+                        <button
+                          className="ghost"
+                          onClick={() => void saveKey(provider.id)}
+                          disabled={!keyDrafts[provider.id]?.trim()}
+                        >
+                          Salva
+                        </button>
+                        {provider.hasKey && (
+                          <button
+                            className="ghost danger-text"
+                            title="Rimuovi la key salvata"
+                            onClick={() => {
+                              setKeyDrafts((previous) => ({ ...previous, [provider.id]: '' }))
+                              void window.charliecode
+                                .setProviderKey(provider.id, '')
+                                .then(onProviders)
+                                .then(() => onCatalogChanged())
+                            }}
+                          >
+                            Rimuovi
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <h3>Aggiungi un provider</h3>
+                <p className="muted small">
+                  Qualsiasi endpoint OpenAI-compatible: LM Studio, Ollama, vLLM, un gateway
+                  aziendale, OpenRouter, OpenAI…
+                </p>
+                <div className="add-provider">
+                  <input
+                    placeholder="id (es. lmstudio)"
+                    value={newProvider.id}
+                    onChange={(event) => setNewProvider({ ...newProvider, id: event.target.value })}
+                  />
+                  <input
+                    placeholder="nome (es. LM Studio)"
+                    value={newProvider.label}
+                    onChange={(event) =>
+                      setNewProvider({ ...newProvider, label: event.target.value })
+                    }
+                  />
+                  <input
+                    placeholder="base URL (es. http://localhost:1234/v1)"
+                    value={newProvider.baseUrl}
+                    onChange={(event) =>
+                      setNewProvider({ ...newProvider, baseUrl: event.target.value })
+                    }
+                  />
+                  <button
+                    className="primary"
+                    onClick={() => void addProvider()}
+                    disabled={!newProvider.id.trim() || !newProvider.baseUrl.trim()}
+                  >
+                    Aggiungi
+                  </button>
+                </div>
+
+                <h3 id="set-cli">CLI esterne</h3>
+                <p className="muted small">
+                  Una CLI già installata è un backend come gli altri. Scrivi il comando con cui la
+                  avvii — <code>opencode</code>, <code>axet-code</code>, il tuo script — e
+                  CharlieCode legge il suo aiuto, trova i modelli e la mette nel selettore: nessuna
+                  chiave da incollare.
+                </p>
+                <div className="setup-actions">
+                  <button className="ghost" onClick={() => onOpenWizard('cli')}>
+                    Collega una CLI
+                  </button>
+                </div>
+              </>
+            )}
+
+            {tab === 'plugins' && (
+              <>
+                <h3 id="set-plugins">Plugin</h3>
+                <p className="muted small">
+                  Arrivano già installati con l’app: ognuno aggiunge qualcosa all’agente e si
+                  accende o spegne da qui. Se li spegni, spariscono anche i loro tool.
+                </p>
+                <div className="plugins">
+                  {plugins.map((plugin) => (
+                    <div key={plugin.id} className={`plugin ${plugin.enabled ? 'on' : 'off'}`}>
+                      <div className="plugin-head">
+                        <div className="plugin-title">
+                          <div className="plugin-name">{plugin.name}</div>
+                          <div className="plugin-tagline">{plugin.tagline}</div>
+                        </div>
+                        <label className="switch" title={plugin.enabled ? 'Attivo' : 'Spento'}>
+                          <input
+                            type="checkbox"
+                            checked={plugin.enabled}
+                            onChange={(event) => void togglePlugin(plugin.id, event.target.checked)}
+                          />
+                          <span className="switch-track">
+                            <span className="switch-thumb" />
+                          </span>
+                        </label>
+                      </div>
+                      <p className="plugin-desc">{plugin.description}</p>
+                      <div className="plugin-tools">
+                        {plugin.tools.map((tool) => (
+                          <code key={tool}>{tool}</code>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                  {plugins.length === 0 && <p className="muted small">Nessun plugin disponibile.</p>}
+                </div>
+              </>
+            )}
+
+            {tab === 'project' && (
+              <>
+                <h3 id="set-project">Progetto</h3>
+                <div className="setup-actions">
+                  <button
+                    className="ghost"
+                    onClick={() => void window.charliecode.openProjectMemory()}
+                    disabled={!workspace}
+                    title={workspace ? 'Apre .charliecode/memory.md' : 'Apri prima un progetto'}
+                  >
+                    Apri memoria del progetto
+                  </button>
+                  <button
+                    className="ghost"
+                    onClick={() => void runSetupAdvisor()}
+                    disabled={setupBusy || !workspace}
+                  >
+                    {setupBusy ? 'Analizzo…' : 'Consigli di setup'}
+                  </button>
+                  <button
+                    className="ghost"
+                    onClick={() => {
+                      if (workspace) onOpenProjectWizard(workspace)
+                    }}
+                    disabled={!workspace}
+                    title={
+                      workspace
+                        ? 'Riapre il wizard: AGENTS.md e skill del progetto'
+                        : 'Apri prima un progetto'
+                    }
+                  >
+                    Configura progetto
+                  </button>
+                </div>
+                {setupReport && (
+                  <div className="setup-report">
+                    <div className="setup-report-head">
+                      <span>Analisi del progetto</span>
+                      <button className="ghost small" onClick={() => setSetupReport(null)}>
+                        chiudi
+                      </button>
+                    </div>
+                    <Markdown text={setupReport} />
+                  </div>
+                )}
+
+                <h3 id="set-routing">Routing dei subagenti</h3>
+                <p className="muted small">
+                  Opzionale: <code>explorer</code>, <code>reviewer</code> e <code>implementer</code>{' '}
+                  possono usare modelli diversi, nativi o CLI. Si configura in{' '}
+                  <code>.charliecode/routing.yaml</code>; senza file vale il modello principale o la
+                  CLI worker.
+                </p>
+                {routing?.error && <div className="banner warn">{routing.error}</div>}
+                {routing?.enabled ? (
+                  <div className="routing-roles">
+                    {routing.roles.map((route) => (
+                      <div key={route.role} className="routing-role">
+                        <code>{route.role}</code>
+                        <span>
+                          {route.modelKey}
+                          {route.effort ? ` · effort ${route.effort}` : ''}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="muted small">Non attivo.</p>
+                )}
+                <div className="setup-actions">
+                  <button
+                    className="ghost"
+                    onClick={() =>
+                      void window.charliecode
+                        .openRouting()
+                        .then(setRouting)
+                        .catch((cause) => onError(cause instanceof Error ? cause.message : String(cause)))
+                    }
+                  >
+                    {routing?.source ? 'Apri routing.yaml' : 'Crea routing.yaml'}
+                  </button>
+                </div>
+              </>
+            )}
+
+            {tab === 'skills' && (
+              <>
+                <h3 id="set-skills">Skill</h3>
+                <p className="muted small">
+                  Procedure riutilizzabili in <code>SKILL.md</code>, come negli altri strumenti.
+                  Stanno in <code>.charliecode/skills</code> del progetto o in{' '}
+                  <code>~/.charliecode/skills</code>. L’agente vede solo nome e descrizione e
+                  carica il testo con il tool <code>skill</code> quando serve, quindi non consumano
+                  contesto.
+                </p>
+                <div className="skills">
+                  {skills.map((skill) => (
+                    <div key={skill.dir} className="skill">
+                      <div className="skill-head">
+                        <div>
+                          <div className="skill-name">{skill.name}</div>
+                          <div className="skill-desc">{skill.description}</div>
+                        </div>
+                        <div className="skill-actions">
+                          <span className={`skill-source ${skill.source}`}>
+                            {skill.source === 'project' ? 'progetto' : 'globale'}
+                          </span>
+                          <button
+                            className="ghost small"
+                            onClick={() => void uninstallSkill(skill)}
+                            title="Rimuove la cartella della skill"
+                          >
+                            rimuovi
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                  {skills.length === 0 && (
+                    <p className="muted small">
+                      Nessuna skill installata. Puoi crearne una a mano o installarne una da un
+                      repository git.
+                    </p>
+                  )}
+                </div>
+                {skillError && <div className="message-error">{skillError}</div>}
+                <div className="skill-install">
+                  <input
+                    placeholder="URL git (https://github.com/utente/repo)"
+                    value={skillUrl}
+                    onChange={(event) => setSkillUrl(event.target.value)}
+                  />
+                  <select
+                    value={skillTarget}
+                    onChange={(event) => setSkillTarget(event.target.value as 'global' | 'project')}
+                  >
+                    <option value="global">tutti i progetti</option>
+                    <option value="project">solo questo progetto</option>
+                  </select>
+                  <button
+                    className="primary"
+                    onClick={() => void installSkill()}
+                    disabled={skillBusy || !skillUrl.trim()}
+                  >
+                    {skillBusy ? 'Installo…' : 'Installa'}
+                  </button>
+                </div>
+                <div className="setup-actions">
+                  <button
+                    className="ghost"
+                    onClick={() => void window.charliecode.openSkillsDir('global')}
+                  >
+                    Apri cartella skill
+                  </button>
+                  <button
+                    className="ghost"
+                    onClick={() => void window.charliecode.openSkillsDir('project')}
+                    disabled={!workspace}
+                  >
+                    Skill del progetto
+                  </button>
+                </div>
+              </>
+            )}
+
+            {tab === 'permissions' && (
+              <>
+                <h3 id="set-permissions">Permessi automatici</h3>
+                <p className="muted small">
+                  Tool e comandi che CharlieCode esegue senza chiedere. I tool di sola lettura
+                  partono già approvati; aggiungi un comando bash per approvare tutti i suoi figli,
+                  es. <code>git status</code>.
+                </p>
+                <div className="auto-approve">
+                  <div className="auto-approve-group">
+                    <div className="auto-approve-label">Tool</div>
+                    <div className="auto-approve-chips">
+                      {(autoApprove?.tools ?? []).map((tool) => (
+                        <span key={tool} className="chip">
+                          {tool}
+                          <button
+                            className="ghost danger-text"
+                            onClick={() => void removeAutoApprove(tool)}
+                          >
+                            ✕
+                          </button>
+                        </span>
+                      ))}
+                      <input
+                        placeholder="es. write"
+                        value={newToolDraft}
+                        onChange={(event) => setNewToolDraft(event.target.value)}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Enter') void addAutoApprove()
+                        }}
+                      />
+                      <button className="ghost" onClick={() => void addAutoApprove()}>
+                        Aggiungi
+                      </button>
+                    </div>
+                  </div>
+                  <div className="auto-approve-group">
+                    <div className="auto-approve-label">Comandi bash</div>
+                    <div className="auto-approve-chips">
+                      {(autoApprove?.commands ?? []).map((command) => (
+                        <span key={command} className="chip">
+                          {command}
+                          <button
+                            className="ghost danger-text"
+                            onClick={() => void removeAutoApprove(command, true)}
+                          >
+                            ✕
+                          </button>
+                        </span>
+                      ))}
+                      <input
+                        placeholder="es. git status"
+                        value={newCommandDraft}
+                        onChange={(event) => setNewCommandDraft(event.target.value)}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Enter') void addAutoApprove(undefined, true)
+                        }}
+                      />
+                      <button className="ghost" onClick={() => void addAutoApprove(undefined, true)}>
+                        Aggiungi
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </>
+            )}
+
+            {tab === 'instructions' && (
+              <>
+                <h3 id="set-instructions">Istruzioni del progetto</h3>
+                <p className="muted small">
+                  CharlieCode legge <code>AGENTS.md</code>, <code>CHARLIECODE.md</code> e{' '}
+                  <code>CLAUDE.md</code> dalla radice del progetto, più un <code>AGENTS.md</code>{' '}
+                  globale in <code>{info?.configDir ?? '~/.charliecode'}</code>.
+                </p>
+                <div className="setup-actions">
+                  <button className="ghost" onClick={() => void window.charliecode.openGlobalAgents()}>
+                    Apri AGENTS.md globale
+                  </button>
+                  <button className="ghost" onClick={() => void window.charliecode.openConfigDir()}>
+                    Apri cartella config
+                  </button>
+                </div>
+              </>
+            )}
+
+            <div className="drawer-foot">
+              <span className="muted small">CharlieCode v{info?.version ?? '—'}</span>
+              <button className="ghost" disabled={updateCheck === 'checking'} onClick={onCheckUpdates}>
+                {updateCheck === 'checking' ? 'Controllo…' : 'Controlla aggiornamenti'}
+              </button>
+              {updateCheck === 'current' && <span className="muted small">Sei aggiornato.</span>}
+              {updateCheck === 'unknown' && (
+                <span className="muted small">Controllo non riuscito: riprova più tardi.</span>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
