@@ -327,6 +327,30 @@ export function MascotTeam({ width = 320, members, className }: MascotTeamProps)
           <circle cx={-19} cy={19} r={3.2} fill={`url(#${ids.skin})`} />
           <circle cx={27} cy={11} r={3.2} fill={`url(#${ids.skin})`} />
         </g>
+
+        {/* frusta: è ciò che rende la scena una squadra al lavoro, non un poster */}
+        <g className="mc-whip">
+          <path
+            d="M67 52 Q82 45 96 31"
+            stroke="#8b6b4f"
+            strokeWidth={2.4}
+            fill="none"
+            strokeLinecap="round"
+          />
+          <path
+            d="M96 31 Q105 22 114 25"
+            stroke="#e8c56a"
+            strokeWidth={1.9}
+            fill="none"
+            strokeLinecap="round"
+          />
+          <path d="M114 25 L121 23" stroke="#f4e2a5" strokeWidth={1.4} strokeLinecap="round" />
+          <circle cx={67} cy={52} r={2.3} fill="#5b4632" />
+        </g>
+        <g className="mc-lash">
+          <path d="M118 18 L123 14" stroke="#f4e2a5" strokeWidth={1.2} strokeLinecap="round" />
+          <path d="M124 24 L130 25" stroke="#f4e2a5" strokeWidth={1.2} strokeLinecap="round" />
+        </g>
         {/* lavagna con il piano */}
         <rect x={64} y={58} width={38} height={27} rx={5} fill="#121a26" stroke="#2a3a4e" strokeWidth={1.5} />
         <rect x={70} y={64} width={20} height={2} rx={1} fill="#6ee7a8" opacity={0.85} />
@@ -340,6 +364,14 @@ export function MascotTeam({ width = 320, members, className }: MascotTeamProps)
               <g className="mc-worker" style={{ animationDelay: `${index * 0.32}s` }}>
                 <g transform="translate(0 44) scale(0.56)">
                   <Head mood={index % 2 === 0 ? 'happy' : 'idle'} ids={ids} />
+                </g>
+                {/* sudore: il worker spinge, la frusta non è decorativa */}
+                <g className="mc-sweat" style={{ animationDelay: `${index * 0.4}s` }}>
+                  <path
+                    d="M11 48 Q13 51 11 52 Q9 51 11 48 Z"
+                    fill="#9fd8ff"
+                    opacity={0.9}
+                  />
                 </g>
                 <path d="M-13 64 Q-13 58 -6 57 L6 57 Q13 58 13 64 L14 82 L-14 82 Z" fill={`url(#${ids.shirt})`} />
                 <g className="mc-typing" style={{ animationDelay: `${index * 0.18}s` }}>

@@ -4,9 +4,9 @@ CharlieCode is a desktop coding agent with a multi-agent engine: it reads your p
 
 | Platform | File |
 | --- | --- |
-| macOS · Apple Silicon (M1–M4) | `CharlieCode-0.0.1-arm64.dmg` |
-| macOS · Intel | `CharlieCode-0.0.1.dmg` |
-| Windows · x64 | `CharlieCode-Setup-0.0.1.exe` |
+| macOS · Apple Silicon (M1–M4) | `CharlieCode-0.0.2-arm64.dmg` |
+| macOS · Intel | `CharlieCode-0.0.2.dmg` |
+| Windows · x64 | `CharlieCode-Setup-0.0.2.exe` |
 
 No Apple Developer ID and no code signing certificate, so both platforms warn on first launch:
 
@@ -19,6 +19,16 @@ No Apple Developer ID and no code signing certificate, so both platforms warn on
 2. **⚙ Provider e chiavi** → add a provider. A local router (FreeLLMAPI, LM Studio, any OpenAI-compatible `…/v1`) needs only its URL; a hosted one needs a key.
 3. A router collapses to a single entry — **Automatico (il router sceglie il modello)** — and picks per request. Tick *mostra tutti i modelli del router* to choose by hand.
 4. Open a project, then ask. **Plan** explores and reports; **Build** writes, always with a diff and a permission prompt.
+
+## Changes in 0.0.2
+
+- **Una pelle nuova, morbida e sfumata:** il guscio non è più fatto di riquadri netti. Raggi generosi (8–28px, e pill per i bottoni), gradienti tenui, vetro sulle superfici sospese, ombre larghe e basse, una tipografia con più respiro: la stessa app, con meno spigoli. Il layer vive in `theme.css`, quindi si cambia senza toccare il resto del foglio di stile.
+- **Impostazioni a sezioni:** il drawer non è più un'unica colonna di tutto. A sinistra quattro gruppi — **Connessioni**, **Progetto**, **Estensioni**, **Sicurezza** — e a destra solo il pannello scelto, con un sottotitolo che dice a cosa serve. Cercare un interruttore non è più uno scroll.
+- **La mascotte è un cartone animato, non pixel:** Charlie è disegnato a curve (occhiali tondi, maglia con gradiente, respiro lento, riflesso sulle lenti). Quando un turno lancia subagenti torna il laboratorio: Charlie **schiocca la frusta** (animazione dedicata, con la scia), ogni worker scrive alla sua scrivania con le mani che si muovono e una goccia di sudore che scende, ognuno con il suo ritardo per non sembrare un fotogramma fermo. Con *reduce motion* si ferma tutto.
+- **La squadra non muore più con un worker:** un worker che lancia un'eccezione (binario mancante, spawn rifiutato) non fa più rigettare l'intera ondata: chiude la sua card con il motivo vero e resta ritentabile dalla card.
+- **Squadra contro le CLI single-instance:** quando una CLI non regge due processi (lock, istanza singola, store locale, porta occupata) la prima contesa viene riconosciuta, i lavori falliti vengono ripetuti **uno alla volta** sulle stesse card e il resto del turno continua in sequenza; l'avviso in chat dice perché è rallentato. Lo stesso gate serializza i subagenti CLI di un turno.
+- **Il turno non si butta più via:** se i worker falliscono ma l'integrazione chiude il lavoro, la risposta resta quella del turno, con un avviso che riporta il primo errore reale al posto del vecchio "Tutti i worker della squadra sono falliti".
+- **Correzioni incluse:** il tetto di output non è più fisso a 4096 token (seguiva già la finestra del modello, ma main lo riportava a 4096); gli id dei `fileWrite` sono progressivi invece di essere il percorso; **Stop** attende davvero la fine del turno e non lascia eventi orfani; il permesso di lettura degli appunti non viene più chiesto; la finestra si apre a 720px minimi invece di 980.
 
 ## Changes in this build
 
@@ -52,7 +62,7 @@ No Apple Developer ID and no code signing certificate, so both platforms warn on
 - Diff viewer, JSONL sessions with a context sidecar, `AGENTS.md` layering
 - Plugins on by default: project memory, setup advisor, web reach
 - Skills: `SKILL.md` packages, installable from a git URL, loaded on demand
-- The mascot: Charlie walks, thinks, sits at his PC — and while subagents run he stands up and cracks a whip at four very different workers
+- The mascot: Charlie walks, thinks, sits at his PC — and while subagents run he stands up and cracks a whip at up to four workers, each typing and sweating at its own desk
 
 ## Notes
 

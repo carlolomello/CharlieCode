@@ -61,7 +61,7 @@ const models: ModelEntry[] =
       ]
 
 const info: AppInfo = {
-  version: '0.0.1',
+  version: '0.0.2',
   platform: 'darwin',
   configDir: '/Users/carlolomello/.charliecode',
   configPath: '/Users/carlolomello/.charliecode/config.json',

@@ -188,7 +188,7 @@ const fakeRouters = {
 } as unknown as RoutersStatus
 
 const fakeInfo = {
-  version: '0.0.1',
+  version: '0.0.2',
   platform: 'darwin',
   configDir: '/tmp',
   configPath: '/tmp/config.json',

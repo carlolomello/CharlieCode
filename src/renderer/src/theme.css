@@ -2254,6 +2254,67 @@ input[type='checkbox'] {
   animation: mc-worker 3.6s var(--ease) infinite;
 }
 
+.mc-whip {
+  transform-box: view-box;
+  transform-origin: 67px 52px;
+  animation: mc-whip 1.9s var(--ease) infinite;
+}
+
+.mc-lash {
+  opacity: 0;
+  animation: mc-lash 1.9s var(--ease) infinite;
+}
+
+.mc-sweat {
+  animation: mc-sweat 1.9s var(--ease) infinite;
+}
+
+@keyframes mc-whip {
+  0%,
+  58%,
+  100% {
+    transform: rotate(0deg);
+  }
+  64% {
+    transform: rotate(-10deg);
+  }
+  70% {
+    transform: rotate(6deg);
+  }
+  76% {
+    transform: rotate(-2deg);
+  }
+}
+
+@keyframes mc-lash {
+  0%,
+  62% {
+    opacity: 0;
+  }
+  66%,
+  72% {
+    opacity: 0.9;
+  }
+  80%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes mc-sweat {
+  0% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+  30% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
 .mc-shine {
   animation: mc-shine 6s var(--ease) infinite;
 }
@@ -2460,6 +2521,9 @@ input[type='checkbox'] {
   .mc-typing,
   .mc-steam,
   .mc-worker,
+  .mc-whip,
+  .mc-lash,
+  .mc-sweat,
   .mc-shine,
   .pulse::before,
   .tool-dot.running {

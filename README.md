@@ -15,9 +15,9 @@ Grab the installer from the [latest release](https://github.com/carlolomello/Cha
 
 | Platform | File | Notes |
 | --- | --- | --- |
-| macOS · Apple Silicon | [`CharlieCode-0.0.1-arm64.dmg`](https://github.com/carlolomello/CharlieCode/releases/download/v0.0.1/CharlieCode-0.0.1-arm64.dmg) | M1/M2/M3/M4 |
-| macOS · Intel | [`CharlieCode-0.0.1.dmg`](https://github.com/carlolomello/CharlieCode/releases/download/v0.0.1/CharlieCode-0.0.1.dmg) | x64 |
-| Windows · x64 | [`CharlieCode-Setup-0.0.1.exe`](https://github.com/carlolomello/CharlieCode/releases/download/v0.0.1/CharlieCode-Setup-0.0.1.exe) | NSIS installer, choose the folder |
+| macOS · Apple Silicon | [`CharlieCode-0.0.2-arm64.dmg`](https://github.com/carlolomello/CharlieCode/releases/download/v0.0.2/CharlieCode-0.0.2-arm64.dmg) | M1/M2/M3/M4 |
+| macOS · Intel | [`CharlieCode-0.0.2.dmg`](https://github.com/carlolomello/CharlieCode/releases/download/v0.0.2/CharlieCode-0.0.2.dmg) | x64 |
+| Windows · x64 | [`CharlieCode-Setup-0.0.2.exe`](https://github.com/carlolomello/CharlieCode/releases/download/v0.0.2/CharlieCode-Setup-0.0.2.exe) | NSIS installer, choose the folder |
 
 macOS builds are **ad-hoc signed, not notarized**, so Gatekeeper blocks the first launch. Right-click the app → **Open** → **Open**, or:
 
@@ -34,7 +34,7 @@ The packaged app checks this repository when it opens. If the latest release has
 | Detail | Behaviour |
 | --- | --- |
 | Asset | `-arm64.dmg` on Apple Silicon (Intel dmg as fallback), `.dmg` on Intel, `Setup.exe` on Windows. Nothing is offered elsewhere. |
-| "Newer" | Version first. Because the `v0.0.1` tag is rolling and its assets are replaced, the same version still counts when the asset was uploaded after this build — the build time is stamped into the app at compile time, with a 15-minute margin so an app never offers to update to itself. |
+| "Newer" | Version first. Because a release tag's assets can be replaced, the same version still counts when the asset was uploaded after this build — the build time is stamped into the app at compile time, with a 15-minute margin so an app never offers to update to itself. |
 | "Più tardi" | Remembered in `~/.charliecode/updates.json` for that asset only; the next release asks again. The build that gets installed is remembered too, so it never offers itself. |
 | On request | **Controlla aggiornamenti** at the bottom of the settings drawer runs the same check on the spot, ignoring a previous "più tardi", and says whether you are up to date. |
 | What changed | The dialog carries a short excerpt of the release notes, so the question says what the new build brings before anything is downloaded. |
@@ -68,7 +68,7 @@ pnpm dev           # app with HMR
 
 - **Plans before it writes.** Flip the topbar switch to **Piano**: the agent explores the project read-only and comes back with a concrete plan (files, steps, risks). One click on **▶ Esegui il piano** switches to **Build** and implements it.
 - **Shows the code it changes.** Every `write`/`edit` produces a unified diff in the chat — you see the change *before* it lands on disk.
-- **Multi-agent by design.** The `task` tool spawns isolated subagents with their own context (`explorer` read-only, `reviewer`, `implementer`), several in parallel, each with its own live activity card. The main agent gets a compact report back. Each card reports the worker's time and tokens, and a worker that is stuck can be stopped on its own without killing the others.
+- **Multi-agent by design.** The `task` tool spawns isolated subagents with their own context (`explorer` read-only, `reviewer`, `implementer`), several in parallel, each with its own live activity card. The main agent gets a compact report back. Each card reports the worker's time and tokens, a worker that is stuck can be stopped on its own without killing the others, and a worker that fails is reported alone instead of failing the wave.
 - **Ask before it acts.** Destructive tools hit a permission gate: *allow once*, *allow always* (per tool, or per command prefix for `bash`), *deny*. Revocable from the settings drawer.
 - **Remembers the project.** Every chat is a saved session tied to a folder; the full model context (tool calls included) is persisted, so resuming actually continues instead of replaying a transcript.
 - **Knows your rules.** `AGENTS.md` — plus `CHARLIECODE.md` and `CLAUDE.md` — in the project root and globally in `~/.charliecode/` are injected into the system prompt.
@@ -89,9 +89,9 @@ The app starts **completely clean**: no providers, no keys, no default model. If
 
 ### The mascot
 
-Charlie is a pixel-art developer in a near-black shirt, brown trousers and white shoes. He walks across the sidebar every so often, thinks while the model is working, and sits down at his PC when a turn is running.
+Charlie is a cartoon developer drawn as SVG: round glasses, a soft gradient shirt, brown trousers and white shoes, a slow breath and a blink. He walks across the sidebar every so often, thinks while the model is working, and sits down at his PC when a turn is running — coffee steam included.
 
-When a turn spawns subagents, the scene becomes a workshop: Charlie stands behind them with a whip while each running `task` is a different little worker at its own desk, typing and sweating until the subagent reports back. One worker per running subagent, four at most.
+When a turn spawns subagents, the scene becomes a workshop: Charlie stands behind them and cracks a whip, while each running `task` is a different little worker at its own desk, typing and sweating until the subagent reports back. The whip, the typing and the sweat drops are separate animations with staggered delays, so the team never looks like a frozen frame; with *reduce motion* on, everything stops. One worker per running subagent, four at most.
 
 ---
 
@@ -203,6 +203,8 @@ What that means in practice:
 - a CLI that fails the test is reported as failed, not retried silently.
 
 **Squadra CLI.** A CLI normally works one item at a time, which is slow when the items are independent (ten Salesforce fields, ten metadata files). With **Squadra auto** — on by default for a CLI backend — the split happens outside the CLI: the turn starts with a read-only call that must answer with a JSON plan of independent items (read from the answer text, so it works with a JSON output stream too), the app shows that plan and waits for your ok (denying it runs the turn as a single process), then runs the items as parallel processes of the same CLI (never two on the same file, at most `maxWorkers`, default 3, 2–6 in the profile), and finally the CLI integrates and verifies once and its answer is the turn's answer. A plan with a single item, or no parsable plan, falls back to a normal turn, so unsplittable work only pays the planning call. Deploy, validate, publish and push stay in the final turn, never in a worker; the workshop shows each worker, its file scope and its result; a worker that is stuck can be stopped from its own card while the rest of the wave keeps working, and stopping the turn stops them all.
+
+A worker that breaks cannot take the wave with it: every worker catches its own failure, closes its card with the real reason, and stays retryable. A CLI that is not multi-instance — the usual case, it holds a lock or one local store — makes the whole wave fail at once, so the first contention is detected (`another instance`, a lock, `resource busy`, a port in use) and the failed items are run again one at a time while the rest of the turn continues in sequence. When the workers fail, the integration's answer is still the turn's answer: the transcript carries a warning with the first real error instead of declaring every worker failed. The same gate serializes CLI `task` subagents: the first worker that hits the lock makes this turn's CLI workers run one at a time, and the one that hit it is retried alone.
 
 ### Routing per ruolo (opzionale)
 
@@ -386,6 +388,9 @@ src/
     app-config validated patches to the app's own configuration
     self-knowledge architecture map + exact state for the agent
     backends   CLI as a conversation backend: briefing out, text/tools/diff back in
+    cli-team   CLI team turn: plan, waves of disjoint workers, integration,
+               contention detection and the sequential fallback for a CLI that
+               cannot host two processes
     cli-sessions   whether a CLI still holds the conversation for a workspace
     routing    optional per-role models/effort for subagents
     tools      read/ls/glob/grep/write/edit/bash/task + permission helpers
@@ -473,7 +478,7 @@ The goal is a GUI equivalent of a terminal coding agent, with multi-agent work m
 **Phase 5 — polish**
 
 - [x] File and image attachments
-- [x] Pixel-art mascot: walks, thinks, sits at a desk while the agent works
+- [x] Cartoon mascot (SVG, soft gradients): walks, thinks, sits at a desk while the agent works, whips the team when subagents run
 - [x] App icon (Charlie at his PC)
 - [x] Markdown rendering with code blocks and copy
 - [x] Chat search, per-chat drafts, and a `git init` proposal when the folder is not a repository
@@ -511,14 +516,14 @@ No test touches your real configuration: `CHARLIECODE_CONFIG_DIR` points at a te
 
 Releases are built by `.github/workflows/release.yml` on real macOS and Windows runners. The `publish` job downloads both artifacts and attaches them to the tag's release, so the ~120 MB installers never pass through a manual upload.
 
-The version stays **0.0.1** until the first public cut, so "new build, same version" is a normal move here: point the tag at the commit you want and push it.
+The version is **0.0.2**. A build whose installers are not on the release page yet is published with the workflow, which names the release after `package.json`; replacing the assets of an existing tag is a normal move here too, since the updater also compares the asset's upload time.
 
 ```bash
-git tag -f v0.0.1 <commit>
-git push -f origin v0.0.1     # rebuilds and replaces the release assets
+git tag -f v0.0.2 <commit>
+git push -f origin v0.0.2     # builds and publishes the 0.0.2 assets
 ```
 
-Or, without touching the tag: **Actions → release → Run workflow**, leaving `tag` empty to publish to `v<version>` from `package.json` (the branch head is built), or filling `v0.0.1` to attach the fresh build to that existing release.
+Or, without touching a tag: **Actions → release → Run workflow**, leaving `tag` empty to publish to `v<version>` from `package.json` (the branch head is built), or filling `v0.0.2` to attach the fresh build to that release.
 
 ---
 
