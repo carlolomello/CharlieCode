@@ -142,6 +142,18 @@ export type UpdateStatus =
   | { state: 'installing'; version: string }
   | { state: 'error'; version?: string; message: string; url?: string }
 
+/**
+ * A command from the native application menu. One list for macOS and
+ * Windows/Linux, so an item cannot exist on only one platform.
+ */
+export type AppCommand =
+  | 'settings'
+  | 'new-chat'
+  | 'search-chats'
+  | 'open-project'
+  | 'check-updates'
+  | 'about'
+
 /** Outcome of a check the user asked for from the drawer. */
 export interface UpdateCheckResult {
   state: 'up-to-date' | 'offered' | 'declined' | 'unavailable'
@@ -201,6 +213,8 @@ export interface CharlieCodeApi {
   onConfigChanged(callback: () => void): () => void
   /** Progress of a self-update accepted at startup. */
   onUpdateStatus(callback: (status: UpdateStatus) => void): () => void
+  /** Commands from the native application menu (macOS, Windows and Linux). */
+  onAppCommand(callback: (command: AppCommand) => void): () => void
   /** Asks the repository again; the dialog and the banner belong to main. */
   checkForUpdates(): Promise<UpdateCheckResult>
   respondPermission(permissionId: string, decision: PermissionDecision): Promise<void>

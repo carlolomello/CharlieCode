@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { app, BrowserWindow, dialog, ipcMain, nativeImage, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, shell } from 'electron'
 import { buildSystemPrompt, nativeBackend } from '../engine/agent'
 import { applyConfigPatch, type AppConfigPatch } from '../engine/app-config'
 import { selfKnowledgePrompt } from '../engine/self-knowledge'
@@ -63,6 +63,8 @@ import {
 import { dockerAvailable, hasBinary, probeEndpoint, scanLocalEndpoints } from '../engine/local'
 import { createPlatform } from '../engine/platform'
 import { checkForUpdates, cleanupPreviousBundles } from './updater'
+import { appMenuTemplate } from './menu'
+import { presenceSink, TurnPresence } from './presence'
 import { ensureProjectMemory, resolvePlugins } from '../engine/plugins'
 import { suggestSetup } from '../engine/advisor'
 import { changeDiff, initRepository, listChanges, revertChange, workspacePath } from '../engine/changes'
@@ -1231,6 +1233,7 @@ hanno priorità su queste.
       })
 
       const turn = (async (): Promise<void> => {
+        presence.startTurn(payload.requestId)
         let text = ''
         let usedModel = payload.modelKey
         let meta: string | undefined
@@ -1296,6 +1299,7 @@ hanno priorità su queste.
               .join(' · ')
           }
           if (engineEvent.type === 'error') failure = engineEvent.message
+          presence.event(payload.requestId, engineEvent)
           if (!sender.isDestroyed()) {
             sender.send('charliecode:chat:event', {
               requestId: payload.requestId,
@@ -1485,6 +1489,7 @@ hanno priorità su queste.
           }
         } finally {
           inFlight.delete(payload.requestId)
+          presence.endTurn(payload.requestId)
           cancellations.delete(payload.requestId)
           subagentRetries.delete(payload.requestId)
 
@@ -1784,7 +1789,66 @@ hanno priorità su queste.
   })
 }
 
+const presence = new TurnPresence(
+  presenceSink({
+    platform: process.platform,
+    window: () => BrowserWindow.getAllWindows()[0] ?? null,
+    ...(process.platform === 'darwin'
+      ? { dock: { setBadge: (text: string) => app.dock?.setBadge(text) } }
+      : {})
+  })
+)
+
+/** The menu is data; this is the only place that turns it into a real one. */
+function installMenu(): void {
+  Menu.setApplicationMenu(
+    Menu.buildFromTemplate(
+      appMenuTemplate({
+        platform: process.platform,
+        appName: 'CharlieCode',
+        onCommand: (command) => {
+          const [window] = BrowserWindow.getAllWindows()
+          // About is the one item the window does not handle: each platform
+          // renders it with its own native surface.
+          if (command === 'about') {
+            if (process.platform === 'darwin') app.showAboutPanel()
+            else if (window && !window.isDestroyed()) void showAboutDialog(window)
+            return
+          }
+          if (!window || window.isDestroyed()) return
+          window.webContents.send('charliecode:app:command', command)
+        },
+        onOpenRepository: () => void shell.openExternal('https://github.com/carlolomello/CharlieCode')
+      })
+    )
+  )
+}
+
+/** Windows has no about panel: the same content, in a native dialog. */
+async function showAboutDialog(window: BrowserWindow): Promise<void> {
+  const result = await dialog.showMessageBox(window, {
+    type: 'info',
+    title: 'Informazioni su CharlieCode',
+    message: `CharlieCode ${app.getVersion()}`,
+    detail: [
+      'Un agente di coding con una GUI vera.',
+      `Electron ${process.versions.electron} · ${process.platform}/${process.arch}`,
+      '',
+      'https://github.com/carlolomello/CharlieCode'
+    ].join('\n'),
+    buttons: ['OK', 'Apri il sito'],
+    defaultId: 0,
+    cancelId: 0,
+    noLink: true
+  })
+  if (result.response === 1) void shell.openExternal('https://github.com/carlolomello/CharlieCode')
+}
+
 app.setName('CharlieCode')
+
+// Windows groups the taskbar entry, and later the notifications, by this id: it
+// must be the same appId electron-builder writes into the installed shortcut.
+if (process.platform === 'win32') app.setAppUserModelId('co.charliecode.app')
 
 /**
  * In development Electron runs from `node_modules`, so the Dock would show the
@@ -1817,6 +1881,17 @@ if (!gotSingleInstanceLock) {
   app.whenReady().then(() => {
     registerIpc()
     const window = createWindow()
+    installMenu()
+
+    if (process.platform === 'darwin') {
+      app.setAboutPanelOptions({
+        applicationName: 'CharlieCode',
+        applicationVersion: app.getVersion(),
+        version: app.getVersion(),
+        copyright: '© 2026 CharlieCode',
+        website: 'https://github.com/carlolomello/CharlieCode'
+      })
+    }
 
     // The bundle an update replaced is kept until a launch gets this far, so a
     // build that does not start still has its backup next to the app. The

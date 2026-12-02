@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type {
   AddProviderPayload,
+  AppCommand,
   AppInfo,
   CharlieCodeApi,
   ChatEventEnvelope,
@@ -148,6 +149,16 @@ const api: CharlieCodeApi = {
     ipcRenderer.on('charliecode:update:status', listener)
     return () => {
       ipcRenderer.removeListener('charliecode:update:status', listener)
+    }
+  },
+
+  onAppCommand: (callback: (command: AppCommand) => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, command: AppCommand): void => {
+      callback(command)
+    }
+    ipcRenderer.on('charliecode:app:command', listener)
+    return () => {
+      ipcRenderer.removeListener('charliecode:app:command', listener)
     }
   },
 

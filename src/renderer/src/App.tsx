@@ -814,6 +814,27 @@ export default function App() {
     await refreshSessions()
   }, [refreshSessions, startNewChat])
 
+  // The menu owns the accelerators now, so a shortcut arrives as a command and
+  // not as a keydown: one implementation per action, no double fire.
+  useEffect(
+    () =>
+      window.charliecode.onAppCommand((command) => {
+        if (command === 'settings') {
+          setDrawerTab('models')
+          setSettingsOpen(true)
+        } else if (command === 'new-chat') {
+          startNewChat()
+        } else if (command === 'search-chats') {
+          document.getElementById('session-search')?.focus()
+        } else if (command === 'open-project') {
+          void pickWorkspace()
+        } else if (command === 'check-updates') {
+          void checkUpdates()
+        }
+      }),
+    [checkUpdates, pickWorkspace, startNewChat]
+  )
+
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>): void => {
     if (event.key === 'Enter' && !event.shiftKey) {
       event.preventDefault()
