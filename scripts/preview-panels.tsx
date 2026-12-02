@@ -123,7 +123,9 @@ const team = (
           { id: 'd1', label: 'esplora' },
           { id: 'd2', label: 'implementa' },
           { id: 'd3', label: 'verifica' },
-          { id: 'd4', label: 'documenta' }
+          { id: 'd4', label: 'documenta' },
+          { id: 'd5', label: 'integra' },
+          { id: 'd6', label: 'riporta' }
         ]}
       />
       <div className="team-preview-foot">

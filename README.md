@@ -91,7 +91,7 @@ The app starts **completely clean**: no providers, no keys, no default model. If
 
 Charlie is a cartoon developer drawn as SVG: round glasses, a soft gradient shirt, brown trousers and white shoes, a slow breath and a blink. He walks across the sidebar every so often, thinks while the model is working, and sits down at his PC when a turn is running — coffee steam included.
 
-When a turn spawns subagents, the scene becomes a workshop: Charlie stands behind them and cracks a whip, while each running `task` is a different little worker at its own desk, typing and sweating until the subagent reports back. The whip, the typing and the sweat drops are separate animations with staggered delays, so the team never looks like a frozen frame; with *reduce motion* on, everything stops. One worker per running subagent, four at most.
+When a turn spawns subagents, the scene becomes a workshop: Charlie stands behind them and cracks a whip, while each running `task` is a different worker at its own desk — shoulders, elbows, hands on the keyboard — typing and sweating until the subagent reports back. The team is a mix on purpose: different skin tones, hair and shirts, and a detail each (a gold chain, a headwrap, a bindi, a conical hat, a turban), plus a grey colleague from another planet when the team grows. The whip, the typing and the sweat drops are separate animations with staggered delays, so the scene never looks like a frozen frame; with *reduce motion* on, everything stops. One worker per running subagent, six at most.
 
 ---
 
