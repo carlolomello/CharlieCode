@@ -49,6 +49,40 @@ describe('parseHelpFlags', () => {
     ])
   })
 
+  it('legge il tipo dichiarato nella descrizione, non solo il segnaposto', () => {
+    // A help screen that prints the type after the description, as many CLI
+    // frameworks do: `--format` takes a value even without a `<value>`
+    // placeholder, or its JSON format would never be proposed.
+    const help = [
+      'Options:',
+      '  -m, --model              model to use in the format provider/model   [string]',
+      '      --format             output format: default or json              [string] [choices: "default", "json"] [default: "default"]',
+      '      --thinking           show thinking blocks                        [boolean]',
+      '      --auto               approve every permission                    [boolean]'
+    ].join('\n')
+
+    const flags = parseHelpFlags(help)
+    expect(flags.find((flag) => flag.name === '--format')).toMatchObject({ takesValue: true })
+    expect(flags.find((flag) => flag.name === '--model')).toMatchObject({ takesValue: true })
+    expect(flags.find((flag) => flag.name === '--thinking')).toMatchObject({ takesValue: false })
+    expect(flags.find((flag) => flag.name === '--auto')).toMatchObject({ takesValue: false })
+  })
+
+  it('propone il formato JSON e il ragionamento anche con il tipo in descrizione', () => {
+    const help = [
+      'Options:',
+      '      --format             output format: default or json              [string] [choices: "default", "json"] [default: "default"]',
+      '      --thinking           show thinking blocks                        [boolean]'
+    ].join('\n')
+
+    const { proposal, findings } = proposalFromHelp(help)
+
+    expect(proposal.outputArgs).toEqual(['--format', 'json'])
+    expect(proposal.output).toBe('auto')
+    expect(proposal.thinkingArgs).toEqual(['--thinking'])
+    expect(findings.map((finding) => finding.field)).toContain('output')
+  })
+
   it('ignora i flag citati solo nelle descrizioni', () => {
     const flags = parseHelpFlags('Options:\n  --verbose   Also prints --model and --effort\n')
     expect(flags.map((flag) => flag.name)).toEqual(['--verbose'])

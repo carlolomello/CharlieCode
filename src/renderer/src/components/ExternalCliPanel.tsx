@@ -1145,6 +1145,10 @@ export function ExternalCliPanel({ onClose }: { onClose: () => void }): React.JS
                 placeholder={'--format\njson'}
                 onChange={(event) => setDraft({ ...draft, outputArgsText: event.target.value })}
               />
+              <span className="muted small">
+                Se la CLI ha un formato JSON mettilo qui: senza, il turno mostra solo il
+                testo finale, senza comandi, file né ragionamento.
+              </span>
             </label>
 
             <label className="cli-field">

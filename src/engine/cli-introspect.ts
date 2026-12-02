@@ -149,7 +149,17 @@ export function parseHelpFlags(help: string): HelpFlag[] {
 
     // Whatever remains after removing the flag tokens is the value placeholder.
     const rest = signature.replace(FLAG_TOKEN, ' ').replace(/[,\s]/g, '')
-    const takesValue = rest.length > 0
+    // Some help screens declare the type in the description instead of a
+    // placeholder in the signature (`--format  Output format  [string]`). Read
+    // as booleans, those flags never get their value: a JSON format flag is
+    // then never proposed, and every turn of that CLI stays prose with no
+    // commands, files or reasoning. `[boolean]` is the one annotation that
+    // means the flag takes nothing.
+    const booleanLike = /\[\s*(boolean|bool|flag|switch)\s*\]/i.test(description)
+    const declaredValue =
+      /\[\s*(string|number|integer|array|path|file|list|value)\s*\]/i.test(description) ||
+      /\[choices?\s*:/i.test(description)
+    const takesValue = rest.length > 0 || (declaredValue && !booleanLike)
 
     flags.push({
       name: name ?? short!,
