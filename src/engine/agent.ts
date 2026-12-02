@@ -6,6 +6,7 @@ import { buildTools, toolTitle, type ToolRuntime } from './tools'
 import { sanitizeMessages } from './context-store'
 import { runExternalAgent } from './external-agents'
 import { SubagentPool } from './subagent-pool'
+import { looksLikeContention, SerialGate } from './cli-team'
 import { TurnCancellation } from './turn-cancellation'
 import { nestedTurnEmit, TurnEmitter } from './turn-emitter'
 import { SubagentRetries } from './subagent-retry'
@@ -59,6 +60,11 @@ export interface AgentDeps {
    * without repeating the whole request. Created once per turn when absent.
    */
   retries?: SubagentRetries
+  /**
+   * Shared by this turn's CLI workers: a backend that rejects concurrency once
+   * (a lock, a single local store) is run one worker at a time from then on.
+   */
+  cliGate?: SerialGate
   /** Optional per-role routing read from `.charliecode/routing.yaml`. */
   routing?: RoutingConfig
   /** Version shown by the self-knowledge tool. */
@@ -292,7 +298,9 @@ export async function runAgent(
   const pool = deps.pool ?? new SubagentPool(deps.config.agents.maxParallelSubagents)
   const cancellation = deps.cancellation ?? new TurnCancellation()
   const retries = deps.retries ?? new SubagentRetries()
-  // Worker events go straight to the session: they stay visible even when this
+  // One per turn: a CLI that refuses concurrency is serialized for this turn
+  // only, so the next turn starts parallel again and proves it.
+  const cliGate = deps.cliGate ?? new SerialGate()  // Worker events go straight to the session: they stay visible even when this
   // candidate fails and the next one takes over.
   const workers = new TurnEmitter({ emit: deps.emit, idPrefix: 'agent' })
 
@@ -463,7 +471,7 @@ export async function runAgent(
               // logs. We only orchestrate.
               try {
                 // Its own signal: the card's stop button kills this worker only.
-                const result = await cancellation.run(agentId, request.signal, (signal) =>
+                const call = (signal: AbortSignal) =>
                   runExternalAgent(
                     target.profile,
                     {
@@ -482,7 +490,27 @@ export async function runAgent(
                       onText: (chunk) => deps.emit({ type: 'delta', text: chunk, agentId })
                     }
                   )
+
+                // A CLI that holds a lock or a single local store cannot host
+                // two workers at once: the second dies before doing any work,
+                // and every worker of the wave looks broken. The first
+                // contention is the signal — from then on this turn runs its
+                // CLI workers one at a time, and the one that hit the lock is
+                // retried alone instead of being reported as failed.
+                const gate = cliGate
+                let result = await cancellation.run(agentId, request.signal, (signal) =>
+                  gate ? gate.run(() => call(signal)) : call(signal)
                 )
+                const contention =
+                  result.code !== 0 &&
+                  !result.text.trim() &&
+                  looksLikeContention(`${result.error ?? ''}\n${result.stderr}\n${result.raw}`)
+                if (contention && gate) {
+                  gate.degrade()
+                  result = await cancellation.run(agentId, request.signal, (signal) =>
+                    gate.run(() => call(signal))
+                  )
+                }
                 const text = result.text || result.error || 'La CLI non ha prodotto output.'
                 const ok = result.code === 0 && !result.aborted && !result.timedOut
                 workers.subagentEnd({

@@ -444,3 +444,115 @@ if (prompt.includes('Rispondi SOLO con un oggetto JSON')) {
     expect(events.some((event) => event.type === 'subagent-start')).toBe(false)
   })
 })
+
+/**
+ * A CLI that keeps a single-instance lock: the second process exits at once,
+ * which is exactly what a non-multi-agent CLI does when the team fans out.
+ */
+const lockedScript = `
+const fs = require('fs')
+const path = require('path')
+const prompt = process.argv[process.argv.length - 1]
+if (prompt.includes('Rispondi SOLO con un oggetto JSON')) {
+  process.stdout.write(JSON.stringify({ items: [
+    { title: 'A', files: ['a.txt'], instructions: 'crea a' },
+    { title: 'B', files: ['b.txt'], instructions: 'crea b' }
+  ] }))
+} else if (prompt.includes('Sei il worker')) {
+  const lock = path.join(process.cwd(), '.instance.lock')
+  let fd
+  try {
+    fd = fs.openSync(lock, 'wx')
+  } catch (error) {
+    process.stderr.write('Another instance is already running')
+    process.exit(3)
+  }
+  try {
+    const end = Date.now() + 150
+    while (Date.now() < end) {}
+    fs.writeFileSync(prompt.includes('a.txt') ? 'a.txt' : 'b.txt', 'x')
+    process.stdout.write('fatto')
+  } finally {
+    fs.closeSync(fd)
+    fs.unlinkSync(lock)
+  }
+} else {
+  process.stdout.write('integrazione completata')
+}
+`
+
+/** A CLI whose workers always fail, with a real (not contention) error. */
+const brokenWorkerScript = `
+const prompt = String(process.argv[process.argv.length - 1] || '')
+const isIntegration = prompt.includes('Il turno è stato diviso')
+if (isIntegration) {
+  process.stdout.write('integrazione completata lo stesso')
+} else if (prompt.includes('Rispondi SOLO con un oggetto JSON')) {
+  process.stdout.write(JSON.stringify({ items: [
+    { title: 'A', files: ['a.txt'], instructions: 'crea a' },
+    { title: 'B', files: ['b.txt'], instructions: 'crea b' }
+  ] }))
+} else {
+  process.stderr.write('errore reale del worker')
+  process.exit(4)
+}
+`
+
+describe('runCliTurn in squadra: contesa e fallimenti', () => {
+  let dir: string | undefined
+
+  afterEach(async () => {
+    if (dir) await rm(dir, { recursive: true, force: true })
+    dir = undefined
+  })
+
+  it('se la CLI non regge due processi ripete i worker falliti in sequenza', async () => {
+    dir = await mkdtemp(join(tmpdir(), 'charliecode-team-'))
+    const events: EngineEvent[] = []
+
+    const result = await runCliTurn({
+      profile: { ...profile, args: ['-e', lockedScript] },
+      mode: 'build',
+      team: true,
+      prompt: 'crea due file',
+      history: [{ role: 'user', content: 'crea due file' }],
+      workspace: dir,
+      home: dir,
+      emit: (event) => events.push(event)
+    })
+
+    expect(result.error).toBeUndefined()
+    expect(result.text).toBe('integrazione completata')
+    expect(await readFile(join(dir, 'a.txt'), 'utf8')).toBe('x')
+    expect(await readFile(join(dir, 'b.txt'), 'utf8')).toBe('x')
+    // The fallback is visible: the user knows why the team slowed down.
+    expect(
+      events.some((event) => event.type === 'tool-call' && event.name === 'cli-warning')
+    ).toBe(true)
+  })
+
+  it('quando tutti i worker falliscono resta la risposta dell’integrazione', async () => {
+    dir = await mkdtemp(join(tmpdir(), 'charliecode-team-'))
+    const events: EngineEvent[] = []
+
+    const result = await runCliTurn({
+      profile: { ...profile, args: ['-e', brokenWorkerScript] },
+      mode: 'build',
+      team: true,
+      prompt: 'crea due file',
+      history: [{ role: 'user', content: 'crea due file' }],
+      workspace: dir,
+      home: dir,
+      emit: (event) => events.push(event)
+    })
+
+    expect(result.error).toBeUndefined()
+    expect(result.text).toBe('integrazione completata lo stesso')
+    expect(
+      events.some((event) => event.type === 'tool-call' && event.name === 'cli-warning')
+    ).toBe(true)
+    // Every card is closed: no worker stays "in corso" after the turn.
+    const ends = events.filter((event) => event.type === 'subagent-end')
+    expect(ends.length).toBeGreaterThanOrEqual(2)
+  })
+})

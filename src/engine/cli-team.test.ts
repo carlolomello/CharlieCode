@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import {
   integrationPrompt,
+  looksLikeContention,
   maxWorkersOf,
+  needsSerialRetry,
   parseCliPlan,
   planPrompt,
   scheduleWaves,
+  SerialGate,
   workerPrompt,
   type CliPlanItem
 } from './cli-team'
@@ -146,5 +149,78 @@ describe('prompts', () => {
     })
     expect(prompt).toContain('fatto A')
     expect(prompt).toContain('ERRORE: timeout')
+  })
+})
+
+describe('contesa tra worker', () => {
+  it('riconosce un lock come contesa e non come errore di lavoro', () => {
+    expect(looksLikeContention('Another instance is already running')).toBe(true)
+    expect(looksLikeContention('Error: database is locked')).toBe(true)
+    expect(looksLikeContention('EMFILE: too many open files')).toBe(true)
+    expect(looksLikeContention('ENOENT: file non trovato')).toBe(false)
+    expect(looksLikeContention('401 Unauthorized')).toBe(false)
+    expect(looksLikeContention('')).toBe(false)
+  })
+
+  it('chiede un nuovo tentativo in sequenza solo per una wave parallela', () => {
+    expect(needsSerialRetry([{ error: 'x' }, { error: 'y' }], true)).toBe(true)
+    expect(needsSerialRetry([{ error: 'x' }, {}], true)).toBe(false)
+    expect(needsSerialRetry([{ error: 'database is locked' }, {}], true)).toBe(true)
+    expect(needsSerialRetry([{ error: 'x' }, { error: 'y' }], false)).toBe(false)
+    expect(needsSerialRetry([{}, {}], true)).toBe(false)
+    expect(needsSerialRetry([], true)).toBe(false)
+  })
+})
+
+describe('SerialGate', () => {
+  it('non limita nulla finché il backend regge il parallelismo', async () => {
+    const gate = new SerialGate()
+    let running = 0
+    let peak = 0
+
+    await Promise.all(
+      [1, 2, 3].map(() =>
+        gate.run(async () => {
+          running += 1
+          peak = Math.max(peak, running)
+          await new Promise((resolve) => setTimeout(resolve, 20))
+          running -= 1
+        })
+      )
+    )
+
+    expect(peak).toBe(3)
+    expect(gate.isSerial).toBe(false)
+  })
+
+  it('dopo degrade esegue uno alla volta, nell’ordine di arrivo', async () => {
+    const gate = new SerialGate()
+    gate.degrade()
+    const order: number[] = []
+
+    await Promise.all(
+      [1, 2, 3].map((n) =>
+        gate.run(async () => {
+          order.push(n)
+          await new Promise((resolve) => setTimeout(resolve, 5))
+        })
+      )
+    )
+
+    expect(order).toEqual([1, 2, 3])
+    expect(gate.isSerial).toBe(true)
+  })
+
+  it('un errore non blocca la coda', async () => {
+    const gate = new SerialGate()
+    gate.degrade()
+
+    await expect(
+      gate.run(async () => {
+        throw new Error('boom')
+      })
+    ).rejects.toThrow('boom')
+
+    await expect(gate.run(async () => 'dopo')).resolves.toBe('dopo')
   })
 })

@@ -186,6 +186,77 @@ export function scheduleWaves(items: CliPlanItem[], maxWorkers: number): CliPlan
   return waves
 }
 
+/* ------------------------ contesa e serializzazione ---------------------- */
+
+/**
+ * A CLI that is not multi-instance says so with a lock, a single-instance guard
+ * or a shared local database. Those failures all look different and mean the
+ * same thing: this backend cannot host two processes, so run one at a time.
+ */
+const CONTENTION_PATTERNS: RegExp[] = [
+  /already (?:running|in use|open|started|locked)/i,
+  /another instance/i,
+  /single[- ]instance/i,
+  /\block(?:ed|file|ing)?\b/i,
+  /database is locked/i,
+  /could not (?:acquire|obtain|take) (?:the )?lock/i,
+  /resource temporarily unavailable/i,
+  /(?:address|port) already in use/i,
+  /(?:session|store|state) (?:is )?(?:in use|locked|busy)/i,
+  /EBUSY|EAGAIN|ETXTBSY|EMFILE|ENFILE/
+]
+
+export function looksLikeContention(text: string): boolean {
+  if (!text.trim()) return false
+  return CONTENTION_PATTERNS.some((pattern) => pattern.test(text))
+}
+
+/**
+ * Whether a wave deserves one more try, one item at a time.
+ *
+ * Two cases: the whole wave failed (the backend probably cannot take the
+ * concurrency at all) or one of the failures smells like a lock. A single
+ * failure with a real error is not a capacity problem and is reported as is.
+ */
+export function needsSerialRetry(results: { error?: string }[], parallel: boolean): boolean {
+  if (!parallel || results.length === 0) return false
+  const failed = results.filter((entry) => entry.error)
+  if (failed.length === 0) return false
+  if (failed.length === results.length) return true
+  return failed.some((entry) => looksLikeContention(entry.error ?? ''))
+}
+
+/**
+ * One-at-a-time for a backend that proved it cannot take two.
+ *
+ * Until `degrade` it does nothing at all (the parallel path stays as fast as it
+ * was); after it, calls queue in order. The failed worker is retried through
+ * the same gate, so it runs alone instead of colliding again.
+ */
+export class SerialGate {
+  private chain: Promise<unknown> = Promise.resolve()
+  private serial = false
+
+  /** The backend rejected concurrency at least once in this turn. */
+  get isSerial(): boolean {
+    return this.serial
+  }
+
+  degrade(): void {
+    this.serial = true
+  }
+
+  async run<T>(task: () => Promise<T>): Promise<T> {
+    if (!this.serial) return task()
+    const next = this.chain.then(task, task)
+    this.chain = next.then(
+      () => undefined,
+      () => undefined
+    )
+    return next
+  }
+}
+
 /* ------------------------------- prompts -------------------------------- */
 
 export function planPrompt(input: {

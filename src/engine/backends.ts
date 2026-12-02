@@ -29,6 +29,7 @@ import { cliModelKey } from '../shared/cli-key'
 import {
   integrationPrompt,
   maxWorkersOf,
+  needsSerialRetry,
   parseCliPlan,
   planPrompt,
   scheduleWaves,
@@ -519,14 +520,23 @@ export async function runCliTurn(input: CliTurnInput): Promise<CliTurnResult> {
    */
   const runTeam = async (): Promise<Outcome> => {
     const maxWorkers = maxWorkersOf(input.profile.maxWorkers)
-    const planCall = await runOnce(
-      planPrompt({
-        prompt: input.prompt,
-        maxWorkers: maxWorkers,
-        ...(projectContext ? { context: projectContext } : {})
-      }),
-      { mode: 'plan', quiet: true }
-    )
+    let planCall: ExternalRunResult
+    try {
+      planCall = await runOnce(
+        planPrompt({
+          prompt: input.prompt,
+          maxWorkers: maxWorkers,
+          ...(projectContext ? { context: projectContext } : {})
+        }),
+        { mode: 'plan', quiet: true }
+      )
+    } catch (caught) {
+      // Planning spawns the same binary the turn would spawn: if it cannot even
+      // start, saying so once is better than failing with a team error.
+      const message = caught instanceof Error ? caught.message : String(caught)
+      turn.warning(`Squadra non avviata (${message}); eseguo il turno in un processo solo.`)
+      return runSingle(false)
+    }
 
     // The plan is structured output. With a JSON stream the answer lives in the
     // extracted text and the raw stdout is the event list, so the text is read
@@ -566,8 +576,12 @@ export async function runCliTurn(input: CliTurnInput): Promise<CliTurnResult> {
 
     const waves = scheduleWaves(plan.items, maxWorkers)
     type TeamItem = (typeof plan.items)[number]
-    const reports: { item: TeamItem; text: string; error?: string }[] = []
+    type WorkerReport = { item: TeamItem; text: string; error?: string }
+    const reports: WorkerReport[] = []
     let workerIndex = 0
+    // A backend that fails a whole wave at once is telling us it cannot host
+    // two processes. From that point the rest of the turn runs in sequence.
+    let serial = false
     const workerModel = `${input.profile.label}${input.model ? ` · ${input.model}` : ''}`
 
     /**
@@ -578,7 +592,7 @@ export async function runCliTurn(input: CliTurnInput): Promise<CliTurnResult> {
       item: TeamItem,
       agentId: string,
       index: number
-    ): Promise<{ item: TeamItem; text: string; error?: string }> => {
+    ): Promise<WorkerReport> => {
       const startedAt = Date.now()
       turn.subagentStart({
         agentId,
@@ -623,19 +637,63 @@ export async function runCliTurn(input: CliTurnInput): Promise<CliTurnResult> {
           text: result.text,
           ...(failed ? { error: failed } : {})
         }
+      } catch (caught) {
+        // A worker that throws (binary missing, spawn EACCES, a wrapper that
+        // rejects) used to reject the whole wave: one broken profile took down
+        // the other workers and the turn reported every worker as failed.
+        const message = caught instanceof Error ? caught.message : String(caught)
+        turn.subagentEnd({
+          agentId,
+          name: item.title,
+          ok: false,
+          summary: message,
+          ms: Date.now() - startedAt
+        })
+        input.retries?.register(agentId, () => runWorker(item, agentId, index).then(() => undefined))
+        return { item, text: '', error: message }
       } finally {
         lease.release()
       }
     }
 
+    /** One wave: parallel when it can be, otherwise one item at a time. */
+    const runWave = async (wave: TeamItem[], parallel: boolean): Promise<WorkerReport[]> => {
+      const next = (item: TeamItem): Promise<WorkerReport> => {
+        const index = ++workerIndex
+        return runWorker(item, `cli-worker-${index}`, index)
+      }
+      if (parallel) return Promise.all(wave.map((item) => next(item)))
+
+      const results: WorkerReport[] = []
+      for (const item of wave) {
+        if (input.signal?.aborted) break
+        results.push(await next(item))
+      }
+      return results
+    }
+
     for (const wave of waves) {
       if (input.signal?.aborted) break
-      const results = await Promise.all(
-        wave.map((item) => {
-          const index = ++workerIndex
-          return runWorker(item, `cli-worker-${index}`, index)
-        })
-      )
+      const parallel = wave.length > 1 && !serial
+      let results = await runWave(wave, parallel)
+
+      if (parallel) {
+        const failed = results.filter((entry) => entry.error)
+        if (needsSerialRetry(results, true)) {
+          serial = true
+          const redo = await runWave(
+            wave.filter((item) => failed.some((entry) => entry.item === item)),
+            false
+          )
+          results = results.map((entry) =>
+            entry.error ? redo.shift() ?? entry : entry
+          )
+          turn.warning(
+            `La CLI non ha retto ${wave.length} processi insieme (${failed[0]?.error ?? 'contesa'}): ho ripetuto i lavori falliti uno alla volta. Il resto del turno continua in sequenza.`
+          )
+        }
+      }
+
       reports.push(...results)
     }
 
@@ -654,20 +712,29 @@ export async function runCliTurn(input: CliTurnInput): Promise<CliTurnResult> {
     // Same reason as above: the session now belongs to the integration turn.
     if (input.stateDir) await clearCliSession(input.stateDir, input.profile.id)
 
-    const failedAll = reports.length > 0 && reports.every((report) => report.error)
+    const failedReports = reports.filter((report) => report.error)
     const fallback = reports
       .map((report) =>
         `${report.item.title}: ${report.error ?? report.text.trim().slice(0, 400)}`
       )
       .join('\n\n')
 
+    // A worker failing is not the turn failing: the integration has already
+    // read the files, fixed what it could and answered. Marking the turn as an
+    // error threw that answer away and is what produced "tutti i worker sono
+    // falliti" even when the work had been completed by the integration.
+    if (failedReports.length > 0) {
+      const first = failedReports[0]?.error ?? 'errore'
+      turn.warning(
+        failedReports.length === reports.length
+          ? `Nessuno dei ${reports.length} worker ha completato il suo lavoro (${first}). Il turno è stato chiuso dall’integrazione.`
+          : `${failedReports.length} worker su ${reports.length} non hanno completato il lavoro (${first}); il resto è stato integrato.`
+      )
+    }
+
     return {
       text: integration.text.trim() || fallback,
-      ...(integration.error
-        ? { error: integration.error }
-        : failedAll
-          ? { error: 'Tutti i worker della squadra sono falliti.' }
-          : {}),
+      ...(integration.error ? { error: integration.error } : {}),
       aborted: integration.aborted || integration.timedOut
     }
   }
