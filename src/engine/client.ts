@@ -5,14 +5,14 @@ import { outputTokenBudget } from './context'
 import { resolveApiKey } from './config'
 import { getDetectedBaseUrl } from './discovery'
 import type { Platform } from './platform'
+import { sleep, toUsage } from './util'
 import type {
   CharlieCodeConfig,
   EffortLevel,
   EngineEvent,
   ModelEntry,
   ProviderConfig,
-  StreamRequest,
-  TokenUsage
+  StreamRequest
 } from './types'
 
 type CompatibleProvider = ReturnType<typeof createOpenAICompatible>
@@ -45,9 +45,6 @@ export async function providerFor(
   return instance
 }
 
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms))
-}
 
 function isAbortError(error: unknown): boolean {
   if (!(error instanceof Error)) return false
@@ -99,18 +96,6 @@ function friendlyError(
   }
 
   return { message: `${provider.label} · ${modelId}: ${raw}`, retryable: true }
-}
-
-function toUsage(usage: {
-  inputTokens?: number | undefined
-  outputTokens?: number | undefined
-  totalTokens?: number | undefined
-}): TokenUsage {
-  return {
-    inputTokens: usage.inputTokens,
-    outputTokens: usage.outputTokens,
-    totalTokens: usage.totalTokens
-  }
 }
 
 function toModelMessages(messages: StreamRequest['messages']): ModelMessage[] {

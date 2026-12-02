@@ -1,5 +1,6 @@
 import type { ModelMessage } from 'ai'
 import type { ContextStats, ModelCaps } from './types'
+import { oneLine } from './util'
 
 export type { ContextStats } from './types'
 
@@ -342,10 +343,6 @@ function groupTurns(messages: ModelMessage[]): ModelMessage[][] {
   return turns
 }
 
-function oneLine(text: string, max: number): string {
-  const flat = text.replace(/\s+/g, ' ').trim()
-  return flat.length > max ? `${flat.slice(0, max - 1)}…` : flat
-}
 
 function describeToolCall(part: unknown): string | undefined {
   if (typeof part !== 'object' || part === null) return undefined

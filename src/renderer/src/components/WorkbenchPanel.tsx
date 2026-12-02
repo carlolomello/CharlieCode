@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { formatBytes } from '../format'
 import type {
   WorkspaceChanges,
   WorkspaceEntry,
@@ -413,8 +414,4 @@ function CodeTab({ workspace }: { workspace: string }): React.JSX.Element {
   )
 }
 
-function formatBytes(size: number): string {
-  if (size < 1_024) return `${size} B`
-  if (size < 1_024 * 1_024) return `${(size / 1_024).toFixed(1)} kB`
-  return `${(size / (1_024 * 1_024)).toFixed(1)} MB`
-}
+

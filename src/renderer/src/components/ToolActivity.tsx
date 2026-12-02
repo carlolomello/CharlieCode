@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { ToolLog } from '../../../engine/types'
+import { formatTokens } from '../format'
 import { DiffView } from './DiffView'
 import { Markdown } from './Markdown'
 
@@ -27,10 +28,6 @@ interface ToolActivityProps {
   onCancel?: (agentId: string) => void
   /** Runs a failed worker again, without repeating the whole request. */
   onRetry?: (agentId: string) => void
-}
-
-function formatTokens(tokens: number): string {
-  return tokens >= 1000 ? `${(tokens / 1000).toFixed(1)}k` : String(tokens)
 }
 
 const TOOL_ICONS: Record<string, string> = {

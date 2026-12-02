@@ -13,6 +13,13 @@ export function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
 
+/** Token count for a badge: 8234 → "8.2k", 128000 → "128k", no trailing .0. */
+export function formatTokens(value: number): string {
+  if (value < 1000) return String(value)
+  const thousands = value / 1000
+  return `${Number.isInteger(thousands) ? thousands : thousands.toFixed(1)}k`
+}
+
 /** Compact "how long ago", in Italian. */
 export function relativeTime(iso: string): string {
   const then = new Date(iso).getTime()

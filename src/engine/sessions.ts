@@ -115,13 +115,6 @@ export function deriveTitle(text: string): string {
   return firstLine.length > 64 ? `${firstLine.slice(0, 63)}…` : firstLine
 }
 
-async function writeAtomic(path: string, content: string): Promise<void> {
-  // A rename on Windows fails with EPERM while another handle holds the file,
-  // and a failed save aborted the whole turn. The helper retries and falls
-  // back to an in-place write.
-  await writeFileAtomic(path, content)
-}
-
 function toHeader(session: Session): SessionHeader {
   const { messages: _messages, ...header } = session
   return header
@@ -161,7 +154,7 @@ export async function createSession(
   }
 
   await mkdir(sessionsDir(platform), { recursive: true })
-  await writeAtomic(sessionPath(platform, session.id), serialize(toHeader(session), []))
+  await writeFileAtomic(sessionPath(platform, session.id), serialize(toHeader(session), []))
   invalidateSummary(platform, session.id)
   return session
 }
@@ -243,7 +236,7 @@ export async function listSessions(platform: Platform): Promise<SessionSummary[]
 
 export async function saveSession(platform: Platform, session: Session): Promise<void> {
   await mkdir(sessionsDir(platform), { recursive: true })
-  await writeAtomic(
+  await writeFileAtomic(
     sessionPath(platform, session.id),
     serialize({ ...toHeader(session), updatedAt: session.updatedAt || now() }, session.messages)
   )

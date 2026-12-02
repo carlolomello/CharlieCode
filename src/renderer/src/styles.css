@@ -63,13 +63,27 @@ body {
   padding-top: 38px;
 }
 
-.app.darwin .topbar {
+/* No platform shows a system title bar: this strip drags the window instead.
+   Buttons inside it must opt out, or the click would start a window drag. */
+.topbar {
   -webkit-app-region: drag;
 }
 
-.app.darwin .topbar .controls,
-.app.darwin .topbar .topbar-right {
+.topbar button,
+.topbar a,
+.topbar input,
+.topbar select,
+.topbar .controls,
+.topbar .topbar-right,
+.topbar .mode-switch {
   -webkit-app-region: no-drag;
+}
+
+/* Windows and Linux keep their minimise/maximise/close buttons, drawn by the
+   OS over the topbar: leave that corner empty. */
+.app.win32 .topbar,
+.app.linux .topbar {
+  padding-right: 150px;
 }
 
 .main {

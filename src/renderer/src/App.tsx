@@ -18,7 +18,7 @@ import type {
 } from '../../shared/ipc'
 import { Mascot, MascotDesk, MascotTeam, type MascotMood } from './components/Mascot'
 import { Sidebar } from './components/Sidebar'
-import { baseName, formatBytes } from './format'
+import { baseName, formatBytes, formatTokens } from './format'
 import { runAppCommand } from './app-commands'
 import { useChat } from './hooks/useChat'
 import { Markdown } from './components/Markdown'
@@ -51,13 +51,6 @@ function shortKey(key: string): string {
   const cli = parseCliModelKey(key)
   if (cli) return cli.model ? `${cli.profileId} · ${cli.model}` : cli.profileId
   return key.length > 46 ? `${key.slice(0, 45)}…` : key
-}
-
-/** 8234 → "8.2k", 128000 → "128k": compact, no trailing .0 in a badge. */
-function formatTokens(value: number): string {
-  if (value < 1000) return String(value)
-  const thousands = value / 1000
-  return `${Number.isInteger(thousands) ? thousands : thousands.toFixed(1)}k`
 }
 
 /**
@@ -988,7 +981,7 @@ export default function App() {
   )
 
   return (
-    <div className={`app ${info?.platform === 'darwin' ? 'darwin' : ''}`}>
+    <div className={`app ${info?.platform ?? 'web'}`}>
       <Sidebar
         info={info}
         {...(workspace ? { workspace } : {})}

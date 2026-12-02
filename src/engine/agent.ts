@@ -10,6 +10,7 @@ import { looksLikeContention, SerialGate } from './cli-team'
 import { TurnCancellation } from './turn-cancellation'
 import { nestedTurnEmit, TurnEmitter } from './turn-emitter'
 import { SubagentRetries } from './subagent-retry'
+import { toUsage } from './util'
 import type { AgentBackend, AgentBackendResult } from './agent-backend'
 import { parseCliModelKey } from '../shared/cli-key'
 import { selfKnowledgePrompt } from './self-knowledge'
@@ -26,8 +27,7 @@ import type {
   ModelEntry,
   PermissionDecision,
   PermissionRequest,
-  StreamRequest,
-  TokenUsage
+  StreamRequest
 } from './types'
 
 export interface AgentDeps {
@@ -102,18 +102,6 @@ function toolset(runtime: ToolRuntime, allow?: string[]): ToolSet {
   const all = buildTools(runtime) as Record<string, ToolSet[string]>
   if (!allow || allow.length === 0) return all as ToolSet
   return Object.fromEntries(Object.entries(all).filter(([name]) => allow.includes(name))) as ToolSet
-}
-
-function toUsage(usage: {
-  inputTokens?: number | undefined
-  outputTokens?: number | undefined
-  totalTokens?: number | undefined
-}): TokenUsage {
-  return {
-    inputTokens: usage.inputTokens,
-    outputTokens: usage.outputTokens,
-    totalTokens: usage.totalTokens
-  }
 }
 
 function isAbort(error: unknown): boolean {

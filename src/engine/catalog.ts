@@ -6,6 +6,7 @@ import {
 } from './discovery'
 import { describeNetworkError } from './errors'
 import type { Platform } from './platform'
+import { asRecord } from './util'
 import type {
   CatalogError,
   EffortLevel,
@@ -38,9 +39,6 @@ export function guessEfforts(id: string): EffortLevel[] {
   return REASONING_MODEL.test(id) ? ['none', 'low', 'high', 'max'] : ['none']
 }
 
-function asRecord(value: unknown): Record<string, unknown> | undefined {
-  return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : undefined
-}
 
 function firstNumber(...values: unknown[]): number | undefined {
   for (const value of values) {

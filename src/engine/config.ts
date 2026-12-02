@@ -121,14 +121,6 @@ export async function ensureConfigDir(platform: Platform): Promise<void> {
   await mkdir(platform.configDir, { recursive: true })
 }
 
-/**
- * Writes a file through a temporary sibling and a rename. A crash mid-write
- * used to leave a truncated config that made every IPC handler fail.
- */
-async function writeAtomic(path: string, content: string, mode?: number): Promise<void> {
-  await writeFileAtomic(path, content, mode !== undefined ? { mode } : {})
-}
-
 function mergeConfig(partial: Partial<CharlieCodeConfig>): CharlieCodeConfig {
   const base = defaultConfig()
   const providers: ProviderConfig[] = [...(partial.providers ?? [])]
@@ -172,7 +164,7 @@ export async function loadConfig(platform: Platform): Promise<LoadConfigResult> 
   if (!existsSync(path)) {
     await ensureConfigDir(platform)
     const config = applyEnvOverrides(defaultConfig())
-    await writeAtomic(path, `${JSON.stringify(config, null, 2)}\n`)
+    await writeFileAtomic(path, `${JSON.stringify(config, null, 2)}\n`)
     return { config, path, created: true }
   }
 
@@ -188,7 +180,7 @@ export async function loadConfig(platform: Platform): Promise<LoadConfigResult> 
     await rename(path, backup).catch(() => undefined)
     console.error(`[charliecode] config non valida in ${path}: ${reason}. Backup: ${backup}`)
     const config = applyEnvOverrides(defaultConfig())
-    await writeAtomic(path, `${JSON.stringify(config, null, 2)}\n`)
+    await writeFileAtomic(path, `${JSON.stringify(config, null, 2)}\n`)
     return { config, path, created: true, recovered: backup }
   }
 }
@@ -213,7 +205,7 @@ function applyEnvOverrides(config: CharlieCodeConfig): CharlieCodeConfig {
 export async function saveConfig(platform: Platform, config: CharlieCodeConfig): Promise<string> {
   await ensureConfigDir(platform)
   const path = platform.configPath(CONFIG_FILE)
-  await writeAtomic(path, `${JSON.stringify(config, null, 2)}\n`)
+  await writeFileAtomic(path, `${JSON.stringify(config, null, 2)}\n`)
   return path
 }
 
@@ -297,7 +289,7 @@ export async function writeCredentials(
   const path = platform.configPath(CREDENTIALS_FILE)
   const existing = await readCredentials(platform)
   existing[providerId] = { apiKey }
-  await writeAtomic(path, `${JSON.stringify(existing, null, 2)}\n`, 0o600)
+  await writeFileAtomic(path, `${JSON.stringify(existing, null, 2)}\n`, { mode: 0o600 })
   return path
 }
 
@@ -309,7 +301,7 @@ export async function deleteCredential(
   const path = platform.configPath(CREDENTIALS_FILE)
   const existing = await readCredentials(platform)
   delete existing[providerId]
-  await writeAtomic(path, `${JSON.stringify(existing, null, 2)}\n`, 0o600)
+  await writeFileAtomic(path, `${JSON.stringify(existing, null, 2)}\n`, { mode: 0o600 })
   return path
 }
 

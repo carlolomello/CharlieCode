@@ -1,5 +1,6 @@
 import { chmod, mkdir, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
+import { sleep } from './util'
 
 /**
  * Writes a file through a temporary sibling and a rename.
@@ -19,9 +20,6 @@ function isRetryable(error: unknown): boolean {
   return typeof code === 'string' && RETRYABLE.has(code)
 }
 
-function delay(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms))
-}
 
 async function write(path: string, content: string, mode?: number): Promise<void> {
   await writeFile(path, content, { encoding: 'utf8', ...(mode !== undefined ? { mode } : {}) })
@@ -68,7 +66,7 @@ export async function writeFileAtomic(
         await chmod(path, 0o666).catch(() => undefined)
         await rm(path, { force: true }).catch(() => undefined)
       }
-      await delay(25 * (attempt + 1))
+      await sleep(25 * (attempt + 1))
     }
   }
 

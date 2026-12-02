@@ -15,6 +15,8 @@
  * margin keeps a freshly installed build from offering itself.
  */
 
+import { asRecord } from '../engine/util'
+
 export interface ReleaseAsset {
   id: number
   name: string
@@ -54,9 +56,6 @@ export interface UpdateCandidate {
  */
 export const SELF_BUILD_MARGIN_MS = 15 * 60_000
 
-function asRecord(value: unknown): Record<string, unknown> | undefined {
-  return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : undefined
-}
 
 export function parseVersion(value: string): [number, number, number] | undefined {
   const match = /^v?(\d+)\.(\d+)\.(\d+)/i.exec(value.trim())

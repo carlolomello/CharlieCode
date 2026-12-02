@@ -7,6 +7,7 @@ import { promisify } from 'node:util'
 import { writeFileAtomic } from './atomic-write'
 import { spawnTarget } from './cli-shim'
 import { modelNamesFromOutput } from './model-list'
+import { asRecord, oneLine, sleep } from './util'
 import type { CliProfile, EffortLevel } from './types'
 
 /**
@@ -81,10 +82,6 @@ const MODEL_LIST_ATTEMPTS = 3
 const MODEL_LIST_RETRY_MS = 2_500
 /** A probe slower than this is not a cold start: repeating it wastes time. */
 const MODEL_LIST_RETRY_MAX_MS = 30_000
-
-function delay(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms))
-}
 /**
  * How fast a failure must be to read as "the arguments were rejected". A CLI
  * that does not accept the model flag dies before doing anything; a turn that
@@ -907,10 +904,6 @@ export async function searchBinaries(
 
 /* ------------------------------- parsing -------------------------------- */
 
-function asRecord(value: unknown): Record<string, unknown> | undefined {
-  return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : undefined
-}
-
 function parseJson(line: string): Record<string, unknown> | undefined {
   const trimmed = line.trim()
   if (!trimmed.startsWith('{') && !trimmed.startsWith('[')) return undefined
@@ -1160,11 +1153,6 @@ const TOOL_ALIASES: Record<string, string> = {
 function canonicalTool(name: string): string {
   const cleaned = name.trim().toLowerCase()
   return TOOL_ALIASES[cleaned] ?? cleaned
-}
-
-function oneLine(value: string, max = 120): string {
-  const text = value.replace(/\s+/g, ' ').trim()
-  return text.length > max ? `${text.slice(0, max - 1)}…` : text
 }
 
 /** The text of a tool result, whatever shape the CLI used for it. */
@@ -1485,7 +1473,7 @@ export async function profileModels(
     const output = await probe()
     if (output.trim()) return parse(output)
     if (Date.now() - started > MODEL_LIST_RETRY_MAX_MS) break
-    if (attempt < MODEL_LIST_ATTEMPTS - 1) await delay(MODEL_LIST_RETRY_MS * (attempt + 1))
+    if (attempt < MODEL_LIST_ATTEMPTS - 1) await sleep(MODEL_LIST_RETRY_MS * (attempt + 1))
   }
   return []
 }

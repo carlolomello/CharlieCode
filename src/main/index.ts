@@ -213,8 +213,14 @@ function createWindow(): BrowserWindow {
     show: false,
     backgroundColor: '#0b0e14',
     title: 'CharlieCode',
-    titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
-    ...(process.platform === 'darwin' ? { trafficLightPosition: { x: 16, y: 18 } } : {}),
+    // The title bar is never the system's: macOS keeps the traffic lights over
+    // the sidebar, Windows and Linux hide the strip and let the OS draw its own
+    // buttons over the app topbar. That grey bar was the only chrome ignoring
+    // the theme.
+    titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'hidden',
+    ...(process.platform === 'darwin'
+      ? { trafficLightPosition: { x: 16, y: 18 } }
+      : { titleBarOverlay: { color: '#0f131b', symbolColor: '#cdd7e6', height: 40 } }),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,

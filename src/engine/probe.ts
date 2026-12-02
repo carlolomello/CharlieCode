@@ -6,6 +6,7 @@ import { providerFor, resetProviderCache } from './client'
 import { loadConfig, saveConfig } from './config'
 import type { Platform } from './platform'
 import type { CharlieCodeConfig, ModelEntry, ProbeResult } from './types'
+import { sleep } from './util'
 
 export const PROBE_REPORT_FILE = 'probe-report.json'
 
@@ -18,9 +19,6 @@ export interface ProbeOptions {
   onProgress?: (result: ProbeResult, index: number, total: number) => void
 }
 
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms))
-}
 
 async function probeOne(
   platform: Platform,
