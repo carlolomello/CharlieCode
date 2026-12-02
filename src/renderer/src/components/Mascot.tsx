@@ -714,16 +714,16 @@ export function MascotTeam({ width = 320, members, className }: MascotTeamProps)
 
         {/* frusta: è ciò che rende la scena una squadra al lavoro, non un poster */}
         <g className="mc-whip">
-          {/* manico corto e avvolto: la frusta parte da qui, non dalla mano */}
-          <path d="M65.6 54 L62.4 48.6" stroke="#5b4632" strokeWidth={3.4} strokeLinecap="round" />
-          <path d="M64.6 52.4 L62.8 49.6" stroke="#8b6b4f" strokeWidth={1.1} strokeLinecap="round" />
-          {/* il nastro si assottiglia verso la punta: è ciò che la fa leggere come frusta */}
+          {/* manico molto corto e avvolto: la frusta parte da qui, non dalla mano */}
+          <path d="M66.2 52.6 L63.8 49.8" stroke="#5b4632" strokeWidth={3.4} strokeLinecap="round" />
+          <path d="M65.4 51.6 L64.2 50.2" stroke="#8b6b4f" strokeWidth={1.1} strokeLinecap="round" />
+          {/* la corda è lunga: parte dal manico e si allunga verso il team */}
           <path
-            d="M63.6 49 C70 43.2 78 34.6 87.6 30.4 C93.6 27.9 99.6 30 100.8 36.2 L99.2 36.8 C98 32.2 94.2 30.4 89.2 32.2 C79.8 35.6 72.2 43.4 65.2 50.6 Z"
+            d="M63.4 49.4 C72 42 84 30 100 24 C114 20 126 23 132 30 L130.6 31.2 C125 25 114 22.4 101.6 26.2 C85.6 31.6 73.6 43 64.8 50.6 Z"
             fill="#a8814f"
           />
           <path
-            d="M65 48.8 C72 42.8 80 35 88.8 31.4"
+            d="M64.4 49 C73 41.4 85 29.6 101.2 23.8 C115 19.6 127 22.6 133 29.4"
             stroke="#c9a06a"
             strokeWidth={0.9}
             fill="none"
@@ -734,17 +734,17 @@ export function MascotTeam({ width = 320, members, className }: MascotTeamProps)
         {/* la coda pende e schiocca: è la punta che si muove, non il braccio */}
         <g className="mc-crack">
           <path
-            d="M100.2 36.4 Q104.6 42.2 101.2 48.6"
+            d="M131.4 30.6 Q136.8 37.4 132.6 44.2"
             stroke="#f0dca0"
             strokeWidth={1.15}
             fill="none"
             strokeLinecap="round"
           />
-          <circle cx={100.8} cy={49} r={0.9} fill="#f4e2a5" />
+          <circle cx={132.2} cy={44.8} r={0.9} fill="#f4e2a5" />
         </g>
         <g className="mc-lash">
-          <path d="M105.4 43.2 L110 40" stroke="#f4e2a5" strokeWidth={1.1} strokeLinecap="round" />
-          <path d="M107.2 50.4 L112.6 51.2" stroke="#f4e2a5" strokeWidth={1.1} strokeLinecap="round" />
+          <path d="M136.6 35.4 L141.6 31.8" stroke="#f4e2a5" strokeWidth={1.1} strokeLinecap="round" />
+          <path d="M138.4 43.6 L144.2 44.6" stroke="#f4e2a5" strokeWidth={1.1} strokeLinecap="round" />
         </g>
         {/* lavagna con il piano */}
         <rect x={64} y={58} width={38} height={27} rx={5} fill="#121a26" stroke="#2a3a4e" strokeWidth={1.5} />

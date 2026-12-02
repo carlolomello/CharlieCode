@@ -2265,7 +2265,7 @@ input[type='checkbox'] {
 /* lo schiocco vive sulla punta, non su tutto il braccio: il manico resta fermo */
 .mc-crack {
   transform-box: view-box;
-  transform-origin: 100px 36px;
+  transform-origin: 132px 30px;
   animation: mc-crack 3.6s cubic-bezier(0.45, 0, 0.2, 1) infinite;
 }
 
