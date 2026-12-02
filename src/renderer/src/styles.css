@@ -3244,6 +3244,23 @@ button.ghost:hover,
   padding: 2px;
 }
 
+.project-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.project-head .project-row {
+  width: auto;
+  flex: 1;
+  min-width: 0;
+}
+
+/* Room for the remove button, so the message count never slides under it. */
+.project-node:not(.active) .project-row {
+  padding-right: 32px;
+}
+
 .project-row {
   display: flex;
   align-items: center;

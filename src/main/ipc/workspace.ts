@@ -17,7 +17,7 @@ import type {
   WorkspaceDirListing,
   WorkspaceFile
 } from '../../shared/ipc'
-import { rememberWorkspace } from '../config-edit'
+import { forgetWorkspace, rememberWorkspace } from '../config-edit'
 import { assertDirectory, assertWorkspace } from '../guards'
 import { platform } from '../platform'
 
@@ -60,6 +60,17 @@ export function registerWorkspaceIpc(): void {
       const { config } = await loadConfig(platform)
       await saveConfig(platform, rememberWorkspace(config, valid))
       return { path: valid }
+    }
+  )
+
+  ipcMain.handle(
+    'charliecode:workspace:forget',
+    async (_event, path: string): Promise<{ recentWorkspaces: string[] }> => {
+      if (typeof path !== 'string' || !path.trim()) return { recentWorkspaces: [] }
+      const { config } = await loadConfig(platform)
+      const next = forgetWorkspace(config, path)
+      await saveConfig(platform, next)
+      return { recentWorkspaces: next.recentWorkspaces }
     }
   )
 

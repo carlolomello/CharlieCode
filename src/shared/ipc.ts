@@ -167,6 +167,8 @@ export interface CharlieCodeApi {
 
   pickWorkspace(): Promise<{ path?: string }>
   useWorkspace(path: string): Promise<{ path?: string }>
+  /** Drops a project from the recent list. The folder and its chats stay. */
+  forgetWorkspace(path: string): Promise<{ recentWorkspaces: string[] }>
   openWorkspace(): Promise<void>
   /** Read-only browsing of the open project, for the Code tab. */
   workspaceTree(workspace: string, path?: string): Promise<WorkspaceDirListing>

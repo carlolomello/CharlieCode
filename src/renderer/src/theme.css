@@ -287,9 +287,33 @@ body {
   color: var(--text-primary);
 }
 
-.project-node.active > .project-row {
+.project-node.active .project-row {
   background: color-mix(in srgb, var(--accent) 13%, transparent);
   color: var(--text-primary);
+}
+
+/* The remove action only appears on hover: the row's job is opening the
+   project, and a permanent ✕ next to each one reads as "delete the folder". */
+.project-actions {
+  position: absolute;
+  top: 50%;
+  right: 2px;
+  transform: translateY(-50%);
+  display: flex;
+  gap: 2px;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.project-actions .icon {
+  width: 26px;
+  height: 26px;
+  font-size: 11px;
+}
+
+.project-node:hover .project-actions,
+.project-actions:focus-within {
+  opacity: 1;
 }
 
 .project-caret {

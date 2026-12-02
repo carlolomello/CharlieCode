@@ -23,6 +23,7 @@ export interface SidebarProps {
   onTeamPreview: () => void
   onNewProject: () => void
   onSwitchProject: (path: string) => void
+  onRemoveProject: (path: string) => void
   onNewChat: () => void
   onOpenSession: (id: string) => void
   onRenameSession: (id: string, title: string) => void
@@ -203,6 +204,7 @@ export function Sidebar({
   onTeamPreview,
   onNewProject,
   onSwitchProject,
+  onRemoveProject,
   onNewChat,
   onOpenSession,
   onRenameSession,
@@ -292,18 +294,32 @@ export function Sidebar({
               )
               return (
                 <div key={project} className={`project-node ${active ? 'active' : ''}`}>
-                  <button
-                    className="project-row"
-                    onClick={() => onSwitchProject(project)}
-                    title={project}
-                    aria-expanded={active}
-                  >
-                    <span className="project-caret">{active ? '▾' : '▸'}</span>
-                    <span className="project-label">{baseName(project)}</span>
-                    {projectSessions.length > 0 && (
-                      <span className="project-count">{projectSessions.length}</span>
+                  <div className="project-head">
+                    <button
+                      className="project-row"
+                      onClick={() => onSwitchProject(project)}
+                      title={project}
+                      aria-expanded={active}
+                    >
+                      <span className="project-caret">{active ? '▾' : '▸'}</span>
+                      <span className="project-label">{baseName(project)}</span>
+                      {projectSessions.length > 0 && (
+                        <span className="project-count">{projectSessions.length}</span>
+                      )}
+                    </button>
+                    {!active && (
+                      <div className="project-actions">
+                        <button
+                          className="icon danger-text"
+                          title="Rimuovi dalla lista"
+                          aria-label="Rimuovi il progetto dalla lista"
+                          onClick={() => onRemoveProject(project)}
+                        >
+                          ✕
+                        </button>
+                      </div>
                     )}
-                  </button>
+                  </div>
 
                   {active && (
                     <div className="project-children">

@@ -12,3 +12,16 @@ export function rememberWorkspace(config: CharlieCodeConfig, workspace: string):
   const recent = [workspace, ...config.recentWorkspaces.filter((entry) => entry !== workspace)]
   return { ...config, workspace, recentWorkspaces: recent.slice(0, 8) }
 }
+
+/**
+ * Forgets a project: the entry leaves the list, nothing on disk is touched.
+ * A project that is open right now is left alone, because the sidebar shows it
+ * from `workspace` and clearing that would leave the app without a folder.
+ */
+export function forgetWorkspace(config: CharlieCodeConfig, workspace: string): CharlieCodeConfig {
+  if (workspace === config.workspace) return config
+  return {
+    ...config,
+    recentWorkspaces: config.recentWorkspaces.filter((entry) => entry !== workspace)
+  }
+}

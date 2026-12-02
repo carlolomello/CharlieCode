@@ -43,6 +43,10 @@ const api: CharlieCodeApi = {
   pickWorkspace: () => ipcRenderer.invoke('charliecode:workspace:pick') as Promise<{ path?: string }>,
   useWorkspace: (path: string) =>
     ipcRenderer.invoke('charliecode:workspace:use', path) as Promise<{ path?: string }>,
+  forgetWorkspace: (path: string) =>
+    ipcRenderer.invoke('charliecode:workspace:forget', path) as Promise<{
+      recentWorkspaces: string[]
+    }>,
   openWorkspace: () => ipcRenderer.invoke('charliecode:workspace:open') as Promise<void>,
   workspaceTree: (workspace: string, path?: string) =>
     ipcRenderer.invoke('charliecode:workspace:tree', workspace, path) as Promise<WorkspaceDirListing>,

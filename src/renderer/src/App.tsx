@@ -785,6 +785,25 @@ export default function App() {
     [workspace, startNewChat, refreshSessions]
   )
 
+  /** Forgets a project from the sidebar; the folder and its chats are untouched. */
+  const removeProject = useCallback(
+    async (path: string): Promise<void> => {
+      if (path === workspace) return
+      if (
+        !window.confirm(
+          `Rimuovere «${baseName(path)}» dalla lista dei progetti?\n\nLa cartella e le sue chat restano salvate: per riaprirla basta sceglierla di nuovo.`
+        )
+      ) {
+        return
+      }
+      const result = await window.charliecode.forgetWorkspace(path)
+      setInfo((current) =>
+        current ? { ...current, recentWorkspaces: result.recentWorkspaces } : current
+      )
+    },
+    [workspace]
+  )
+
   const pickWorkspace = useCallback(async (): Promise<void> => {
     const result = await window.charliecode.pickWorkspace()
     const picked = result.path
@@ -994,6 +1013,7 @@ export default function App() {
         onTeamPreview={() => setTeamPreview(true)}
         onNewProject={() => void pickWorkspace()}
         onSwitchProject={(path) => void switchProject(path)}
+        onRemoveProject={(path) => void removeProject(path)}
         onNewChat={startNewChat}
         onOpenSession={(id) => void openSession(id)}
         onRenameSession={(id, title) => void renameSession(id, title)}
