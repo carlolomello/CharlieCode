@@ -2257,45 +2257,62 @@ input[type='checkbox'] {
 .mc-whip {
   transform-box: view-box;
   transform-origin: 67px 52px;
-  animation: mc-whip 1.9s var(--ease) infinite;
+  animation: mc-whip-sway 3.6s ease-in-out infinite;
+}
+
+/* lo schiocco vive sulla punta, non su tutto il braccio: il manico resta fermo */
+.mc-crack {
+  transform-box: view-box;
+  transform-origin: 100px 36px;
+  animation: mc-crack 3.6s cubic-bezier(0.45, 0, 0.2, 1) infinite;
 }
 
 .mc-lash {
   opacity: 0;
-  animation: mc-lash 1.9s var(--ease) infinite;
+  animation: mc-lash 3.6s cubic-bezier(0.45, 0, 0.2, 1) infinite;
 }
 
 .mc-sweat {
   animation: mc-sweat 1.9s var(--ease) infinite;
 }
 
-@keyframes mc-whip {
+@keyframes mc-whip-sway {
   0%,
-  58%,
+  100% {
+    transform: rotate(-2.5deg);
+  }
+  50% {
+    transform: rotate(2deg);
+  }
+}
+
+@keyframes mc-crack {
+  0%,
+  70%,
   100% {
     transform: rotate(0deg);
   }
-  64% {
-    transform: rotate(-10deg);
-  }
-  70% {
-    transform: rotate(6deg);
-  }
   76% {
+    transform: rotate(-15deg);
+  }
+  82% {
+    transform: rotate(7deg);
+  }
+  88% {
     transform: rotate(-2deg);
   }
 }
 
 @keyframes mc-lash {
   0%,
-  62% {
+  74% {
     opacity: 0;
   }
-  66%,
-  72% {
+  78%,
+  84% {
     opacity: 0.9;
   }
-  80%,
+  92%,
   100% {
     opacity: 0;
   }
@@ -2522,6 +2539,7 @@ input[type='checkbox'] {
   .mc-steam,
   .mc-worker,
   .mc-whip,
+  .mc-crack,
   .mc-lash,
   .mc-sweat,
   .mc-shine,

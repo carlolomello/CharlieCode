@@ -481,11 +481,11 @@ type WorkerLook = {
  * non un ritratto etnico: nessuna etnia ha un solo aspetto.
  */
 const WORKER_LOOKS: WorkerLook[] = [
-  { skin: 'skin', hair: 'hair', shirt: 'shirt', hairStyle: 'short', accessory: 'none', chain: true },
-  { skin: 'skin4', hair: 'hair2', shirt: 'shirt2', hairStyle: 'curly', accessory: 'wrap' },
+  { skin: 'skin', hair: 'hair', shirt: 'shirt', hairStyle: 'short', accessory: 'none' },
+  { skin: 'skin4', hair: 'hair2', shirt: 'shirt2', hairStyle: 'curly', accessory: 'wrap', chain: true },
   { skin: 'skin3', hair: 'hair2', shirt: 'shirt3', hairStyle: 'bun', accessory: 'bindi' },
-  { species: 'alien', skin: 'skin5', hair: 'hair2', shirt: 'shirt4', hairStyle: 'buzz', accessory: 'none' },
   { skin: 'skin2', hair: 'hair2', shirt: 'shirt4', hairStyle: 'straight', accessory: 'conical' },
+  { species: 'alien', skin: 'skin5', hair: 'hair2', shirt: 'shirt4', hairStyle: 'buzz', accessory: 'none' },
   { skin: 'skin3', hair: 'hair3', shirt: 'shirt', hairStyle: 'buzz', accessory: 'turban' }
 ]
 
@@ -625,26 +625,37 @@ export function MascotTeam({ width = 320, members, className }: MascotTeamProps)
 
         {/* frusta: è ciò che rende la scena una squadra al lavoro, non un poster */}
         <g className="mc-whip">
+          {/* manico corto e avvolto: la frusta parte da qui, non dalla mano */}
+          <path d="M65.6 54 L62.4 48.6" stroke="#5b4632" strokeWidth={3.4} strokeLinecap="round" />
+          <path d="M64.6 52.4 L62.8 49.6" stroke="#8b6b4f" strokeWidth={1.1} strokeLinecap="round" />
+          {/* il nastro si assottiglia verso la punta: è ciò che la fa leggere come frusta */}
           <path
-            d="M67 52 Q79 45 90 33"
-            stroke="#8b6b4f"
-            strokeWidth={2.4}
+            d="M63.6 49 C70 43.2 78 34.6 87.6 30.4 C93.6 27.9 99.6 30 100.8 36.2 L99.2 36.8 C98 32.2 94.2 30.4 89.2 32.2 C79.8 35.6 72.2 43.4 65.2 50.6 Z"
+            fill="#a8814f"
+          />
+          <path
+            d="M65 48.8 C72 42.8 80 35 88.8 31.4"
+            stroke="#c9a06a"
+            strokeWidth={0.9}
+            fill="none"
+            opacity={0.7}
+          />
+          <circle cx={67} cy={52} r={2.4} fill="#5b4632" />
+        </g>
+        {/* la coda pende e schiocca: è la punta che si muove, non il braccio */}
+        <g className="mc-crack">
+          <path
+            d="M100.2 36.4 Q104.6 42.2 101.2 48.6"
+            stroke="#f0dca0"
+            strokeWidth={1.15}
             fill="none"
             strokeLinecap="round"
           />
-          <path
-            d="M90 33 Q97 25 104 28"
-            stroke="#e8c56a"
-            strokeWidth={1.9}
-            fill="none"
-            strokeLinecap="round"
-          />
-          <path d="M104 28 L110 26" stroke="#f4e2a5" strokeWidth={1.4} strokeLinecap="round" />
-          <circle cx={67} cy={52} r={2.3} fill="#5b4632" />
+          <circle cx={100.8} cy={49} r={0.9} fill="#f4e2a5" />
         </g>
         <g className="mc-lash">
-          <path d="M107 21 L112 17" stroke="#f4e2a5" strokeWidth={1.2} strokeLinecap="round" />
-          <path d="M112 27 L118 28" stroke="#f4e2a5" strokeWidth={1.2} strokeLinecap="round" />
+          <path d="M105.4 43.2 L110 40" stroke="#f4e2a5" strokeWidth={1.1} strokeLinecap="round" />
+          <path d="M107.2 50.4 L112.6 51.2" stroke="#f4e2a5" strokeWidth={1.1} strokeLinecap="round" />
         </g>
         {/* lavagna con il piano */}
         <rect x={64} y={58} width={38} height={27} rx={5} fill="#121a26" stroke="#2a3a4e" strokeWidth={1.5} />
