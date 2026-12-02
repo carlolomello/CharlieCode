@@ -1234,9 +1234,16 @@ export async function runExternalAgent(
 
   const binary = findBinary(profile.command, hooks.home ?? homedir(), options.workspace)
   if (!binary) {
-    throw new Error(
-      `${profile.label}: comando "${profile.command}" non trovato. Controlla il percorso nel profilo.`
-    )
+    return {
+      text: '',
+      raw: '',
+      code: -1,
+      stderr: '',
+      ms: 0,
+      timedOut: false,
+      aborted: false,
+      error: `${profile.label}: comando "${profile.command}" non trovato. Controlla il percorso nel profilo.`
+    }
   }
 
   const signature = profileSignature(profile)
@@ -1248,7 +1255,18 @@ export async function runExternalAgent(
   }
   const placements = adjustments.placements ?? {}
   const refusedArgs = adjustments.refusedArgs ?? []
-  let result = await attempt(profile, options, hooks, binary, adjustments)
+  let result: ExternalRunResult
+  try {
+    result = await attempt(profile, options, hooks, binary, adjustments)
+  } catch (caught) {
+    const code = (caught as { code?: string } | null)?.code
+    if (code !== 'ENAMETOOLONG') throw caught
+    // The briefing was too long for the OS command line: retry with the prompt
+    // on stdin, which has no length cap.
+    result = await attempt(profile, options, hooks, binary, adjustments, {
+      forceStdin: true
+    })
+  }
 
   // A CLI can document a flag at the top level and refuse it in the subcommand
   // that runs the prompt (`cli run --yolo` answers "Unknown flag: --yolo"):
@@ -1270,7 +1288,14 @@ export async function runExternalAgent(
         placements[entry.group] = placements[entry.group] === undefined ? 'before' : 'off'
       }
     }
-    result = await attempt(profile, options, hooks, binary, adjustments)
+    try {
+      result = await attempt(profile, options, hooks, binary, adjustments)
+    } catch (caught) {
+      if ((caught as { code?: string } | null)?.code !== 'ENAMETOOLONG') throw caught
+      result = await attempt(profile, options, hooks, binary, adjustments, {
+        forceStdin: true
+      })
+    }
     if (result.aborted || result.timedOut) return result
   }
   // Awaited so the decision is on disk before the turn is reported: the next
@@ -1346,19 +1371,54 @@ function attempt(
   options: AgentRunOptions,
   hooks: RunHooks,
   binary: string,
-  adjustments: ArgvAdjustments = {}
+  adjustments: ArgvAdjustments = {},
+  attemptOptions: { forceStdin?: boolean } = {}
 ): Promise<ExternalRunResult> {
   const argv = buildCliArgs(profile, options, adjustments)
   const started = Date.now()
+  const forceStdin = attemptOptions.forceStdin === true
   const timeoutMs =
     hooks.timeoutMs ?? (profile.timeoutSeconds ? profile.timeoutSeconds * 1_000 : DEFAULT_TIMEOUT_MS)
-  const useStdin = promptOnStdin(profile)
+  // On some platforms (Windows in particular) the whole command line has a hard
+  // cap (~32k). A full briefing can exceed it, so the prompt is moved to stdin
+  // when argv gets too long: the flags stay on the command line, the prompt
+  // travels as data through the pipe. `forceStdin` is the retry path used when
+  // the spawn itself reported ENAMETOOLONG.
+  const MAX_ARGV = process.platform === 'win32' ? 28000 : 100000
+  let workingArgv = argv
+  let useStdin = promptOnStdin(profile) || forceStdin
+  if (!useStdin) {
+    const total = workingArgv.reduce((n, a) => n + a.length, 0) + workingArgv.length
+    if (total > MAX_ARGV) {
+      const stripped: string[] = []
+      let removed = false
+      for (const arg of workingArgv) {
+        if (arg === options.prompt) {
+          removed = true
+          continue
+        }
+        if (arg.includes(options.prompt) && options.prompt.length > 0) {
+          const cleaned = arg.split(options.prompt).join('').trimEnd()
+          if (cleaned.length > 0 && cleaned !== arg) {
+            stripped.push(cleaned)
+            removed = true
+            continue
+          }
+        }
+        stripped.push(arg)
+      }
+      if (removed) {
+        workingArgv = stripped
+        useStdin = true
+      }
+    }
+  }
 
   // On Windows an npm/pnpm CLI is a `.cmd` shim, which node cannot spawn
   // without a shell — and a shell would re-parse the prompt. The JS entry the
   // shim points at is run instead, so the prompt stays data.
   const node = findBinary('node', hooks.home ?? homedir())
-  const target = spawnTarget(binary, argv, node ? { node } : {})
+  const target = spawnTarget(binary, workingArgv, node ? { node } : {})
   if (!target) {
     return Promise.resolve({
       text: '',
@@ -1372,12 +1432,17 @@ function attempt(
     })
   }
 
-  return new Promise<ExternalRunResult>((resolve, reject) => {
+  return new Promise<ExternalRunResult>((resolve) => {
     const child = spawn(target.file, target.args, {
       cwd: options.workspace,
       shell: false,
       windowsHide: true,
       // A process group of its own, so the whole tree can be killed.
+      // When the prompt travels on argv, stdin is closed immediately: an agent
+      // CLI such as opencode reads stdin to EOF even with a message arg and
+      // would otherwise hang on the open pipe. `ignore` gives it an immediate
+      // EOF (like /dev/null) without a pipe to keep open.
+      stdio: useStdin ? ['pipe', 'pipe', 'pipe'] : ['ignore', 'pipe', 'pipe'],
       detached: process.platform !== 'win32',
       env: { ...process.env, ...target.env, CI: '1', NO_COLOR: '1', FORCE_COLOR: '0' }
     })
@@ -1510,7 +1575,7 @@ function attempt(
       // readable and still reproducible by pasting the prompt back in.
       const displayCommand = formatCommand(
         binary,
-        argv.map((arg) => (arg === options.prompt ? '…' : arg))
+        workingArgv.map((arg) => (arg === options.prompt ? '…' : arg))
       ).slice(0, 400)
 
       const failure = timedOut
@@ -1539,7 +1604,21 @@ function attempt(
       settled = true
       clearTimeout(timer)
       hooks.signal?.removeEventListener('abort', stop)
-      reject(error)
+      // A spawn failure (ENAMETOOLONG, EACCES, ENOENT that slipped past the
+      // lookup) is reported as a result instead of rejecting: callers such as
+      // the turn runner have no catch around a single process and a rejection
+      // would leave the turn hanging with no message.
+      resolve({
+        text: '',
+        raw: '',
+        code: -1,
+        stderr: error.message,
+        ms: Date.now() - started,
+        timedOut: false,
+        aborted: false,
+        command: formatCommand(binary, workingArgv).slice(0, 400),
+        error: `${profile.label}: ${error.message}`
+      })
     })
 
     child.on('close', (code) => finish(code))

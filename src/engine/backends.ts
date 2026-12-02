@@ -798,10 +798,18 @@ async function runCliTurnOnWorkspace(
     return hasCliSession(input.stateDir, input.profile.id, input.workspace)
   }
 
-  const outcome =
-    input.team === true && input.mode === 'build'
-      ? await runTeam()
-      : await runSingle(await resumable())
+  let outcome: Outcome
+  try {
+    outcome =
+      input.team === true && input.mode === 'build'
+        ? await runTeam()
+        : await runSingle(await resumable())
+  } catch (caught) {
+    const message = caught instanceof Error ? caught.message : String(caught)
+    turn.error(message, modelKey)
+    turn.done({ modelKey, ms: Date.now() - started, ttftMs: 0, steps: 0, toolCalls: 0 })
+    return { text: '', modelKey, error: message, aborted: false, steps: 0, toolCalls: 0 }
+  }
 
   if (before?.git) {
     const after = await listChanges(input.workspace).catch(() => undefined)

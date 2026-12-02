@@ -664,12 +664,11 @@ describe('runExternalAgent', () => {
   })
 
   it('un comando mancante rifiuta con un messaggio utile', async () => {
-    await expect(
-      runExternalAgent(
-        profile({ command: 'charliecode-command-that-does-not-exist' }),
-        { prompt: 'x', workspace: process.cwd() }
-      )
-    ).rejects.toThrow(/non trovato/)
+    const result = await runExternalAgent(
+      profile({ command: 'charliecode-command-that-does-not-exist' }),
+      { prompt: 'x', workspace: process.cwd() }
+    )
+    expect(result.error).toMatch(/non trovato/)
   })
 })
 
