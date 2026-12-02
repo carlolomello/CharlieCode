@@ -4,6 +4,7 @@ import { delimiter, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   buildCliArgs,
+  candidatePathsFor,
   extractActivity,
   extractText,
   extractThinking,
@@ -230,6 +231,22 @@ describe('formatCommand', () => {
   })
 })
 
+describe('candidatePathsFor', () => {
+  it('su Windows prova le estensioni PATHEXT prima del file senza estensione', () => {
+    const base = join('C:', 'Users', 'me', 'AppData', 'Roaming', 'npm', 'opencode')
+    const candidates = candidatePathsFor(base, ['.com', '.exe', '.bat', '.cmd'])
+    expect(candidates[0]).toBe(`${base}.com`)
+    expect(candidates.indexOf(`${base}.cmd`)).toBeLessThan(candidates.indexOf(base))
+    expect(candidates.at(-1)).toBe(base)
+  })
+
+  it('non aggiunge estensioni quando il percorso ne ha già una', () => {
+    expect(candidatePathsFor(join('C:', 'Tools', 'tool.cmd'), ['.exe', '.cmd'])).toEqual([
+      join('C:', 'Tools', 'tool.cmd')
+    ])
+  })
+})
+
 describe('findBinary', () => {
   let dir: string
 
@@ -247,6 +264,19 @@ describe('findBinary', () => {
     await chmod(script, 0o755)
     expect(findBinary(script)).toBe(script)
   })
+
+  // npm installs both `tool` (the POSIX shim) and `tool.cmd` (the Windows one).
+  // The second is the only one `spawn` can run, so it must win the lookup.
+  it.runIf(process.platform === 'win32')(
+    'sceglie lo shim .cmd accanto al file senza estensione',
+    async () => {
+      const bare = join(dir, 'tool-both')
+      const shim = `${bare}.cmd`
+      await writeFile(bare, '#!/bin/sh\necho bare\n')
+      await writeFile(shim, '@ECHO off\r\necho ok\r\n')
+      expect(findBinary(bare, dir, dir)).toBe(shim)
+    }
+  )
 
   // Windows has no executable bit: there is nothing to reject here, and the
   // test would only assert a POSIX permission model.

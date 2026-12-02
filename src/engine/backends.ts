@@ -293,7 +293,11 @@ export async function runCliTurn(input: CliTurnInput): Promise<CliTurnResult> {
   // A profile without a read-only flag cannot honour plan mode. Saying so is
   // better than running it in build mode after the user chose "Piano".
   if (input.mode === 'plan' && !input.profile.planArgs?.length) {
-    const message = `${input.profile.label} non ha un flag di sola lettura configurato: aggiungi \`planArgs\` al profilo o usa un modello nativo per la modalità piano.`
+    const message =
+      `La modalità Piano richiede una CLI in sola lettura, ma il profilo di ${input.profile.label} non dichiara come ottenerla: ` +
+      'la modalità Piano del plugin o della TUI non è un flag del turno headless. ' +
+      'Aggiungi a `planArgs` gli argomenti di sola lettura (per esempio un agente dedicato con i permessi di modifica negati) ' +
+      'oppure usa un modello nativo per la modalità Piano.'
     turn.error(message, modelKey)
     turn.done({ modelKey, ms: 0, ttftMs: 0, steps: 0, toolCalls: 0 })
     return { text: '', modelKey, error: message, aborted: false, steps: 0, toolCalls: 0 }

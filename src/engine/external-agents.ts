@@ -574,12 +574,25 @@ function isExecutable(path: string): boolean {
   }
 }
 
-function candidatePaths(base: string): string[] {
-  const extensions = executableExtensions()
+/**
+ * Candidate files for one command, most likely executable first.
+ *
+ * On Windows npm and pnpm install a CLI twice: a `.cmd` shim that `spawn` can
+ * run through its JavaScript entry, and an extensionless POSIX shell script.
+ * PATH often resolves the extensionless one, and Node's `spawn` cannot execute
+ * it (`ENOENT`), so a working CLI looks missing and its model list stays empty.
+ * The PATHEXT siblings therefore come first; the bare path stays as the last
+ * resort for a real extensionless executable.
+ */
+export function candidatePathsFor(base: string, extensions: string[]): string[] {
   if (extensions.length === 1 && extensions[0] === '') return [base]
   // On Windows the extension may already be there (`tool.cmd`).
   if (extensions.some((extension) => base.toLowerCase().endsWith(extension))) return [base]
-  return [base, ...extensions.map((extension) => `${base}${extension}`)]
+  return [...extensions.map((extension) => `${base}${extension}`), base]
+}
+
+function candidatePaths(base: string): string[] {
+  return candidatePathsFor(base, executableExtensions())
 }
 
 function searchDirectories(home: string): string[] {

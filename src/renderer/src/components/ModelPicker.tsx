@@ -171,7 +171,7 @@ export function ModelPicker({
         >
           {option.label}
         </button>
-        {onToggleFavorite && (
+        {onToggleFavorite && option.key && (
           <button
             type="button"
             className={`model-picker-star ${isFavorite ? 'on' : ''}`}

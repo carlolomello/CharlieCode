@@ -29,7 +29,7 @@ import { WorkbenchPanel } from './components/WorkbenchPanel'
 import { ToolActivity } from './components/ToolActivity'
 import { UpdateBanner } from './components/UpdateBanner'
 import { ThinkingBlock } from './components/ThinkingBlock'
-import { ModelPicker } from './components/ModelPicker'
+import { ModelPicker, type ModelOption } from './components/ModelPicker'
 import {
   readSelection,
   withCliModel,
@@ -208,6 +208,25 @@ export default function App() {
     const list = cliModels.length > 0 ? cliModels : selectedModel?.cliModels ?? []
     return cliModel && !list.includes(cliModel) ? [cliModel, ...list] : list
   }, [cliModels, cliModel, selectedModel])
+
+  /**
+   * Le opzioni del picker della CLI: la stessa lista che offriva il vecchio
+   * select, più la voce vuota che lascia la CLI sul suo modello predefinito.
+   * La chiave è quella condivisa, così la stella del picker nativo vale anche
+   * qui e il modello scelto resta un solo dato.
+   */
+  const cliModelOptions = useMemo<ModelOption[]>(() => {
+    if (selectedModel?.providerId !== 'cli') return []
+    const group = selectedModel.label
+    return [
+      { key: '', label: 'modello della CLI (predefinito)', group },
+      ...cliChoices.map((model) => ({
+        key: cliModelKey(selectedModel.id, model),
+        label: model,
+        group
+      }))
+    ]
+  }, [cliChoices, selectedModel])
 
   const {
     sessions,
@@ -930,21 +949,15 @@ export default function App() {
             {selectedModel?.providerId === 'cli' && (
               <div className="cli-model-field">
                 {cliChoices.length > 0 ? (
-                  <select
-                    className="select cli-model-select"
-                    value={cliModel}
-                    onChange={(event) => chooseCliModel(event.target.value)}
+                  <ModelPicker
+                    options={cliModelOptions}
+                    value={cliModel ? cliModelKey(selectedModel.id, cliModel) : ''}
+                    onChange={(key) => chooseCliModel(parseCliModelKey(key)?.model ?? '')}
                     disabled={cliModelsBusy}
                     title="Modello passato alla CLI scelta"
-                    aria-label="Modello della CLI"
-                  >
-                    <option value="">modello della CLI (predefinito)</option>
-                    {cliChoices.map((model) => (
-                      <option key={model} value={model}>
-                        {model}
-                      </option>
-                    ))}
-                  </select>
+                    favorites={favorites}
+                    onToggleFavorite={starModel}
+                  />
                 ) : (
                   // A CLI that cannot list its models still accepts a name: never
                   // leave the user without a way to choose one.

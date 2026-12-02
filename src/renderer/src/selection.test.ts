@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { cliModelKey } from '../../shared/cli-key'
 import {
   parseSelection,
   withCliModel,
@@ -64,6 +65,21 @@ describe('modelli preferiti', () => {
 
     selection = withToggledFavorite(selection, 'a::b')
     expect(selection).toEqual({ modelKey: 'a::b', cliModels: { c: 'x/y' }, favorites: ['c::d'] })
+  })
+
+  it('una stella su un modello della CLI resta accanto al modello scelto', () => {
+    const key = cliModelKey('opencode', 'opencode/gpt-5.5')
+    let selection = withToggledFavorite({}, key)
+    expect(selection.favorites).toEqual(['cli:opencode::opencode/gpt-5.5'])
+
+    // Salvare il modello della CLI non deve cancellare la stella.
+    selection = withCliModel(selection, 'opencode', 'opencode/gpt-5.5')
+    expect(selection.favorites).toEqual(['cli:opencode::opencode/gpt-5.5'])
+
+    // Un secondo passaggio sulla stella la toglie, lasciando il modello scelto.
+    expect(withToggledFavorite(selection, key)).toEqual({
+      cliModels: { opencode: 'opencode/gpt-5.5' }
+    })
   })
 
   it('cambiare modello o CLI non spegne le stelle', () => {

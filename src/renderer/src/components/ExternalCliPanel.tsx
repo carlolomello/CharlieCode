@@ -1112,6 +1112,11 @@ export function ExternalCliPanel({ onClose }: { onClose: () => void }): React.JS
                 placeholder={'--plan'}
                 onChange={(event) => setDraft({ ...draft, planArgsText: event.target.value })}
               />
+              <span className="muted small">
+                Gli argomenti devono mettere la CLI in sola lettura. Se non esiste un flag
+                dedicato, indica un agente di sola lettura (es. <code>--agent plan</code>).
+                Senza questi argomenti la modalità Piano resta disattivata per questo backend.
+              </span>
             </label>
 
             <label className="cli-field">
