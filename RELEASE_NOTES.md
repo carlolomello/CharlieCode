@@ -4,9 +4,9 @@ CharlieCode is a desktop coding agent with a multi-agent engine: it reads your p
 
 | Platform | File |
 | --- | --- |
-| macOS · Apple Silicon (M1–M4) | `CharlieCode-0.0.2-arm64.dmg` |
-| macOS · Intel | `CharlieCode-0.0.2.dmg` |
-| Windows · x64 | `CharlieCode-Setup-0.0.2.exe` |
+| macOS · Apple Silicon (M1–M4) | `CharlieCode-0.0.3-arm64.dmg` |
+| macOS · Intel | `CharlieCode-0.0.3.dmg` |
+| Windows · x64 | `CharlieCode-Setup-0.0.3.exe` |
 
 No Apple Developer ID and no code signing certificate, so both platforms warn on first launch:
 
@@ -30,7 +30,14 @@ No Apple Developer ID and no code signing certificate, so both platforms warn on
 - **Il turno non si butta più via:** se i worker falliscono ma l'integrazione chiude il lavoro, la risposta resta quella del turno, con un avviso che riporta il primo errore reale al posto del vecchio "Tutti i worker della squadra sono falliti".
 - **Correzioni incluse:** il tetto di output non è più fisso a 4096 token (seguiva già la finestra del modello, ma main lo riportava a 4096); gli id dei `fileWrite` sono progressivi invece di essere il percorso; **Stop** attende davvero la fine del turno e non lascia eventi orfani; il permesso di lettura degli appunti non viene più chiesto; la finestra si apre a 720px minimi invece di 980.
 
-## Changes in this build
+## Changes in 0.0.3
+
+- **Nuova icona:** Charlie alla scrivania, disegnato in vettoriale coerente con la mascotte; rigenerate le icone per macOS (icns) e Windows (ico).
+- **Barra di sistema su Windows/Linux:** la barra grigia di sistema è nascosta (`titleBarStyle: hidden` + overlay dei tre pulsanti), il topbar dell'app diventa la barra trascinabile su tutte le piattaforme.
+- **Rimuovere un progetto dalla lista:** pulsante ✕ su hover nei progetti non attivi, solo dalla lista (cartella e chat restano intatte); il progetto aperto non è rimovibile.
+- **Refactor del motore:** estratti in moduli dedicati la ricerca degli eseguibili (cli-discovery), le guardie di sicurezza dei tool (tool-safety) e la risoluzione dei path (tool-paths); il drawer impostazioni e gli handler CLI/turno di chat sono usciti dai due monoliti (App.tsx e main/index.ts). Nessun cambio di comportamento.
+- **Frusta più lunga:** manico corto e corda allungata verso il team.
+
 
 - **I modelli preferiti stanno in cima:** ogni riga del selettore ha una stella; i modelli stellati finiscono in un gruppo **Preferiti** sopra i provider, così su un router con centinaia di voci non bisogna cercare il modello di ogni giorno nella lista lunga. Le stelle restano tra un avvio e l'altro, e ricercare non le nasconde: i preferiti che corrispondono restano in cima ai risultati.
 - **Il modello scelto sopravvive al riavvio:** il selettore ripartiva sempre dal predefinito del catalogo, quindi chiudere l'app buttava via il backend scelto. Ora l'ultimo modello usato viene rimesso al posto suo, e ogni CLI ricorda il proprio: tornando su opencode ritrovi il modello che le avevi assegnato, anche dopo aver usato nel frattempo un modello nativo.
