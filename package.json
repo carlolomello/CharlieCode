@@ -22,7 +22,8 @@
     "smoke": "tsx src/engine/cli.ts smoke",
     "mock": "node scripts/mock-router.mjs",
     "mascot": "tsx --tsconfig tsconfig.web.json scripts/preview-mascot.tsx",
-    "wizard": "vite build --config scripts/preview-wizard.config.mjs"
+    "wizard": "vite build --config scripts/preview-wizard.config.mjs",
+    "icon": "node scripts/build-icon.mjs"
   },
   "dependencies": {
     "@ai-sdk/openai-compatible": "^3.0.90",

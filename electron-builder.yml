@@ -21,6 +21,7 @@ mac:
         - arm64
 
 win:
+  icon: build/icon.ico
   target:
     - target: nsis
       arch:
