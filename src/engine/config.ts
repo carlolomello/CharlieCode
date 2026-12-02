@@ -1,7 +1,6 @@
 import { existsSync } from 'node:fs'
 import { mkdir, readFile, rename } from 'node:fs/promises'
 import { writeFileAtomic } from './atomic-write'
-import { join } from 'node:path'
 import type { Platform } from './platform'
 import type { CharlieCodeConfig, ProviderConfig } from './types'
 
@@ -221,10 +220,6 @@ export async function saveConfig(platform: Platform, config: CharlieCodeConfig):
 /**
  * `CHARLIECODE_CONFIG_DIR` exists so tests and CI never touch the real user config.
  */
-export function configDirFor(platform: Platform, ...segments: string[]): string {
-  return join(platform.configDir, ...segments)
-}
-
 export type ApiKeySource = 'env' | 'credentials' | 'none'
 
 export interface ApiKeyResolution {

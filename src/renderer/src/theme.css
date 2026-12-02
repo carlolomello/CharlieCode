@@ -1698,22 +1698,6 @@ input[type='checkbox'] {
   line-height: 1.5;
 }
 
-.settings-pane-head {
-  margin-bottom: 12px;
-}
-
-.settings-pane-head h3 {
-  margin: 0 0 3px;
-  font-size: var(--text-lg);
-  font-weight: 650;
-}
-
-.settings-pane-head p {
-  margin: 0;
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-}
-
 .drawer h3 {
   margin: 22px 0 6px;
   font-size: var(--text-md);
@@ -1989,7 +1973,6 @@ input[type='checkbox'] {
 }
 
 .wizard-panel,
-.project-wizard,
 .team-preview {
   border-radius: var(--radius-xl);
   border: 1px solid var(--border-subtle);
@@ -2009,8 +1992,7 @@ input[type='checkbox'] {
 }
 
 .wizard-path,
-.kind-chip,
-.wizard-step {
+.kind-chip {
   border-radius: var(--radius-md);
   border: 1px solid var(--border-subtle);
   background: color-mix(in srgb, var(--surface-raised) 52%, transparent);
@@ -2224,10 +2206,6 @@ input[type='checkbox'] {
   animation: mc-blink 5.6s steps(1, end) infinite;
 }
 
-.mc-float {
-  animation: mc-float 5s var(--ease) infinite;
-}
-
 .mc-bubble {
   animation: mc-bubble 2.2s var(--ease) infinite;
 }
@@ -2355,16 +2333,6 @@ input[type='checkbox'] {
   95%,
   97% {
     transform: scaleY(0.08);
-  }
-}
-
-@keyframes mc-float {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-3px);
   }
 }
 
@@ -2533,7 +2501,6 @@ input[type='checkbox'] {
 @media (prefers-reduced-motion: reduce) {
   .mc-breathe,
   .mc-eyes,
-  .mc-float,
   .mc-bubble,
   .mc-typing,
   .mc-steam,

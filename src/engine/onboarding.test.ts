@@ -77,7 +77,7 @@ describe('onboarding', () => {
     })
     await writeFile(join(workspace, 'AGENTS.md'), '# Regole di casa\n\n- Non toccare `vendor/`.\n', 'utf8')
 
-    const plan = await planOnboarding(platform, workspace, { summary: 'Gestionale.', kinds: ['web'] })
+    const plan = await planOnboarding(workspace, { summary: 'Gestionale.', kinds: ['web'] })
 
     expect(plan.agentsMdExists).toBe(true)
     expect(plan.agentsMdPath).toBe(join(workspace, 'AGENTS.md'))
@@ -93,7 +93,7 @@ describe('onboarding', () => {
     })
 
     const answers = { summary: 'Un gestionale.', kinds: ['web'] }
-    const plan = await planOnboarding(platform, workspace, answers)
+    const plan = await planOnboarding(workspace, answers)
 
     const result = await applyOnboarding(platform, workspace, {
       answers,
@@ -135,7 +135,7 @@ describe('onboarding', () => {
       scripts: { test: 'vitest run' }
     })
     const answers = { summary: '', kinds: ['web'] }
-    const plan = await planOnboarding(platform, workspace, answers)
+    const plan = await planOnboarding(workspace, answers)
     const skill = plan.skills[0]
     if (!skill) throw new Error('il wizard doveva proporre almeno una skill')
 

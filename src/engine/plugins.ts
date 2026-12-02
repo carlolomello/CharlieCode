@@ -59,10 +59,6 @@ export const BUILTIN_PLUGINS: PluginDefinition[] = [
   }
 ]
 
-export interface PluginState {
-  enabled: boolean
-}
-
 export interface PluginInfo extends Omit<PluginDefinition, 'defaultEnabled'> {
   enabled: boolean
 }
@@ -292,4 +288,3 @@ export async function pluginSystemPrompt(
 
 /** Tools added by enabled plugins, so the plan-mode allow-list can include them. */
 export const PLUGIN_READ_TOOLS = ['fetch_url', 'suggest_setup'] as const
-export const PLUGIN_WRITE_TOOLS = ['remember'] as const

@@ -63,7 +63,7 @@ import {
 import { dockerAvailable, hasBinary, probeEndpoint, scanLocalEndpoints } from '../engine/local'
 import { createPlatform } from '../engine/platform'
 import { checkForUpdates, cleanupPreviousBundles } from './updater'
-import { appMenuTemplate } from './menu'
+import { appMenuTemplate, REPOSITORY_URL } from './menu'
 import { presenceSink, TurnPresence } from './presence'
 import { ensureProjectMemory, resolvePlugins } from '../engine/plugins'
 import { suggestSetup } from '../engine/advisor'
@@ -1681,7 +1681,7 @@ hanno priorità su queste.
   ipcMain.handle(
     'charliecode:onboarding:preview',
     async (_event, payload: { workspace: string; answers: OnboardingAnswers }) =>
-      planOnboarding(platform, await assertWorkspace(payload.workspace), payload.answers)
+      planOnboarding(await assertWorkspace(payload.workspace), payload.answers)
   )
 
   ipcMain.handle(
@@ -1818,7 +1818,7 @@ function installMenu(): void {
           if (!window || window.isDestroyed()) return
           window.webContents.send('charliecode:app:command', command)
         },
-        onOpenRepository: () => void shell.openExternal('https://github.com/carlolomello/CharlieCode')
+        onOpenRepository: () => void shell.openExternal(REPOSITORY_URL)
       })
     )
   )
@@ -1834,14 +1834,14 @@ async function showAboutDialog(window: BrowserWindow): Promise<void> {
       'Un agente di coding con una GUI vera.',
       `Electron ${process.versions.electron} · ${process.platform}/${process.arch}`,
       '',
-      'https://github.com/carlolomello/CharlieCode'
+      REPOSITORY_URL
     ].join('\n'),
     buttons: ['OK', 'Apri il sito'],
     defaultId: 0,
     cancelId: 0,
     noLink: true
   })
-  if (result.response === 1) void shell.openExternal('https://github.com/carlolomello/CharlieCode')
+  if (result.response === 1) void shell.openExternal(REPOSITORY_URL)
 }
 
 app.setName('CharlieCode')
@@ -1889,7 +1889,7 @@ if (!gotSingleInstanceLock) {
         applicationVersion: app.getVersion(),
         version: app.getVersion(),
         copyright: '© 2026 CharlieCode',
-        website: 'https://github.com/carlolomello/CharlieCode'
+        website: REPOSITORY_URL
       })
     }
 

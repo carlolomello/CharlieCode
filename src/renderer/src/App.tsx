@@ -19,6 +19,7 @@ import type {
 import { Mascot, MascotDesk, MascotTeam, type MascotMood } from './components/Mascot'
 import { Sidebar } from './components/Sidebar'
 import { baseName, formatBytes } from './format'
+import { runAppCommand } from './app-commands'
 import { useChat } from './hooks/useChat'
 import { Markdown } from './components/Markdown'
 import { PermissionModal } from './components/PermissionModal'
@@ -818,20 +819,18 @@ export default function App() {
   // not as a keydown: one implementation per action, no double fire.
   useEffect(
     () =>
-      window.charliecode.onAppCommand((command) => {
-        if (command === 'settings') {
-          setDrawerTab('models')
-          setSettingsOpen(true)
-        } else if (command === 'new-chat') {
-          startNewChat()
-        } else if (command === 'search-chats') {
-          document.getElementById('session-search')?.focus()
-        } else if (command === 'open-project') {
-          void pickWorkspace()
-        } else if (command === 'check-updates') {
-          void checkUpdates()
-        }
-      }),
+      window.charliecode.onAppCommand((command) =>
+        runAppCommand(command, {
+          openSettings: () => {
+            setDrawerTab('models')
+            setSettingsOpen(true)
+          },
+          startNewChat,
+          focusSearch: () => document.getElementById('session-search')?.focus(),
+          openProject: () => void pickWorkspace(),
+          checkUpdates: () => void checkUpdates()
+        })
+      ),
     [checkUpdates, pickWorkspace, startNewChat]
   )
 

@@ -36,10 +36,6 @@ const KINDS: { id: string; label: string; hint: string }[] = [
   { id: 'other', label: 'Altro', hint: 'descrivilo tu' }
 ]
 
-export function onboardingKinds(): typeof KINDS {
-  return KINDS
-}
-
 function markerPath(workspace: string): string {
   return join(workspace, MARKER)
 }
@@ -269,7 +265,6 @@ export function draftSkills(scan: ProjectScan, answers: OnboardingAnswers): Skil
 }
 
 export async function planOnboarding(
-  platform: Platform,
   workspace: string,
   answers: OnboardingAnswers
 ): Promise<OnboardingPlan> {

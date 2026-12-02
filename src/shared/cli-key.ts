@@ -28,7 +28,3 @@ export function parseCliModelKey(
   if (!profileId) return undefined
   return { profileId, ...(model ? { model } : {}) }
 }
-
-export function isCliModelKey(key: string): boolean {
-  return parseCliModelKey(key) !== undefined
-}

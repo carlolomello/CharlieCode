@@ -16,9 +16,8 @@ export function candidateBaseUrls(
   ports: readonly number[] = COMMON_ROUTER_PORTS
 ): string[] {
   const trimmed = baseUrl.replace(/\/+$/, '')
-  let parsed: URL
   try {
-    parsed = new URL(trimmed)
+    new URL(trimmed)
   } catch {
     return []
   }
@@ -75,6 +74,4 @@ export function getDetectedBaseUrl(providerId: string): string | undefined {
   return detected.get(providerId)
 }
 
-export function resetDetectedBaseUrls(): void {
-  detected.clear()
-}
+

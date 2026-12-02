@@ -1326,8 +1326,6 @@ function decodeEntities(text: string): string {
     .replace(/&#x27;/gi, "'")
 }
 
-export type ToolName = 'read' | 'ls' | 'glob' | 'grep' | 'write' | 'edit' | 'bash' | 'task'
-
 export function toolLogFromEvent(event: EngineEvent, logs: ToolLog[]): ToolLog[] {
   if (event.type === 'tool-call') {
     return [

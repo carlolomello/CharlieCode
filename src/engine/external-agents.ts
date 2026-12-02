@@ -1910,12 +1910,3 @@ function attempt(
     child.on('close', (code) => finish(code))
   })
 }
-
-/** True when the profile's command exists: the panel uses it to enable a row. */
-export function profileAvailable(
-  profile: CliProfile,
-  home = homedir(),
-  workspace?: string
-): boolean {
-  return Boolean(findBinary(profile.command, home, workspace))
-}
