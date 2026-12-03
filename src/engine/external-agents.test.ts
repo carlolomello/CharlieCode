@@ -512,6 +512,49 @@ describe('runExternalAgent', () => {
     expect(result.warning).toMatch(/acme\/uno/)
   })
 
+  it('passa il prompt su stdin quando non entra nella riga di comando', async () => {
+    const cli = node(
+      'let d="";process.stdin.on("data",c=>d+=c);process.stdin.on("end",()=>process.stdout.write(d.length+":"+process.argv.join(" ").length))'
+    )
+    const run = async (size: number): Promise<[number, number]> => {
+      const result = await runExternalAgent(profile({ ...cli, output: 'text' }), {
+        prompt: 'x'.repeat(size),
+        workspace: process.cwd()
+      })
+      expect(result.error).toBeUndefined()
+      const [stdinLength, argvLength] = result.text.split(':')
+      return [Number(stdinLength), Number(argvLength)]
+    }
+
+    // A total over the line cap and one argument over the per-argument cap:
+    // both must reach the CLI through the pipe, not on the command line.
+    for (const size of [200_000, 70_000]) {
+      const [stdinLength, argvLength] = await run(size)
+      expect(stdinLength).toBe(size)
+      expect(argvLength).toBeLessThan(2_000)
+    }
+  })
+
+  it('con il prompt su stdin non lo lascia anche negli argomenti del profilo', async () => {
+    const cli = node(
+      'let d="";process.stdin.on("data",c=>d+=c);process.stdin.on("end",()=>process.stdout.write(d.length+":"+process.argv.join(" ").length))'
+    )
+    const result = await runExternalAgent(
+      profile({
+        ...cli,
+        args: [...cli.args, '{prompt}'],
+        promptMode: 'stdin',
+        output: 'text'
+      }),
+      { prompt: 'y'.repeat(1_000), workspace: process.cwd() }
+    )
+
+    expect(result.error).toBeUndefined()
+    const [stdinLength, argvLength] = result.text.split(':')
+    expect(Number(stdinLength)).toBe(1_000)
+    expect(Number(argvLength)).toBeLessThan(2_000)
+  })
+
   it('riconosce il ragionamento in più forme', () => {
     expect(extractThinking({ type: 'thinking', text: 'a' })).toBe('a')
     expect(extractThinking({ type: 'reasoning_delta', delta: 'b' })).toBe('b')

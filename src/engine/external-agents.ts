@@ -206,6 +206,25 @@ export interface ArgvAdjustments {
 }
 
 /**
+ * Takes the prompt out of an argv, also inside a flag that wraps it
+ * (`-p {prompt}`), so stdin is the only place it travels.
+ */
+function withoutPrompt(args: string[], prompt: string): string[] {
+  if (!prompt) return args
+  const output: string[] = []
+  for (const arg of args) {
+    if (arg === prompt) continue
+    if (arg.includes(prompt)) {
+      const cleaned = arg.split(prompt).join('').trimEnd()
+      if (cleaned.length > 0) output.push(cleaned)
+      continue
+    }
+    output.push(arg)
+  }
+  return output
+}
+
+/**
  * Builds the argv for one task. Exported because the settings panel shows the
  * exact command before the user saves it: no surprises at spawn time.
  *
@@ -1385,34 +1404,20 @@ function attempt(
   // travels as data through the pipe. `forceStdin` is the retry path used when
   // the spawn itself reported ENAMETOOLONG.
   const MAX_ARGV = process.platform === 'win32' ? 28000 : 100000
+  // POSIX also caps a single argument (MAX_ARG_STRLEN, 128k bytes): one huge
+  // prompt gives ENAMETOOLONG even when the total is fine.
+  const MAX_ARG = process.platform === 'win32' ? 28000 : 64000
   let workingArgv = argv
   let useStdin = promptOnStdin(profile) || forceStdin
   if (!useStdin) {
     const total = workingArgv.reduce((n, a) => n + a.length, 0) + workingArgv.length
-    if (total > MAX_ARGV) {
-      const stripped: string[] = []
-      let removed = false
-      for (const arg of workingArgv) {
-        if (arg === options.prompt) {
-          removed = true
-          continue
-        }
-        if (arg.includes(options.prompt) && options.prompt.length > 0) {
-          const cleaned = arg.split(options.prompt).join('').trimEnd()
-          if (cleaned.length > 0 && cleaned !== arg) {
-            stripped.push(cleaned)
-            removed = true
-            continue
-          }
-        }
-        stripped.push(arg)
-      }
-      if (removed) {
-        workingArgv = stripped
-        useStdin = true
-      }
+    if (total > MAX_ARGV || workingArgv.some((arg) => arg.length > MAX_ARG)) {
+      useStdin = true
     }
   }
+  // The prompt travels either on argv or through stdin, never both: a profile
+  // whose `args` carry `{prompt}` would otherwise hit the same limit again.
+  if (useStdin) workingArgv = withoutPrompt(workingArgv, options.prompt)
 
   // On Windows an npm/pnpm CLI is a `.cmd` shim, which node cannot spawn
   // without a shell — and a shell would re-parse the prompt. The JS entry the
@@ -1604,7 +1609,17 @@ function attempt(
       settled = true
       clearTimeout(timer)
       hooks.signal?.removeEventListener('abort', stop)
-      // A spawn failure (ENAMETOOLONG, EACCES, ENOENT that slipped past the
+      // The command line itself was too long for the OS (ENAMETOOLONG on
+      // Windows, E2BIG on POSIX), not the binary: the prompt is the bulk of
+      // the argv, so the turn is repeated with the prompt on stdin instead of
+      // failing with an error the user cannot read. The retry always uses
+      // stdin, so this cannot loop.
+      const code = (error as NodeJS.ErrnoException).code
+      if (!useStdin && (code === 'ENAMETOOLONG' || code === 'E2BIG')) {
+        resolve(attempt(profile, options, hooks, binary, adjustments, { forceStdin: true }))
+        return
+      }
+      // Any other spawn failure (EACCES, ENOENT that slipped past the
       // lookup) is reported as a result instead of rejecting: callers such as
       // the turn runner have no catch around a single process and a rejection
       // would leave the turn hanging with no message.
