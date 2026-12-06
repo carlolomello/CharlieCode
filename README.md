@@ -15,9 +15,9 @@ Grab the installer from the [latest release](https://github.com/carlolomello/Cha
 
 | Platform | File | Notes |
 | --- | --- | --- |
-| macOS · Apple Silicon | [`CharlieCode-0.0.2-arm64.dmg`](https://github.com/carlolomello/CharlieCode/releases/download/v0.0.2/CharlieCode-0.0.2-arm64.dmg) | M1/M2/M3/M4 |
-| macOS · Intel | [`CharlieCode-0.0.2.dmg`](https://github.com/carlolomello/CharlieCode/releases/download/v0.0.2/CharlieCode-0.0.2.dmg) | x64 |
-| Windows · x64 | [`CharlieCode-Setup-0.0.2.exe`](https://github.com/carlolomello/CharlieCode/releases/download/v0.0.2/CharlieCode-Setup-0.0.2.exe) | NSIS installer, choose the folder |
+| macOS · Apple Silicon | [`CharlieCode-0.0.7-arm64.dmg`](https://github.com/carlolomello/CharlieCode/releases/download/v0.0.7/CharlieCode-0.0.7-arm64.dmg) | M1/M2/M3/M4 |
+| macOS · Intel | [`CharlieCode-0.0.7.dmg`](https://github.com/carlolomello/CharlieCode/releases/download/v0.0.7/CharlieCode-0.0.7.dmg) | x64 |
+| Windows · x64 | [`CharlieCode-Setup-0.0.7.exe`](https://github.com/carlolomello/CharlieCode/releases/download/v0.0.7/CharlieCode-Setup-0.0.7.exe) | NSIS installer, choose the folder |
 
 macOS builds are **ad-hoc signed, not notarized**, so Gatekeeper blocks the first launch. Right-click the app → **Open** → **Open**, or:
 
@@ -74,12 +74,90 @@ pnpm dev           # app with HMR
 - **Knows your rules.** `AGENTS.md` — plus `CHARLIECODE.md` and `CLAUDE.md` — in the project root and globally in `~/.charliecode/` are injected into the system prompt.
 - **Knows itself.** The agent carries a map of CharlieCode's own architecture and can reconfigure the app on request — default model, effort, fallback, plugins, agent limits, routing — through a validated `charliecode_config` tool that shows a diff and asks permission. API keys stay out of reach.
 - **Uses the CLI you already have, as a real backend.** If your team approved an agent CLI with its own login, open **⚙ Impostazioni → Modelli → Collega una CLI** and type the command that starts it (`opencode`, a corporate wrapper, your own script): CharlieCode reads its help, finds the models it can use and puts them in the picker. The main conversation can run through that CLI with its own auth, quota and logs, and the thread, project context and files stay the same when you switch back to a native model. The same profile can also power `task` subagents.
+- **Finds its way around a huge repository.** `find` searches a local index of the project (files, symbols, term frequencies) and answers "where is the session saved" with the right `file:line`, splitting camelCase so `saveSession` is found by *session*; `outline` prints the functions, classes and types of a file — or of the whole project — with line numbers, so the agent can choose what to read instead of loading everything.
+- **Stays sane on a long conversation.** The context is budgeted, not truncated: whole old turns are dropped before a tool result is cut, a tool result keeps up to 24 000 characters by default, and the answer cap follows the model's window. The model answers on the real file instead of a 4 000-character fragment.
 - **Free-first, zero lock-in.** One provider entry (FreeLLMAPI) routes across ~87 free tiers and picks the model itself. Add OpenAI, OpenRouter, Ollama, LM Studio, vLLM or a corporate gateway whenever you want.
 - **Speaks Markdown properly.** Headings, lists, tables, quotes and syntax-highlighted code blocks with a copy button — rendered by a small built-in renderer, not by injecting HTML into the app.
 
 The app starts **completely clean**: no providers, no keys, no default model. If nothing is reachable it explains what to start instead of failing silently.
 
-### The window
+---
+
+## How it works
+
+CharlieCode is an Electron shell around a pure-Node agent engine. The engine does the work — context, tools, subagents, backends, sessions — and the window only draws what the engine reports over typed IPC. That split is why the same code runs the GUI, the headless CLI and the unit tests without Electron, and why platform differences (paths, shells, line endings) are injected and tested on both macOS and Windows.
+
+### A turn, step by step
+
+1. **The request leaves the window.** The renderer sends the text, the attachments and the chosen backend over the preload bridge; it has no filesystem and no network of its own.
+2. **The engine builds the briefing.** The system prompt (project rules from `AGENTS.md`, project memory, the skill index, a map of CharlieCode itself, the current tool list), the compacted history and the new request — fitted to the model's context window.
+3. **One backend answers.** A native provider gets an OpenAI-compatible streaming call with retry and a fallback chain; a CLI profile gets a briefing saved to disk and its own process, started with the argv and flags its `--help` advertised. Either way the reply arrives as text, tool calls and a diff of what changed.
+4. **Tool calls run inside the project.** `read`, `ls`, `glob`, `grep`, `find`, `outline`, `write`, `edit`, `bash`, `task`, `skill` and the plugin tools. Each call becomes a card with its arguments, its result and its failure, if any — nothing is swallowed.
+5. **Anything destructive asks first.** `write`, `edit`, `bash`, a path outside the project or a symlink that escapes it hit the permission gate: allow once, allow always (per tool, or per command prefix for `bash`), deny.
+6. **A write is a diff first.** The unified diff is rendered in the chat before the bytes land on disk, and the code index is invalidated afterwards so the next `find` sees the new file.
+7. **The answer streams back.** Token by token, with a stop button that keeps whatever was produced; the model's reasoning is shown live above the answer and folded away when the turn ends, and never enters the session or the next briefing.
+8. **The turn is stored.** The transcript is appended to the session's JSONL, the model context (tool calls included) to its sidecar, and the project memory gets one line of recent activity.
+
+### The context is the scarce resource
+
+A coding answer is only as good as what the model can actually see, so the engine treats the window as a budget instead of a dump:
+
+- the history is measured against the model's context window; only what does not fit is touched;
+- the **order of sacrifice** is fixed: old whole turns go first, tool results are cut only after that (24 000 characters each by default, 3 000 as a hard floor), and the current request is never dropped;
+- images are stripped before compaction, so a screenshot from twenty turns ago cannot push out the file under discussion;
+- the output cap follows the window (2 048–16 384 tokens instead of a flat 4 096), which is what lets a `write` finish a whole file in one call;
+- a session carries its compacted summary forward, so a long chat resumes from a summary plus the recent turns rather than replaying a transcript.
+
+The effect is measurable: on a task where the old compaction left 4 192 characters of a tool result, the same turn now gives the model 19 973.
+
+### Large projects: a local index instead of blind grep
+
+On a repository with thousands of files a regex is a bad map: it either returns 200 hits or nothing, and walking the tree costs a second per call. CharlieCode keeps a local index instead — the smallest thing that behaves like RAG without a network call, an embedding model or a key:
+
+- one pass over the text files the project actually contains (code, docs, config — `node_modules`, build output and caches are skipped), capped at 12 000 files and 400 KB per file;
+- per file: the symbols it defines (functions, classes, types, per language family) and its term counts, with camelCase and snake_case split and a light stemmer applied;
+- **BM25 ranking** with a boost for definitions and for a file whose name matches, and a penalty for test files, so asking about the save path returns `sessions.ts`, not `sessions.test.ts`;
+- an on-disk cache under the config dir, rebuilt when the project changed or after five minutes, and invalidated by the engine's own writes;
+- two tools on top of it: `find` (natural-language query → `file:line` with a snippet, then `read` the exact window) and `outline` (the definition map of a file, or the project's first 400 definitions).
+
+On this repository the index builds in about 0.4 s and a query answers in 5–6 ms. The limit is honest: ranking is lexical, so a synonym the codebase never writes ("billing" for `fatturazione`) is not found — that is the point where embeddings would be needed, and they are not used.
+
+### Parallel work, without chaos
+
+`task` gives a subagent an isolated context and a role (`explorer` read-only, `reviewer`, `implementer`), several of them at once, each with its own live card. The engine keeps that bounded:
+
+- a pool (3 by default) caps how many run together, and **file leases** stop two workers from writing the same file;
+- every worker catches its own failure and reports it on its own card, so one broken worker cannot fail the wave; a worker that failed before doing anything is retried once;
+- each card has its own stop button, and stopping the turn still stops everything through one cancellation signal;
+- a nested turn reports only through its card — a subagent finishing can no longer stamp its model and timings onto the parent's answer;
+- plan mode propagates: no subagent may write while the turn is a plan.
+
+### One conversation, several backends
+
+The canonical context lives in the session, not in the backend. A turn can run on a native model or inside your CLI, and the same thread, project context and files survive the switch. For a CLI, the engine writes the recent conversation into a briefing, asks for the structured output the CLI itself documents, and turns each reported call into a row (command, path, pattern, status, duration, first lines). A CLI that can continue its own conversation receives only the new request next time; a CLI that lost its session is repeated with the full briefing. The team turn splits independent items outside the CLI, shows the plan for approval, runs the items as parallel processes of the same CLI and finishes with one integration step — and when the CLI cannot host two instances, the first lock is detected and the same work continues one at a time, on the same cards.
+
+### Portability and tests
+
+The engine never imports Electron, reads platform details through an injected `platform` object, and speaks to the backend through one turn contract (`agent-backend`) that both a native model and a CLI implement. That is what makes the headless CLI, the Windows emulation in unit tests and a future `utilityProcess` move possible without a rewrite; the mock router speaks the same OpenAI subset, so the whole loop (catalog → streaming → 429 → fallback → probe) is testable offline.
+
+---
+
+## What it gives you
+
+| Benefit | Where it comes from |
+| --- | --- |
+| **A plan before the work** — exploration is read-only, so a wrong direction costs a click, not a revert. | Plan mode restricts tools to reads and forces `explorer` subagents; one button switches to Build and implements the plan. |
+| **Reviewable changes** — every write is a unified diff in the chat before it lands. | Diff generation in the engine, rendered inline; a folder that is not a git repository gets a `git init` offer. |
+| **Answers on the real code**, not on a fragment of it. | Context budgeting, bigger tool results, an output cap that follows the window. |
+| **Orientation in a codebase you have never opened** — minutes instead of an afternoon of `grep`. | Local index, `find` and `outline`, on-demand skills, project memory. |
+| **Parallel work that survives failure** — a stuck or broken worker is visible, stoppable and retryable alone. | Subagent pool, file leases, per-worker cancellation and retry, isolated reporting. |
+| **Your team's approved CLI, with its own login and quota.** | CLI profiles discovered from `--help`, structured events, session resume, CLI team turns. |
+| **No account, no subscription, no lock-in.** | FreeLLMAPI router entry plus any OpenAI-compatible endpoint; providers are plain JSON entries. |
+| **Your keys and your code stay on your machine.** | Keys in a `600` file or env vars, no CharlieCode backend, sandboxed renderer, network fetch behind a gate with private-range blocking. |
+| **The same thread whichever model you use.** | Sessions store the canonical context, backends are swappable. |
+| **It can be automated.** | The same engine runs headless for doctor, catalog, probe, smoke and a mock router. |
+
+## The window
 
 - **Searchable model picker.** The topbar picker filters by model, provider or key as you type; ↑/↓ and Enter switch without touching the mouse. A router that exposes hundreds of models is no longer a long scroll.
 - **Tabbed settings.** ⚙ Impostazioni is six tabs — Modelli, Plugin, Progetto, Skill, Permessi, Istruzioni — so the last one is one click away instead of below everything else.
@@ -87,7 +165,7 @@ The app starts **completely clean**: no providers, no keys, no default model. If
 - **History by day.** Chats in the sidebar are grouped under *Oggi*, *Ieri*, *Ultimi 7 giorni* and *Più vecchie*, inside their project.
 - **Keyboard.** ⌘N / Ctrl+N new chat, ⌘K / Ctrl+K search chats, ⌘, / Ctrl+, settings, Esc closes the topmost panel, Enter sends.
 
-### The mascot
+## The mascot
 
 Charlie is a cartoon developer drawn as SVG: round glasses, a soft gradient shirt, brown trousers and white shoes, a slow breath and a blink. He walks across the sidebar every so often, thinks while the model is working, and sits down at his PC when a turn is running — coffee steam included.
 
@@ -276,10 +354,10 @@ Rules worth knowing:
 
 | Area | What you get |
 | --- | --- |
-| **Piano / Build** | Read-only exploration and a plan, then one click to implement it. Plan mode restricts the agent to `read`, `ls`, `glob`, `grep`, `task` and forces subagents to `explorer`. |
+| **Piano / Build** | Read-only exploration and a plan, then one click to implement it. Plan mode restricts the agent to `read`, `ls`, `glob`, `grep`, `find`, `outline`, `task` and forces subagents to `explorer`. |
 | **Projects** | Pick any local folder. The last project and a recent list are remembered; every chat belongs to its project. The sidebar searches across all chats, and an unsent draft follows its chat. |
 | **Sessions** | JSONL under `~/.charliecode/sessions`, with rename and delete. The model context lives beside it in `<id>.context.json`. |
-| **Tools** | `read`, `ls`, `glob`, `grep`, `write`, `edit`, `bash`, `task`. Each call is a card with arguments and result; failures are shown, not swallowed. |
+| **Tools** | `read`, `ls`, `glob`, `grep`, `find`, `outline`, `write`, `edit`, `bash`, `task`, plus the plugin tools. `find` and `outline` read the project index, so they answer in milliseconds on a large repository. Each call is a card with arguments and result; failures are shown, not swallowed. |
 | **Diffs** | Unified diff before every write, rendered inline. If the folder is not a git repository, the panel offers `git init` (no commit, no staged files). |
 | **Permissions** | Ask-first for destructive tools, with allow-always per tool and per command prefix. |
 | **Subagents** | Parallel, isolated, role-scoped, depth 2. |
@@ -377,7 +455,12 @@ src/
     client     streaming, retry, fallback chain, provider cache
     probe      real tool-calling detection
     local      Ollama / LM Studio / vLLM presets and probing
+    context    token budget, order of sacrifice, output cap from the window
+    code-index local project index: files, symbols, BM25 search, on-disk cache
     agent      agent loop, plan/build modes, system prompt, subagents
+    skills     SKILL.md packages: index in the prompt, body on demand
+    plugins    built-in plugins (project memory, setup advisor, web reach)
+    advisor    the setup advisor behind `suggest_setup`
     subagent-pool  concurrency limit and file leases for parallel subagents
     turn-cancellation  one stop signal per worker, combined with the turn's
     turn-emitter   the events of a turn (attribution, activity cap, worker cards;
@@ -388,12 +471,14 @@ src/
     app-config validated patches to the app's own configuration
     self-knowledge architecture map + exact state for the agent
     backends   CLI as a conversation backend: briefing out, text/tools/diff back in
+    external-agents  one CLI process: argv, briefing, stream parsing, stderr
     cli-team   CLI team turn: plan, waves of disjoint workers, integration,
                contention detection and the sequential fallback for a CLI that
                cannot host two processes
     cli-sessions   whether a CLI still holds the conversation for a workspace
     routing    optional per-role models/effort for subagents
-    tools      read/ls/glob/grep/write/edit/bash/task + permission helpers
+    tools      read/ls/glob/grep/find/outline/write/edit/bash/task
+    tool-paths / tool-safety  path resolution, sandbox checks, sensitive files
     diff       unified diff generation
     context-store  model context sidecar per session
     sessions   JSONL persistence
@@ -443,6 +528,8 @@ The goal is a GUI equivalent of a terminal coding agent, with multi-agent work m
 - [x] Plan mode: read-only exploration, explicit approve-to-execute
 - [ ] Nested-directory `AGENTS.md` discovery
 - [x] Context compaction with token accounting
+- [x] Context budgeting with a fixed order of sacrifice, and an output cap that follows the window
+- [x] Local project index: `find` (BM25 over files and symbols) and `outline` (definition map)
 
 **Phase 3 — multi-agent (done, first pass)**
 
@@ -516,14 +603,14 @@ No test touches your real configuration: `CHARLIECODE_CONFIG_DIR` points at a te
 
 Releases are built by `.github/workflows/release.yml` on real macOS and Windows runners. The `publish` job downloads both artifacts and attaches them to the tag's release, so the ~120 MB installers never pass through a manual upload.
 
-The version is **0.0.2**. A build whose installers are not on the release page yet is published with the workflow, which names the release after `package.json`; replacing the assets of an existing tag is a normal move here too, since the updater also compares the asset's upload time.
+The version is **0.0.7**. A build whose installers are not on the release page yet is published with the workflow, which names the release after `package.json`; replacing the assets of an existing tag is a normal move here too, since the updater also compares the asset's upload time. `RELEASE_NOTES.md` carries the per-version changelog the update dialog quotes.
 
 ```bash
-git tag -f v0.0.2 <commit>
-git push -f origin v0.0.2     # builds and publishes the 0.0.2 assets
+git tag -f v0.0.7 <commit>
+git push -f origin v0.0.7     # builds and publishes the 0.0.7 assets
 ```
 
-Or, without touching a tag: **Actions → release → Run workflow**, leaving `tag` empty to publish to `v<version>` from `package.json` (the branch head is built), or filling `v0.0.2` to attach the fresh build to that release.
+Or, without touching a tag: **Actions → release → Run workflow**, leaving `tag` empty to publish to `v<version>` from `package.json` (the branch head is built), or filling `v0.0.7` to attach the fresh build to that release.
 
 ---
 
