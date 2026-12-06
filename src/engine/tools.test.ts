@@ -432,10 +432,13 @@ describe('plugin dell’utente', () => {
   })
 
   it('un comando dichiarato diventa un tool che chiede permesso e gira come bash', async () => {
-    const tools = buildTools(runtime({ userPlugins: [deployPlugin()] })) as unknown as Record<
-      string,
-      AnyTool
-    >
+    // The platform of the machine running the tests, not the emulated darwin one
+    // the other tests use: this tool actually spawns a shell, and `/bin/zsh`
+    // does not exist on Windows. The engine picks the shell from the platform,
+    // so the test keeps proving both paths on their own OS.
+    const tools = buildTools(
+      runtime({ platform: createPlatform(), userPlugins: [deployPlugin()] })
+    ) as unknown as Record<string, AnyTool>
     expect(tools.plugin_deploy_check).toBeDefined()
 
     const output = String(await tools.plugin_deploy_check?.execute?.({}))
