@@ -16,10 +16,12 @@ export type { ContextStats } from './types'
  * Rules:
  *  - never split a turn: an assistant tool-call and its tool result stay
  *    together, otherwise every provider rejects the request;
- *  - always keep the most recent turns verbatim;
+ *  - always keep the most recent turns verbatim, tool results included;
+ *  - drop old turns before shortening what is left: a `read` from a minute ago
+ *    is the evidence the answer needs, an old bash dump is not;
  *  - replace older turns with one extractive summary (requests, work done,
  *    tools used), not with a model call: compaction must work offline;
- *  - trim oversized tool outputs before dropping anything.
+ *  - trim oversized tool outputs only when the context does not fit anyway.
  */
 
 export interface CompactOptions {
@@ -48,8 +50,15 @@ const MIN_OUTPUT_TOKENS = 2_048
 /** Ceiling for one answer: a whole file fits, and a runaway answer is stopped. */
 const MAX_OUTPUT_TOKENS = 16_384
 const DEFAULT_MIN_TURNS = 3
-const DEFAULT_TOOL_CHARS = 4_000
-const HARD_TOOL_CHARS = 800
+/**
+ * Cap for one tool result once trimming is unavoidable. It has to hold a whole
+ * source file: at 4 000 chars a 300-line file reached the model as its first
+ * 2.4 KB plus its last 1.6 KB, so on the next turn the model answered from a
+ * fragment and looked shallow next to the same model in a CLI, which still had
+ * the file. Trimming is a last resort, not the default path (see below).
+ */
+const DEFAULT_TOOL_CHARS = 24_000
+const HARD_TOOL_CHARS = 3_000
 const SUMMARY_MAX_CHARS = 1_800
 const MESSAGE_OVERHEAD = 4
 const IMAGE_TOKENS = 1_000
@@ -469,6 +478,43 @@ export function compactMessages(
   const maxToolChars = Math.max(400, options.maxToolChars ?? DEFAULT_TOOL_CHARS)
 
   const sanitized = sanitizeMessages(messages)
+  const rawTokens = estimateMessagesTokens(sanitized)
+
+  // Fits as it is: sent untouched. The old code trimmed every tool result to
+  // 4 KB before checking the budget, so a context that was already small
+  // enough still reached the model with the middle of every file cut out.
+  if (rawTokens <= budget) {
+    return {
+      messages: sanitized,
+      estimatedTokens: rawTokens,
+      droppedMessages: 0,
+      droppedTurns: 0,
+      trimmedToolResults: 0
+    }
+  }
+
+  // Old turns first, whole. Dropping a turn costs a summary line; trimming the
+  // tool results costs the file the model just read. The recent turns are the
+  // evidence the answer needs, so they are the last thing to be shortened.
+  const wholeTurns = groupTurns(sanitized)
+  const wholeMaxDrop = Math.max(0, wholeTurns.length - minTurns)
+
+  for (let drop = 1; drop <= wholeMaxDrop; drop++) {
+    const dropped = wholeTurns.slice(0, drop).flat()
+    const kept = wholeTurns.slice(drop).flat()
+    const candidate = [summaryMessage(buildSummary(dropped)), ...kept]
+    const tokens = estimateMessagesTokens(candidate)
+    if (tokens <= budget) {
+      return {
+        messages: candidate,
+        estimatedTokens: tokens,
+        droppedMessages: dropped.length,
+        droppedTurns: drop,
+        trimmedToolResults: 0
+      }
+    }
+  }
+
   const light = trimAll(sanitized, maxToolChars)
   const lightTokens = estimateMessagesTokens(light.messages)
 

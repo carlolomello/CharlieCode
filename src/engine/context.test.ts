@@ -176,12 +176,33 @@ describe('compactMessages', () => {
     expect(result.droppedMessages).toBe(0)
   })
 
-  it('tronca un singolo tool result enorme invece di scartare il turno', () => {
-    const messages = turn(1, 1_000)
-    const huge = JSON.stringify(messages)
-    expect(huge.length).toBeGreaterThan(2_000)
+  it('non taglia un file letto quando tutto il contesto ci sta', () => {
+    // Un file da ~20 KB deve arrivare intero: ridotto a ~4 KB il modello
+    // rispondeva su un frammento e sembrava più debole dello stesso modello
+    // in una CLI, che il file ce l'aveva.
+    const messages = turn(1, 5_000)
+    expect(JSON.stringify(messages).length).toBeGreaterThan(20_000)
 
-    const result = compactMessages(messages, { budget: 10_000, maxToolChars: 500 })
+    const result = compactMessages(messages, { budget: 10_000 })
+    expect(result.trimmedToolResults).toBe(0)
+    expect(JSON.stringify(result.messages)).not.toContain('caratteri omessi')
+  })
+
+  it('scarta i turni vecchi interi prima di accorciare i tool result recenti', () => {
+    const messages = Array.from({ length: 6 }, (_, index) => turn(index, 3_000)).flat()
+    const result = compactMessages(messages, { budget: 9_000, minTurns: 2 })
+
+    expect(result.droppedTurns).toBeGreaterThan(0)
+    expect(result.trimmedToolResults).toBe(0)
+  })
+
+  it('tronca un singolo tool result enorme invece di scartare il turno', () => {
+    const messages = turn(1, 5_000)
+    const huge = JSON.stringify(messages)
+    expect(huge.length).toBeGreaterThan(20_000)
+
+    // Budget davvero superato: il taglio serve, e il turno resta.
+    const result = compactMessages(messages, { budget: 2_000, maxToolChars: 500 })
     expect(result.droppedMessages).toBe(0)
     expect(result.trimmedToolResults).toBe(1)
     expect(JSON.stringify(result.messages)).toContain('caratteri omessi')
@@ -219,10 +240,12 @@ describe('compactMessages', () => {
 
   it('con un solo turno enorme tiene almeno la richiesta corrente', () => {
     const messages = turn(0, 2_000)
-    const result = compactMessages(messages, { budget: 1_200 })
+    // Il cap duro tiene 3 000 caratteri di tool result: il budget deve poterli
+    // contenere insieme a una richiesta da 2 000 caratteri.
+    const result = compactMessages(messages, { budget: 1_500 })
     expect(result.messages.some((message) => message.role === 'user')).toBe(true)
     expect(result.droppedTurns).toBe(0)
-    expect(result.estimatedTokens).toBeLessThanOrEqual(1_200)
+    expect(result.estimatedTokens).toBeLessThanOrEqual(1_500)
   })
 })
 

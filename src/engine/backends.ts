@@ -70,7 +70,13 @@ export function cliModelEntries(profiles: CliProfileInfo[]): ModelEntry[] {
     .sort((a, b) => a.label.localeCompare(b.label))
 }
 
-const MAX_BRIEFING_CHARS = 24_000
+/**
+ * A CLI gets the recent conversation as text. 24 000 chars was a few turns of
+ * real work: a follow-up ("approfondisci") reached the CLI without the analysis
+ * it had just produced, and it answered from scratch. The prompt goes to stdin
+ * when it outgrows the command line, so a wider briefing costs nothing.
+ */
+const MAX_BRIEFING_CHARS = 48_000
 
 /**
  * Writes the conversation as plain text for a CLI that only accepts a prompt.
