@@ -10,6 +10,16 @@ import {
 } from '../../engine/onboarding'
 import { ensureProjectMemory, resolvePlugins } from '../../engine/plugins'
 import {
+  createUserPlugin,
+  globalPluginsDir,
+  installUserPluginFromGit,
+  listUserPlugins,
+  pluginKeyOfDir,
+  pluginToolName,
+  projectPluginsDir,
+  removeUserPlugin
+} from '../../engine/user-plugins'
+import {
   globalSkillsDir,
   installSkillFromGit,
   listSkills,
@@ -21,7 +31,8 @@ import type {
   OnboardingAnswers,
   OnboardingApplyPayload,
   OnboardingFacts,
-  OnboardingResult
+  OnboardingResult,
+  PluginStatus
 } from '../../shared/ipc'
 import { assertWorkspace } from '../guards'
 import { platform } from '../platform'
@@ -70,10 +81,42 @@ export function registerLibraryIpc(): void {
     }
   )
 
-  ipcMain.handle('charliecode:plugins:list', async () => {
+  /**
+   * Built-in switches first, then the plugins the user wrote. To the drawer they
+   * are one list: the difference is only where the plugin comes from.
+   */
+  const pluginsFor = async (): Promise<PluginStatus[]> => {
     const { config } = await loadConfig(platform)
-    return resolvePlugins(config)
-  })
+    const builtin: PluginStatus[] = resolvePlugins(config).map((plugin) => ({
+      ...plugin,
+      source: 'builtin' as const
+    }))
+    const user = await listUserPlugins(platform, config.workspace)
+    return [
+      ...builtin,
+      ...user.map((plugin) => ({
+        id: plugin.key,
+        name: plugin.name,
+        tagline: plugin.source === 'project' ? 'Plugin del progetto' : 'Plugin globale',
+        description: plugin.description || 'Nessuna descrizione.',
+        tools: plugin.commands.map((command) => pluginToolName(plugin.id, command.id)),
+        enabled: config.plugins?.[plugin.key]?.enabled === true,
+        source: plugin.source,
+        dir: plugin.dir,
+        ...(plugin.error ? { error: plugin.error } : {})
+      }))
+    ]
+  }
+
+  const setPluginSwitch = async (key: string): Promise<void> => {
+    const { config } = await loadConfig(platform)
+    await saveConfig(platform, {
+      ...config,
+      plugins: { ...(config.plugins ?? {}), [key]: { enabled: true } }
+    })
+  }
+
+  ipcMain.handle('charliecode:plugins:list', async () => pluginsFor())
 
   ipcMain.handle('charliecode:plugins:set', async (_event, id: string, enabled: boolean) => {
     const { config } = await loadConfig(platform)
@@ -82,7 +125,69 @@ export function registerLibraryIpc(): void {
       plugins: { ...(config.plugins ?? {}), [id]: { enabled } }
     }
     await saveConfig(platform, next)
-    return resolvePlugins(next)
+    return pluginsFor()
+  })
+
+  /** A plugin the user just installed is on: the install was the decision. */
+  ipcMain.handle(
+    'charliecode:plugins:install',
+    async (_event, payload: { url: string; target: 'global' | 'project' }) => {
+      const { config } = await loadConfig(platform)
+      const plugin = await installUserPluginFromGit(
+        platform,
+        payload.url,
+        payload.target,
+        config.workspace
+      )
+      await setPluginSwitch(plugin.key)
+      return pluginsFor()
+    }
+  )
+
+  ipcMain.handle(
+    'charliecode:plugins:create',
+    async (
+      _event,
+      payload: {
+        name: string
+        description?: string
+        command?: string
+        target: 'global' | 'project'
+      }
+    ) => {
+      const { config } = await loadConfig(platform)
+      const plugin = await createUserPlugin(platform, config.workspace, payload.target, {
+        name: payload.name,
+        ...(payload.description ? { description: payload.description } : {}),
+        ...(payload.command ? { command: payload.command } : {})
+      })
+      await setPluginSwitch(plugin.key)
+      return pluginsFor()
+    }
+  )
+
+  ipcMain.handle(
+    'charliecode:plugins:remove',
+    async (_event, payload: { dir: string; source: 'project' | 'global' }) => {
+      const { config } = await loadConfig(platform)
+      const key = pluginKeyOfDir(payload.dir)
+      await removeUserPlugin(platform, config.workspace, payload)
+      const plugins = { ...(config.plugins ?? {}) }
+      delete plugins[key]
+      await saveConfig(platform, { ...config, plugins })
+      return pluginsFor()
+    }
+  )
+
+  ipcMain.handle('charliecode:plugins:open-dir', async (_event, target: 'global' | 'project') => {
+    const { config } = await loadConfig(platform)
+    if (target === 'project' && !config.workspace) throw new Error('Apri prima un progetto.')
+    const dir =
+      target === 'project'
+        ? projectPluginsDir(config.workspace as string)
+        : globalPluginsDir(platform)
+    await mkdir(dir, { recursive: true })
+    await shell.openPath(dir)
   })
 
   /** Runs the setup advisor for the open project, outside the agent loop. */

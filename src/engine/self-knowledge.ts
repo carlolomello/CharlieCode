@@ -38,9 +38,15 @@ export interface SelfKnowledgeOptions {
 }
 
 function pluginLine(config: CharlieCodeConfig): string {
-  return resolvePlugins(config)
-    .map((plugin) => `${plugin.id}=${plugin.enabled ? 'on' : 'off'}`)
-    .join(' · ')
+  const builtin = resolvePlugins(config).map(
+    (plugin) => `${plugin.id}=${plugin.enabled ? 'on' : 'off'}`
+  )
+  // User plugins live in the same map under a `user:` prefix. The model should
+  // see their switches too, or it would tell the user a plugin is missing.
+  const extra = Object.entries(config.plugins ?? {})
+    .filter(([id]) => id.startsWith('user:'))
+    .map(([id, state]) => `${id.slice(5)}=${state?.enabled ? 'on' : 'off'}`)
+  return [...builtin, ...extra].join(' · ')
 }
 
 function routingLine(routing?: RoutingConfig): string {

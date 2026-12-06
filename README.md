@@ -15,9 +15,9 @@ Grab the installer from the [latest release](https://github.com/carlolomello/Cha
 
 | Platform | File | Notes |
 | --- | --- | --- |
-| macOS · Apple Silicon | [`CharlieCode-0.0.7-arm64.dmg`](https://github.com/carlolomello/CharlieCode/releases/download/v0.0.7/CharlieCode-0.0.7-arm64.dmg) | M1/M2/M3/M4 |
-| macOS · Intel | [`CharlieCode-0.0.7.dmg`](https://github.com/carlolomello/CharlieCode/releases/download/v0.0.7/CharlieCode-0.0.7.dmg) | x64 |
-| Windows · x64 | [`CharlieCode-Setup-0.0.7.exe`](https://github.com/carlolomello/CharlieCode/releases/download/v0.0.7/CharlieCode-Setup-0.0.7.exe) | NSIS installer, choose the folder |
+| macOS · Apple Silicon | [`CharlieCode-0.0.8-arm64.dmg`](https://github.com/carlolomello/CharlieCode/releases/download/v0.0.8/CharlieCode-0.0.8-arm64.dmg) | M1/M2/M3/M4 |
+| macOS · Intel | [`CharlieCode-0.0.8.dmg`](https://github.com/carlolomello/CharlieCode/releases/download/v0.0.8/CharlieCode-0.0.8.dmg) | x64 |
+| Windows · x64 | [`CharlieCode-Setup-0.0.8.exe`](https://github.com/carlolomello/CharlieCode/releases/download/v0.0.8/CharlieCode-Setup-0.0.8.exe) | NSIS installer, choose the folder |
 
 macOS builds are **ad-hoc signed, not notarized**, so Gatekeeper blocks the first launch. Right-click the app → **Open** → **Open**, or:
 
@@ -70,6 +70,7 @@ pnpm dev           # app with HMR
 - **Shows the code it changes.** Every `write`/`edit` produces a unified diff in the chat — you see the change *before* it lands on disk.
 - **Multi-agent by design.** The `task` tool spawns isolated subagents with their own context (`explorer` read-only, `reviewer`, `implementer`), several in parallel, each with its own live activity card. The main agent gets a compact report back. Each card reports the worker's time and tokens, a worker that is stuck can be stopped on its own without killing the others, and a worker that fails is reported alone instead of failing the wave.
 - **Ask before it acts.** Destructive tools hit a permission gate: *allow once*, *allow always* (per tool, or per command prefix for `bash`), *deny*. Revocable from the settings drawer.
+- **Plugins you write or install.** Beyond the three shipped ones, a plugin is a folder with a `plugin.json`: instructions for the agent and, optionally, commands that become tools. Create the template from the drawer, edit it, or install one from a git repository. A plugin's command goes through the same permission gate as `bash` — no dependency to install and no code executed at startup.
 - **Remembers the project.** Every chat is a saved session tied to a folder; the full model context (tool calls included) is persisted, so resuming actually continues instead of replaying a transcript.
 - **Knows your rules.** `AGENTS.md` — plus `CHARLIECODE.md` and `CLAUDE.md` — in the project root and globally in `~/.charliecode/` are injected into the system prompt.
 - **Knows itself.** The agent carries a map of CharlieCode's own architecture and can reconfigure the app on request — default model, effort, fallback, plugins, agent limits, routing — through a validated `charliecode_config` tool that shows a diff and asks permission. API keys stay out of reach.
@@ -173,7 +174,9 @@ When a turn spawns subagents, the scene becomes a workshop: Charlie stands behin
 
 ---
 
-## Plugins (already installed)
+## Plugins
+
+### Shipped with the app
 
 Three plugins ship with the app, enabled by default, each with a switch in **⚙ Impostazioni → Plugin**. Turning one off removes its tools *and* its prompt text — nothing lingers.
 
@@ -199,6 +202,40 @@ App Electron + React per gestire i preventivi.
 ```
 
 In the drawer you can also press **Consigli di setup** to run the advisor without spending a model call, and **Apri memoria del progetto** to edit the memory directly.
+
+### Plugins you write or install
+
+A plugin beyond the shipped three is a folder the user owns: no rebuild and no permission from the app. Two places, project first:
+
+| Where | Path | Scope |
+| --- | --- | --- |
+| Project | `.charliecode/plugins/<slug>/` | committable, travels with the repo |
+| Global | `~/.charliecode/plugins/<slug>/` | every project |
+
+```
+.charliecode/plugins/deploy/
+  plugin.json
+  PLUGIN.md
+```
+
+```json
+{
+  "name": "Deploy del progetto",
+  "description": "Porta online senza dimenticare i passaggi",
+  "instructions": "PLUGIN.md",
+  "tools": [
+    { "id": "check", "description": "Verifica i prerequisiti", "command": "pnpm lint && pnpm test" }
+  ]
+}
+```
+
+- **Instructions.** `instructions` is inline text or a file inside the plugin folder (`PLUGIN.md` above). It reaches the system prompt only while the plugin is on, is capped per plugin and in total, and the current request always wins over it.
+- **Commands.** Optional: each `tools` entry becomes a model tool named `plugin_<plugin>_<command>`, and running it goes through the same shell, timeout, output cap, stop button and permission gate as `bash` — including *allow always* per command prefix. A plugin never ships JavaScript that runs at startup: what it can do is in the manifest, and you see it before approving.
+- **Switches.** The switch sits in **⚙ Impostazioni → Plugin**, next to the built-ins; a plugin created or installed from the drawer starts on. Off means no prompt text and no tools for the next turn.
+- **Create and install.** *Crea* writes `plugin.json` and `PLUGIN.md` in the chosen folder, ready to edit; *Installa* clones a repository that has `plugin.json` at its root (no dependencies, no key). *Apri cartella plugin* opens either folder.
+- **Honest failures.** A manifest that cannot be read is listed with the reason and stays off, instead of looking installed and doing nothing.
+- **Namespacing.** The config key is `user:<slug>`, so a folder named `memory` can never flip the built-in memory plugin; a project plugin wins over a global one with the same slug.
+- **Scope.** Plugins drive the native engine. A CLI backend keeps its own tools and does not receive plugin commands.
 
 ---
 
@@ -460,6 +497,8 @@ src/
     agent      agent loop, plan/build modes, system prompt, subagents
     skills     SKILL.md packages: index in the prompt, body on demand
     plugins    built-in plugins (project memory, setup advisor, web reach)
+    user-plugins  folder-defined plugins: manifest, instructions, commands as
+               gated tools, create and install from a git URL
     advisor    the setup advisor behind `suggest_setup`
     subagent-pool  concurrency limit and file leases for parallel subagents
     turn-cancellation  one stop signal per worker, combined with the turn's
@@ -559,7 +598,8 @@ The goal is a GUI equivalent of a terminal coding agent, with multi-agent work m
 - [x] Setup advisor: commands, missing `AGENTS.md`, auto-approve and skill suggestions
 - [x] Skills: `SKILL.md` packages from `~/.charliecode/skills` and `.charliecode/skills`, installable from a git URL, loaded on demand by the `skill` tool
 - [x] Self-configuration: the agent knows the app's architecture and applies validated config changes behind a diff
-- [ ] Third-party plugins: install from a git URL, sandboxed tool packs
+- [x] User plugins: a folder with `plugin.json`, prompt text and declared commands behind the same gate as `bash`, created or installed from a drawer
+- [ ] Sandboxed third-party tool packs (plugin-supplied JavaScript)
 - [ ] MCP client with per-server permission policy
 
 **Phase 5 — polish**
@@ -603,14 +643,14 @@ No test touches your real configuration: `CHARLIECODE_CONFIG_DIR` points at a te
 
 Releases are built by `.github/workflows/release.yml` on real macOS and Windows runners. The `publish` job downloads both artifacts and attaches them to the tag's release, so the ~120 MB installers never pass through a manual upload.
 
-The version is **0.0.7**. A build whose installers are not on the release page yet is published with the workflow, which names the release after `package.json`; replacing the assets of an existing tag is a normal move here too, since the updater also compares the asset's upload time. `RELEASE_NOTES.md` carries the per-version changelog the update dialog quotes.
+The version is **0.0.8**. A build whose installers are not on the release page yet is published with the workflow, which names the release after `package.json`; replacing the assets of an existing tag is a normal move here too, since the updater also compares the asset's upload time. `RELEASE_NOTES.md` carries the per-version changelog the update dialog quotes.
 
 ```bash
-git tag -f v0.0.7 <commit>
-git push -f origin v0.0.7     # builds and publishes the 0.0.7 assets
+git tag -f v0.0.8 <commit>
+git push -f origin v0.0.8     # builds and publishes the 0.0.8 assets
 ```
 
-Or, without touching a tag: **Actions → release → Run workflow**, leaving `tag` empty to publish to `v<version>` from `package.json` (the branch head is built), or filling `v0.0.7` to attach the fresh build to that release.
+Or, without touching a tag: **Actions → release → Run workflow**, leaving `tag` empty to publish to `v<version>` from `package.json` (the branch head is built), or filling `v0.0.8` to attach the fresh build to that release.
 
 ---
 

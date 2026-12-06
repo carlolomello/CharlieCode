@@ -19,6 +19,7 @@ import {
 import { isExclusiveCommand, withExclusive } from './exclusive'
 import { suggestSetup } from './advisor'
 import { applyRememberPlan, planRememberNote } from './plugins'
+import { pluginToolName, type UserPlugin } from './user-plugins'
 import { listSkills, readSkill } from './skills'
 import { detectEol, type Platform } from './platform'
 import { resolveApiKey } from './config'
@@ -85,6 +86,8 @@ export interface ToolRuntime {
   readOnly?: boolean
   /** Enabled plugin ids; each one may add a tool. */
   plugins?: string[]
+  /** Enabled user plugins: their declared commands become tools. */
+  userPlugins?: UserPlugin[]
   askPermission: (request: PermissionRequest) => Promise<PermissionDecision>
   emit: (event: EngineEvent) => void
   runSubagent: (request: SubagentRequest) => Promise<SubagentResult>
@@ -249,6 +252,8 @@ function defineTool<T extends z.ZodTypeAny>(
     name: string
     description: string
     schema: T
+    /** Card title, when the name alone would read as an internal slug. */
+    title?: string
     run: (input: z.infer<T>) => Promise<ToolOutcome>
   }
 ) {
@@ -258,7 +263,7 @@ function defineTool<T extends z.ZodTypeAny>(
     execute: async (input: z.infer<T>): Promise<string> => {
       const id = `${config.name}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
       const started = Date.now()
-      const title = toToolTitle(config.name, input)
+      const title = config.title ?? toToolTitle(config.name, input)
 
       runtime.emit({
         type: 'tool-call',
@@ -378,6 +383,95 @@ function describeSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+}
+
+/**
+ * One shell command, as a process tree that can be stopped.
+ *
+ * `bash` and a user plugin's declared command run through this same function on
+ * purpose: an approval, a timeout or a kill that differed between them would be
+ * a second, weaker path to the same power.
+ */
+function runShell(
+  runtime: ToolRuntime,
+  command: string,
+  timeoutMs = 120_000
+): Promise<ToolOutcome> {
+  return new Promise<ToolOutcome>((resolvePromise) => {
+    const started = Date.now()
+    // A shell is a process tree: killing only the shell leaves dev servers,
+    // deploys and watchers alive. `detached` makes the child a group leader
+    // on POSIX, so the whole tree can be signalled at once.
+    const child = spawn(runtime.platform.shell.command, [...runtime.platform.shell.args, command], {
+      cwd: runtime.workspace,
+      env: process.env,
+      signal: runtime.signal,
+      detached: !runtime.platform.isWindows
+    })
+
+    let stdout = ''
+    let stderr = ''
+    let settled = false
+
+    const killTree = (signal: NodeJS.Signals): void => {
+      if (!child.pid) return
+      if (runtime.platform.isWindows) {
+        spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore' })
+        return
+      }
+      try {
+        process.kill(-child.pid, signal)
+      } catch {
+        child.kill(signal)
+      }
+    }
+
+    const finish = (code: number | null, timedOut: boolean): void => {
+      if (settled) return
+      settled = true
+      clearTimeout(timer)
+      runtime.signal?.removeEventListener('abort', onAbort)
+      const ms = Date.now() - started
+      const output = [
+        stdout ? `stdout:\n${stdout}` : '',
+        stderr ? `stderr:\n${stderr}` : '',
+        timedOut ? `[timeout dopo ${timeoutMs}ms]` : `[exit ${code ?? '?'} in ${ms}ms]`
+      ]
+        .filter(Boolean)
+        .join('\n\n')
+
+      resolvePromise({
+        output: truncate(output),
+        summary: `${command.slice(0, 60)} · exit ${code ?? '?'}${timedOut ? ' · timeout' : ''}`
+      })
+    }
+
+    const onAbort = (): void => {
+      killTree('SIGTERM')
+      setTimeout(() => killTree('SIGKILL'), 2000)
+    }
+    runtime.signal?.addEventListener('abort', onAbort)
+
+    const timer = setTimeout(() => {
+      killTree('SIGTERM')
+      setTimeout(() => killTree('SIGKILL'), 2000)
+      finish(null, true)
+    }, timeoutMs)
+
+    child.stdout?.on('data', (chunk: Buffer) => {
+      if (stdout.length < MAX_OUTPUT * 2) stdout += chunk.toString()
+    })
+    child.stderr?.on('data', (chunk: Buffer) => {
+      if (stderr.length < MAX_OUTPUT) stderr += chunk.toString()
+    })
+    child.on('error', (error) => {
+      if (settled) return
+      settled = true
+      clearTimeout(timer)
+      resolvePromise({ output: `Errore: ${error.message}`, summary: error.message })
+    })
+    child.on('close', (code) => finish(code, false))
+  })
 }
 
 export function buildTools(runtime: ToolRuntime) {
@@ -794,82 +888,7 @@ export function buildTools(runtime: ToolRuntime) {
         { commandPrefix: command.trim() }
       )
 
-      const execute = (): Promise<ToolOutcome> =>
-        new Promise<ToolOutcome>((resolvePromise) => {
-        const started = Date.now()
-        // A shell is a process tree: killing only the shell leaves dev servers,
-        // deploys and watchers alive. `detached` makes the child a group leader
-        // on POSIX, so the whole tree can be signalled at once.
-        const child = spawn(runtime.platform.shell.command, [...runtime.platform.shell.args, command], {
-          cwd: runtime.workspace,
-          env: process.env,
-          signal: runtime.signal,
-          detached: !runtime.platform.isWindows
-        })
-
-        let stdout = ''
-        let stderr = ''
-        let settled = false
-
-        const killTree = (signal: NodeJS.Signals): void => {
-          if (!child.pid) return
-          if (runtime.platform.isWindows) {
-            spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore' })
-            return
-          }
-          try {
-            process.kill(-child.pid, signal)
-          } catch {
-            child.kill(signal)
-          }
-        }
-
-        const finish = (code: number | null, timedOut: boolean): void => {
-          if (settled) return
-          settled = true
-          clearTimeout(timer)
-          runtime.signal?.removeEventListener('abort', onAbort)
-          const ms = Date.now() - started
-          const output = [
-            stdout ? `stdout:\n${stdout}` : '',
-            stderr ? `stderr:\n${stderr}` : '',
-            timedOut ? `[timeout dopo ${timeoutMs ?? 120_000}ms]` : `[exit ${code ?? '?'} in ${ms}ms]`
-          ]
-            .filter(Boolean)
-            .join('\n\n')
-
-          resolvePromise({
-            output: truncate(output),
-            summary: `${command.slice(0, 60)} · exit ${code ?? '?'}${timedOut ? ' · timeout' : ''}`
-          })
-        }
-
-        const onAbort = (): void => {
-          killTree('SIGTERM')
-          setTimeout(() => killTree('SIGKILL'), 2000)
-        }
-        runtime.signal?.addEventListener('abort', onAbort)
-
-        const timer = setTimeout(() => {
-          killTree('SIGTERM')
-          setTimeout(() => killTree('SIGKILL'), 2000)
-          finish(null, true)
-        }, timeoutMs ?? 120_000)
-
-        child.stdout?.on('data', (chunk: Buffer) => {
-          if (stdout.length < MAX_OUTPUT * 2) stdout += chunk.toString()
-        })
-        child.stderr?.on('data', (chunk: Buffer) => {
-          if (stderr.length < MAX_OUTPUT) stderr += chunk.toString()
-        })
-        child.on('error', (error) => {
-          if (settled) return
-          settled = true
-          clearTimeout(timer)
-          resolvePromise({ output: `Errore: ${error.message}`, summary: error.message })
-        })
-        child.on('close', (code) => finish(code, false))
-        })
+      const execute = (): Promise<ToolOutcome> => runShell(runtime, command, timeoutMs ?? 120_000)
 
       // Deploy/publish/push: one at a time, even when several subagents ask.
       return isExclusiveCommand(command) ? withExclusive('exclusive', execute) : execute()
@@ -1193,6 +1212,43 @@ function pluginTools(runtime: ToolRuntime): Record<string, unknown> {
         }
       }
     })
+  }
+
+  // A user plugin cannot ship code: it declares commands, and each one becomes a
+  // tool behind the same gate as bash. In plan mode they are not built at all,
+  // so a read-only turn has nothing that could write.
+  for (const plugin of runtime.readOnly ? [] : runtime.userPlugins ?? []) {
+    for (const command of plugin.commands) {
+      const name = pluginToolName(plugin.id, command.id)
+      if (tools[name]) continue
+      tools[name] = defineTool(runtime, {
+        name,
+        title: `${plugin.name} · ${command.id}`,
+        description:
+          `Plugin «${plugin.name}»: ${command.description} ` +
+          'Comando dichiarato nel plugin dell’utente; chiede permesso come bash.',
+        schema: z.object({}),
+        run: async () => {
+          await permission(
+            runtime,
+            {
+              tool: name,
+              title: `Eseguire ${plugin.name} · ${command.id}`,
+              detail: command.command,
+              risk: /rm\s+-rf|sudo|chmod\s+777|mkfs|dd\s+if=/i.test(command.command)
+                ? 'high'
+                : 'medium',
+              command: command.command
+            },
+            { commandPrefix: command.command.trim() }
+          )
+          const execute = (): Promise<ToolOutcome> => runShell(runtime, command.command, 120_000)
+          return isExclusiveCommand(command.command)
+            ? withExclusive('exclusive', execute)
+            : execute()
+        }
+      })
+    }
   }
 
   return tools

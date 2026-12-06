@@ -185,6 +185,18 @@ const api: CharlieCodeApi = {
   plugins: () => ipcRenderer.invoke('charliecode:plugins:list') as Promise<PluginStatus[]>,
   setPluginEnabled: (id: string, enabled: boolean) =>
     ipcRenderer.invoke('charliecode:plugins:set', id, enabled) as Promise<PluginStatus[]>,
+  installPlugin: (payload: { url: string; target: 'global' | 'project' }) =>
+    ipcRenderer.invoke('charliecode:plugins:install', payload) as Promise<PluginStatus[]>,
+  createPlugin: (payload: {
+    name: string
+    description?: string
+    command?: string
+    target: 'global' | 'project'
+  }) => ipcRenderer.invoke('charliecode:plugins:create', payload) as Promise<PluginStatus[]>,
+  removePlugin: (payload: { dir: string; source: 'project' | 'global' }) =>
+    ipcRenderer.invoke('charliecode:plugins:remove', payload) as Promise<PluginStatus[]>,
+  openPluginsDir: (target: 'global' | 'project') =>
+    ipcRenderer.invoke('charliecode:plugins:open-dir', target) as Promise<void>,
   suggestSetup: () => ipcRenderer.invoke('charliecode:plugins:suggest-setup') as Promise<string>,
   openProjectMemory: () =>
     ipcRenderer.invoke('charliecode:plugins:open-memory') as Promise<string | null>,

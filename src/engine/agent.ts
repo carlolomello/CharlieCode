@@ -16,6 +16,7 @@ import { parseCliModelKey } from '../shared/cli-key'
 import { selfKnowledgePrompt } from './self-knowledge'
 import type { AppConfigPatch } from './app-config'
 import { enabledPluginIds, pluginSystemPrompt, recordTurn, PLUGIN_READ_TOOLS } from './plugins'
+import { enabledUserPlugins, userPluginsSystemPrompt } from './user-plugins'
 import { skillsSystemPrompt } from './skills'
 import type { Platform } from './platform'
 import type { RoutingConfig, SubagentRole } from './routing'
@@ -204,6 +205,11 @@ export async function runAgent(
     ? ['read', 'ls', 'glob', 'grep', 'find', 'outline', 'task', 'skill', 'charliecode_config', ...PLUGIN_READ_TOOLS]
     : options.allow
   const pluginPrompt = await pluginSystemPrompt(deps.config, deps.workspace)
+  // A user plugin's text is instructions for the main conversation only: a
+  // subagent is scoped to one job and should not pay for every plugin's prose.
+  // Its commands are still tools, so an implementer can run one when asked.
+  const userPlugins = await enabledUserPlugins(deps.platform, workspace, deps.config)
+  const userPluginPrompt = depth === 0 ? userPluginsSystemPrompt(userPlugins) : ''
   const skillsPrompt = await skillsSystemPrompt(deps.platform, deps.workspace)
   // The main agent always knows what app it is running in. Subagents are scoped
   // to a piece of work and do not pay for this section.
@@ -226,6 +232,7 @@ export async function runAgent(
     depth > 0 ? deps.projectContext ?? '' : '',
     selfPrompt,
     pluginPrompt,
+    userPluginPrompt,
     skillsPrompt,
     planMode ? PLAN_PROMPT : '',
     // A team turn is a user decision, not a model preference: say it plainly and
@@ -321,6 +328,7 @@ export async function runAgent(
       autoApprove: deps.config.agents.autoApprove,
       autoApproveCommands: deps.config.agents.autoApproveCommands,
       plugins,
+      ...(userPlugins.length > 0 ? { userPlugins } : {}),
       config: deps.config,
       models: deps.models,
       modelKey,

@@ -230,6 +230,20 @@ export interface CharlieCodeApi {
 
   plugins(): Promise<PluginStatus[]>
   setPluginEnabled(id: string, enabled: boolean): Promise<PluginStatus[]>
+  /** Installs a user plugin from a git repository that has a plugin.json at its root. */
+  installPlugin(payload: {
+    url: string
+    target: 'global' | 'project'
+  }): Promise<PluginStatus[]>
+  /** Writes a plugin template the user can edit, in the chosen folder. */
+  createPlugin(payload: {
+    name: string
+    description?: string
+    command?: string
+    target: 'global' | 'project'
+  }): Promise<PluginStatus[]>
+  removePlugin(payload: { dir: string; source: 'project' | 'global' }): Promise<PluginStatus[]>
+  openPluginsDir(target: 'global' | 'project'): Promise<void>
   /** Runs the setup advisor on the current project (also available as a tool). */
   suggestSetup(): Promise<string>
   /** Opens the project memory file, creating it if needed. */
@@ -361,13 +375,23 @@ export interface CliTestResult {
   command?: string
 }
 
+export type PluginSource = 'builtin' | 'project' | 'global'
+
 export interface PluginStatus {
+  /** For a user plugin this is the configuration key (`user:<slug>`). */
   id: string
   name: string
   tagline: string
   description: string
+  /** Tools the plugin contributes, by the name the model calls. */
   tools: string[]
   enabled: boolean
+  /** Shipped with the app, or a folder the user wrote or installed. */
+  source: PluginSource
+  /** Folder of a user plugin, used to open or remove it. */
+  dir?: string
+  /** A manifest that cannot be used: shown instead of pretending it works. */
+  error?: string
 }
 
 export type SkillSource = 'project' | 'global'

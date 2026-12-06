@@ -15,6 +15,7 @@ import {
   type ToolRuntime
 } from './tools'
 import { defaultConfig } from './config'
+import type { UserPlugin } from './user-plugins'
 import type { AppConfigPatch } from './app-config'
 import type { EngineEvent, ModelEntry, PermissionDecision, PermissionRequest } from './types'
 
@@ -414,5 +415,42 @@ describe('toolLogFromEvent', () => {
     )
     expect(done[0]?.status).toBe('ok')
     expect(done[0]?.ms).toBe(12)
+  })
+})
+
+describe('plugin dell’utente', () => {
+  const deployPlugin = (): UserPlugin => ({
+    id: 'deploy',
+    key: 'user:deploy',
+    name: 'Deploy',
+    description: 'Porta online il progetto',
+    instructions: 'Usa pnpm release.',
+    commands: [{ id: 'check', description: 'Verifica i prerequisiti', command: 'echo plugin-ok' }],
+    source: 'project',
+    dir: workspace,
+    path: join(workspace, 'plugin.json')
+  })
+
+  it('un comando dichiarato diventa un tool che chiede permesso e gira come bash', async () => {
+    const tools = buildTools(runtime({ userPlugins: [deployPlugin()] })) as unknown as Record<
+      string,
+      AnyTool
+    >
+    expect(tools.plugin_deploy_check).toBeDefined()
+
+    const output = String(await tools.plugin_deploy_check?.execute?.({}))
+    expect(output).toContain('plugin-ok')
+    expect(requests[0]).toMatchObject({
+      tool: 'plugin_deploy_check',
+      command: 'echo plugin-ok'
+    })
+  })
+
+  it('in modalità piano non esiste: un plugin non può scrivere durante l’esplorazione', () => {
+    const tools = buildTools(runtime({ userPlugins: [deployPlugin()], readOnly: true })) as unknown as Record<
+      string,
+      unknown
+    >
+    expect(tools.plugin_deploy_check).toBeUndefined()
   })
 })

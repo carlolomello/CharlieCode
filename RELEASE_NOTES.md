@@ -4,9 +4,9 @@ CharlieCode is a desktop coding agent with a multi-agent engine: it reads your p
 
 | Platform | File |
 | --- | --- |
-| macOS · Apple Silicon (M1–M4) | `CharlieCode-0.0.7-arm64.dmg` |
-| macOS · Intel | `CharlieCode-0.0.7.dmg` |
-| Windows · x64 | `CharlieCode-Setup-0.0.7.exe` |
+| macOS · Apple Silicon (M1–M4) | `CharlieCode-0.0.8-arm64.dmg` |
+| macOS · Intel | `CharlieCode-0.0.8.dmg` |
+| Windows · x64 | `CharlieCode-Setup-0.0.8.exe` |
 
 No Apple Developer ID and no code signing certificate, so both platforms warn on first launch:
 
@@ -19,6 +19,15 @@ No Apple Developer ID and no code signing certificate, so both platforms warn on
 2. **⚙ Provider e chiavi** → add a provider. A local router (FreeLLMAPI, LM Studio, any OpenAI-compatible `…/v1`) needs only its URL; a hosted one needs a key.
 3. A router collapses to a single entry — **Automatico (il router sceglie il modello)** — and picks per request. Tick *mostra tutti i modelli del router* to choose by hand.
 4. Open a project, then ask. **Plan** explores and reports; **Build** writes, always with a diff and a permission prompt.
+
+## Changes in 0.0.8
+
+- **I plugin li scrivi tu:** oltre ai tre di base, un plugin è una cartella con `plugin.json` e `PLUGIN.md`, nel progetto (`.charliecode/plugins`) o per tutti i progetti (`~/.charliecode/plugins`). **⚙ Impostazioni → Plugin** crea il template, apre la cartella e installa da un repository git; ogni plugin ha il suo interruttore accanto a quelli di base e, spento, non lascia né prompt né tool.
+- **Un plugin non esegue codice all’avvio:** dichiara istruzioni e comandi. Ogni comando diventa un tool `plugin_<plugin>_<comando>` che passa dallo stesso permesso di `bash` (allow once, allow always per prefisso, deny), con lo stesso timeout, lo stesso tetto di output e lo stesso pulsante di stop. Quello che può fare è scritto nel manifest e lo vedi prima di approvarlo.
+- **Il testo entra nel prompt solo se il plugin è acceso,** con un tetto per plugin e uno totale; la richiesta attuale vince sempre sulle sue istruzioni, e il plugin del progetto batte quello globale con lo stesso nome.
+- **Un manifest rotto non finge di funzionare:** compare nella lista con il motivo (JSON non valido, nessuna istruzione e nessun comando) e resta spento.
+- **Chiave di configurazione separata:** i plugin dell’utente vivono in `config.plugins` come `user:<slug>`, così una cartella chiamata `memory` non può accendere o spegnere il plugin di memoria dell’app.
+- **Sicurezza:** in modalità piano i comandi dei plugin non esistono; la rimozione cancella solo cartelle dentro `plugins/`, qualunque percorso arrivi dal renderer.
 
 ## Changes in 0.0.2
 

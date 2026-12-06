@@ -132,6 +132,12 @@ export function SettingsDrawer({
   const [skillTarget, setSkillTarget] = useState<'global' | 'project'>('global')
   const [skillBusy, setSkillBusy] = useState(false)
   const [skillError, setSkillError] = useState<string | null>(null)
+  const [pluginName, setPluginName] = useState('')
+  const [pluginDescription, setPluginDescription] = useState('')
+  const [pluginUrl, setPluginUrl] = useState('')
+  const [pluginTarget, setPluginTarget] = useState<'global' | 'project'>('global')
+  const [pluginBusy, setPluginBusy] = useState(false)
+  const [pluginError, setPluginError] = useState<string | null>(null)
   const [setupReport, setSetupReport] = useState<string | null>(null)
   const [setupBusy, setSetupBusy] = useState(false)
   const [autoApprove, setAutoApprove] = useState<{ tools: string[]; commands: string[] } | null>(
@@ -229,6 +235,56 @@ export function SettingsDrawer({
 
   const togglePlugin = useCallback(async (id: string, enabled: boolean): Promise<void> => {
     setPlugins(await window.charliecode.setPluginEnabled(id, enabled))
+  }, [])
+
+  const installPlugin = useCallback(async (): Promise<void> => {
+    const url = pluginUrl.trim()
+    if (!url) return
+    setPluginBusy(true)
+    setPluginError(null)
+    try {
+      setPlugins(await window.charliecode.installPlugin({ url, target: pluginTarget }))
+      setPluginUrl('')
+    } catch (error) {
+      setPluginError(error instanceof Error ? error.message : String(error))
+    } finally {
+      setPluginBusy(false)
+    }
+  }, [pluginTarget, pluginUrl])
+
+  const createPlugin = useCallback(async (): Promise<void> => {
+    const name = pluginName.trim()
+    if (!name) return
+    setPluginBusy(true)
+    setPluginError(null)
+    try {
+      setPlugins(
+        await window.charliecode.createPlugin({
+          name,
+          ...(pluginDescription.trim() ? { description: pluginDescription.trim() } : {}),
+          target: pluginTarget
+        })
+      )
+      setPluginName('')
+      setPluginDescription('')
+    } catch (error) {
+      setPluginError(error instanceof Error ? error.message : String(error))
+    } finally {
+      setPluginBusy(false)
+    }
+  }, [pluginDescription, pluginName, pluginTarget])
+
+  const uninstallPlugin = useCallback(async (plugin: PluginStatus): Promise<void> => {
+    if (!plugin.dir || plugin.source === 'builtin') return
+    if (!window.confirm(`Rimuovere il plugin «${plugin.name}»? La cartella viene cancellata.`)) return
+    setPluginError(null)
+    try {
+      setPlugins(
+        await window.charliecode.removePlugin({ dir: plugin.dir, source: plugin.source })
+      )
+    } catch (error) {
+      setPluginError(error instanceof Error ? error.message : String(error))
+    }
   }, [])
 
   const runSetupAdvisor = useCallback(async (): Promise<void> => {
@@ -495,8 +551,12 @@ export function SettingsDrawer({
               <>
                 <h3 id="set-plugins">Plugin</h3>
                 <p className="muted small">
-                  Arrivano già installati con l’app: ognuno aggiunge qualcosa all’agente e si
-                  accende o spegne da qui. Se li spegni, spariscono anche i loro tool.
+                  I tre plugin di base arrivano con l’app. Gli altri li scrivi tu: una cartella con
+                  un <code>plugin.json</code>, nel progetto (<code>.charliecode/plugins</code>) o per
+                  tutti i progetti (<code>~/.charliecode/plugins</code>). Un plugin aggiunge
+                  istruzioni al prompt e comandi che l’agente esegue con lo stesso permesso di{' '}
+                  <code>bash</code>. Non esegue codice all’avvio: quello che può fare è scritto nel
+                  manifest e lo vedi prima di approvarlo.
                 </p>
                 <div className="plugins">
                   {plugins.map((plugin) => (
@@ -517,15 +577,107 @@ export function SettingsDrawer({
                           </span>
                         </label>
                       </div>
+                      {plugin.error && <div className="message-error">{plugin.error}</div>}
                       <p className="plugin-desc">{plugin.description}</p>
                       <div className="plugin-tools">
+                        {plugin.source !== 'builtin' && (
+                          <span className={`skill-source ${plugin.source}`}>
+                            {plugin.source === 'project' ? 'progetto' : 'globale'}
+                          </span>
+                        )}
                         {plugin.tools.map((tool) => (
                           <code key={tool}>{tool}</code>
                         ))}
+                        {plugin.dir && plugin.source !== 'builtin' && (
+                          <button
+                            className="ghost small"
+                            onClick={() => void uninstallPlugin(plugin)}
+                            title="Rimuove la cartella del plugin"
+                          >
+                            rimuovi
+                          </button>
+                        )}
                       </div>
                     </div>
                   ))}
                   {plugins.length === 0 && <p className="muted small">Nessun plugin disponibile.</p>}
+                </div>
+                {pluginError && <div className="message-error">{pluginError}</div>}
+
+                <h3 id="set-plugin-create">Scrivi un plugin</h3>
+                <p className="muted small">
+                  Crea <code>plugin.json</code> e <code>PLUGIN.md</code>, poi aprilo e scrivi le
+                  istruzioni. Il comando è opzionale: diventa un tool che chiede permesso come un
+                  comando <code>bash</code>.
+                </p>
+                <div className="skill-install">
+                  <input
+                    placeholder="nome (es. Deploy del progetto)"
+                    value={pluginName}
+                    onChange={(event) => setPluginName(event.target.value)}
+                  />
+                  <input
+                    placeholder="descrizione (opzionale)"
+                    value={pluginDescription}
+                    onChange={(event) => setPluginDescription(event.target.value)}
+                  />
+                  <select
+                    value={pluginTarget}
+                    onChange={(event) => setPluginTarget(event.target.value as 'global' | 'project')}
+                  >
+                    <option value="global">tutti i progetti</option>
+                    <option value="project">solo questo progetto</option>
+                  </select>
+                  <button
+                    className="primary"
+                    onClick={() => void createPlugin()}
+                    disabled={pluginBusy || !pluginName.trim()}
+                  >
+                    {pluginBusy ? 'Creo…' : 'Crea'}
+                  </button>
+                </div>
+
+                <h3 id="set-plugin-install">Installa da un repository</h3>
+                <p className="muted small">
+                  Il repository deve avere un <code>plugin.json</code> nella radice. Viene clonato
+                  nella cartella scelta e acceso; nessuna chiave e nessuna installazione di
+                  dipendenze.
+                </p>
+                <div className="skill-install">
+                  <input
+                    placeholder="URL git (https://github.com/utente/plugin)"
+                    value={pluginUrl}
+                    onChange={(event) => setPluginUrl(event.target.value)}
+                  />
+                  <select
+                    value={pluginTarget}
+                    onChange={(event) => setPluginTarget(event.target.value as 'global' | 'project')}
+                  >
+                    <option value="global">tutti i progetti</option>
+                    <option value="project">solo questo progetto</option>
+                  </select>
+                  <button
+                    className="primary"
+                    onClick={() => void installPlugin()}
+                    disabled={pluginBusy || !pluginUrl.trim()}
+                  >
+                    {pluginBusy ? 'Installo…' : 'Installa'}
+                  </button>
+                </div>
+                <div className="setup-actions">
+                  <button
+                    className="ghost"
+                    onClick={() => void window.charliecode.openPluginsDir('global')}
+                  >
+                    Apri cartella plugin
+                  </button>
+                  <button
+                    className="ghost"
+                    onClick={() => void window.charliecode.openPluginsDir('project')}
+                    disabled={!workspace}
+                  >
+                    Plugin del progetto
+                  </button>
                 </div>
               </>
             )}
