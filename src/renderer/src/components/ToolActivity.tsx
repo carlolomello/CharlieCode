@@ -35,6 +35,8 @@ const TOOL_ICONS: Record<string, string> = {
   ls: '☰',
   glob: '✧',
   grep: '⌕',
+  find: '⌖',
+  outline: '☷',
   write: '✎',
   edit: '✎',
   bash: '⌘',

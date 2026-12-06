@@ -87,7 +87,8 @@ export interface AgentResult extends AgentBackendResult {
 const SUBAGENT_PROMPTS: Record<string, string> = {
   explorer:
     'Sei un subagente esploratore. Il tuo compito è leggere il codice e riferire: non modificare file, ' +
-    'non eseguire comandi che cambiano lo stato. Cerca con glob/grep, leggi i file rilevanti e ' +
+    'non eseguire comandi che cambiano lo stato. Parti da `find` (indice locale, accetta la domanda in ' +
+    'linguaggio naturale) e `outline` (mappa delle definizioni), poi leggi i file rilevanti con read e ' +
     'restituisci un riassunto strutturato con percorsi e righe.',
   reviewer:
     'Sei un subagente revisore. Analizza il codice indicato e riporta bug, rischi e miglioramenti ' +
@@ -146,7 +147,7 @@ function lastUserText(messages: ModelMessage[]): string {
 
 const PLAN_PROMPT = [
   'MODALITÀ PIANO (sola lettura).',
-  'Hai a disposizione solo read, ls, glob, grep, `charliecode_config` in sola lettura e i tool di sola lettura dei plugin: non puoi scrivere file né eseguire comandi.',
+  'Hai a disposizione solo read, ls, glob, grep, find, outline, `charliecode_config` in sola lettura e i tool di sola lettura dei plugin: non puoi scrivere file né eseguire comandi.',
   'Rispondi alla domanda dell’utente, non descrivere il progetto.',
   '- Se chiede bug, problemi o migliorie: elenca i problemi concreti che hai visto, ognuno con file:riga, perché è un problema e la correzione proposta. Ordina per impatto.',
   '- Se chiede un piano di implementazione: passi in ordine, file toccati, rischi.',
@@ -200,7 +201,7 @@ export async function runAgent(
   const plugins = enabledPluginIds(deps.config)
   // Plan mode never gets a writing tool, even if a caller passes one.
   const allow = planMode
-    ? ['read', 'ls', 'glob', 'grep', 'task', 'skill', 'charliecode_config', ...PLUGIN_READ_TOOLS]
+    ? ['read', 'ls', 'glob', 'grep', 'find', 'outline', 'task', 'skill', 'charliecode_config', ...PLUGIN_READ_TOOLS]
     : options.allow
   const pluginPrompt = await pluginSystemPrompt(deps.config, deps.workspace)
   const skillsPrompt = await skillsSystemPrompt(deps.platform, deps.workspace)
@@ -403,7 +404,7 @@ export async function runAgent(
 
           const allow =
             role === 'explorer' || role === 'reviewer'
-              ? ['read', 'ls', 'glob', 'grep', 'skill']
+              ? ['read', 'ls', 'glob', 'grep', 'find', 'outline', 'skill']
               : undefined
 
           const subSystem = `${SUBAGENT_PROMPTS[role] ?? SUBAGENT_PROMPTS.explorer!}\n\nProgetto: ${
@@ -779,7 +780,12 @@ export function buildSystemPrompt(projectContext: string, workspace?: string): s
     '- Puoi lanciare più `task` nello stesso turno: girano in parallelo.',
     '- Non delegare lavori che richiedono il contesto di questa conversazione: il subagente non lo vede.',
     '',
-    'Tool disponibili: read, ls, glob, grep, write, edit, bash, task, skill, charliecode_config (configura l’app, non il progetto), più quelli aggiunti dai plugin attivi.',
+    'Progetti grandi:',
+    '- Non leggere a caso. `find` cerca con l’indice locale usando le parole della richiesta (capisce i nomi: “sessione” trova `saveSession`), `outline` dà la mappa delle definizioni di un file o del progetto, `read` con offset/limit prende solo la parte che serve.',
+    '- `grep` resta il tool giusto per un pattern esatto o per contare tutte le occorrenze; per capire dove sta una cosa, parti da `find`.',
+    '- Su un task grande, prima esplora e mappa (anche con subagenti explorer), poi implementa per parti verificabili. Non fermarti alla prima risposta plausibile.',
+    '',
+    'Tool disponibili: read, ls, glob, grep, find, outline, write, edit, bash, task, skill, charliecode_config (configura l’app, non il progetto), più quelli aggiunti dai plugin attivi.',
     projectContext ? `\n${projectContext}` : ''
   ]
     .filter(Boolean)

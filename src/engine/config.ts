@@ -96,8 +96,11 @@ export const DEFAULT_CONFIG: CharlieCodeConfig = {
   effort: 'none',
   recentWorkspaces: [],
   agents: {
-    maxSteps: 24,
-    subagentMaxSteps: 12,
+    // A task that has to be explored first (find, outline, read a few slices)
+    // and then implemented does not fit in 24 steps: the model was answering
+    // with what it had when the budget ran out.
+    maxSteps: 32,
+    subagentMaxSteps: 20,
     // Three subagents at once is the point where a free router still answers
     // and a paid one does not spend a day of quota on one question.
     maxParallelSubagents: 3,

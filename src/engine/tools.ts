@@ -7,6 +7,15 @@ import { dirname, join, relative, resolve, sep } from 'node:path'
 import { tool } from 'ai'
 import { z } from 'zod'
 import { createDiff } from './diff'
+import {
+  SKIP_DIRS,
+  indexSummary,
+  invalidateIndex,
+  loadIndex,
+  outlineOf,
+  projectOutline,
+  searchIndex
+} from './code-index'
 import { isExclusiveCommand, withExclusive } from './exclusive'
 import { suggestSetup } from './advisor'
 import { applyRememberPlan, planRememberNote } from './plugins'
@@ -26,28 +35,8 @@ import type {
   ToolLog
 } from './types'
 
-/** Directories we never walk: they are huge and never what the model wants. */
-const IGNORED = new Set([
-  'node_modules',
-  '.git',
-  '.hg',
-  '.svn',
-  'dist',
-  'out',
-  'build',
-  'release',
-  '.next',
-  '.nuxt',
-  '.turbo',
-  '.cache',
-  'coverage',
-  '.venv',
-  'venv',
-  '__pycache__',
-  'target',
-  '.idea',
-  '.vscode'
-])
+/** Directories we never walk, shared with the project index: one list, not two. */
+const IGNORED = SKIP_DIRS
 
 const MAX_READ_BYTES = 400_000
 /** A file read through an explicit window may be much larger than a whole read. */
@@ -587,6 +576,96 @@ export function buildTools(runtime: ToolRuntime) {
     }
   })
 
+  /**
+   * Ranked search over a local index.
+   *
+   * `grep` answers "where does this exact string appear"; on a big repository
+   * the model does not know the string yet. This ranks files by the words of
+   * the question and by the names they declare, so the first read lands in the
+   * right place instead of the walk being repeated for every guess.
+   */
+  const find = defineTool(runtime, {
+    name: 'find',
+    description:
+      'Cerca nel progetto con un indice locale e restituisce i file più rilevanti con riga e estratto. ' +
+      'Capisce i nomi composti (saveSession ← "sessione") e accetta la domanda in linguaggio naturale. ' +
+      'Prima scelta su un progetto grande quando non sai dove sta una cosa; per l’elenco completo ' +
+      'di un pattern esatto usa grep.',
+    schema: z.object({
+      query: z.string().describe('Parole chiave o la domanda, es. "dove salvo la sessione"'),
+      limit: z.number().int().min(1).max(30).optional().describe('Quanti file restituire, default 12')
+    }),
+    run: async ({ query, limit }) => {
+      const index = await loadIndex(runtime.platform, runtime.workspace)
+      const hits = await searchIndex(index, query, limit ?? 12)
+      if (hits.length === 0) {
+        return {
+          output: `Nessun file rilevante per «${query}» (${indexSummary(index)}). Prova con le parole del dominio, o con glob/grep.`,
+          summary: `0 file per «${query}»`
+        }
+      }
+      const rows = hits.map((hit) => {
+        const symbols = hit.symbols.length > 0 ? ` · ${hit.symbols.join(' · ')}` : ''
+        return `${hit.path}:${hit.line}${symbols}\n    ${hit.snippet}`
+      })
+      return {
+        output: `${indexSummary(index)}\n\n${rows.join('\n')}`,
+        summary: `${hits.length} file per «${query}»`
+      }
+    }
+  })
+
+  /** The map of a file or of the project: what exists, where, without reading. */
+  const outline = defineTool(runtime, {
+    name: 'outline',
+    description:
+      'Mappa delle definizioni. Con `path`: funzioni, classi e tipi di quel file con il numero di riga. ' +
+      'Senza `path`: le definizioni di tutto il progetto. Serve a orientarsi in un file o in un ' +
+      'repository grande senza leggerlo intero, e a scegliere quale parte leggere con read.',
+    schema: z.object({
+      path: z.string().optional().describe('File di cui vuoi la mappa; omesso = tutto il progetto')
+    }),
+    run: async ({ path }) => {
+      const index = await loadIndex(runtime.platform, runtime.workspace)
+
+      if (!path) {
+        const lines = projectOutline(index, 400)
+        if (lines.length === 0) {
+          return { output: `Nessuna definizione trovata. ${indexSummary(index)}.`, summary: '0 definizioni' }
+        }
+        return {
+          output:
+            `${indexSummary(index)}, prime ${lines.length} definizioni:\n${lines.join('\n')}\n\n` +
+            'Chiedi `outline` su un file per la mappa completa, o `find` per cercare per parola chiave.',
+          summary: `${lines.length} definizioni`
+        }
+      }
+
+      const target = resolveWorkspacePath(runtime, path)
+      await ensureInsideProject(runtime, target, 'Leggere')
+      const file = outlineOf(index, target.rel)
+      if (!file) {
+        throw new Error(
+          `File non indicizzato: ${target.rel}. Verifica il percorso, o leggi il file con read se è testo fuori dall’indice.`
+        )
+      }
+      if (file.symbols.length === 0) {
+        return {
+          output: `${target.rel}: nessuna definizione riconosciuta (commenti, dati o linguaggio non coperto). Leggilo con read.`,
+          summary: `${target.rel} · 0 definizioni`
+        }
+      }
+      return {
+        output:
+          `${target.rel} (${file.symbols.length} definizioni)\n` +
+          file.symbols
+            .map((symbol) => `${String(symbol.line).padStart(5)}  ${symbol.kind.padEnd(9)} ${symbol.name}`)
+            .join('\n'),
+        summary: `${target.rel} · ${file.symbols.length} definizioni`
+      }
+    }
+  })
+
   const write = defineTool(runtime, {
     name: 'write',
     description:
@@ -627,6 +706,9 @@ export function buildTools(runtime: ToolRuntime) {
 
       await mkdir(dirname(target.abs), { recursive: true })
       await writeFile(target.abs, next, 'utf8')
+      // The index is older than the file from this line on: a search right after
+      // an edit must see it, not the cached version.
+      await invalidateIndex(runtime.platform, runtime.workspace)
       return {
         output: `Scritto ${target.rel} (${next.length} caratteri).`,
         summary: `${target.rel} · +${diff.added} / -${diff.removed}`,
@@ -680,6 +762,7 @@ export function buildTools(runtime: ToolRuntime) {
       )
 
       await writeFile(target.abs, after, 'utf8')
+      await invalidateIndex(runtime.platform, runtime.workspace)
       return {
         output: `Modificato ${target.rel}.`,
         summary: `${target.rel} · +${diff.added} / -${diff.removed}`,
@@ -1020,6 +1103,8 @@ export function buildTools(runtime: ToolRuntime) {
         }
       }
     }),
+    find,
+    outline,
     ...(task ? { task } : {}),
     ...(selfConfig ? { charliecode_config: selfConfig } : {}),
     ...pluginTools(runtime)

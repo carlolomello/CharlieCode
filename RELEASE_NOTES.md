@@ -4,9 +4,9 @@ CharlieCode is a desktop coding agent with a multi-agent engine: it reads your p
 
 | Platform | File |
 | --- | --- |
-| macOS · Apple Silicon (M1–M4) | `CharlieCode-0.0.6-arm64.dmg` |
-| macOS · Intel | `CharlieCode-0.0.6.dmg` |
-| Windows · x64 | `CharlieCode-Setup-0.0.6.exe` |
+| macOS · Apple Silicon (M1–M4) | `CharlieCode-0.0.7-arm64.dmg` |
+| macOS · Intel | `CharlieCode-0.0.7.dmg` |
+| Windows · x64 | `CharlieCode-Setup-0.0.7.exe` |
 
 No Apple Developer ID and no code signing certificate, so both platforms warn on first launch:
 
@@ -65,6 +65,14 @@ No Apple Developer ID and no code signing certificate, so both platforms warn on
 - **CLI esterne, prompt troppo lungo:** un turno diretto a opencode o a un'altra CLI non muore più con `spawn ENAMETOOLONG`. Il prompt viaggia sulla riga di comando solo quando ci sta: oltre 28.000 caratteri su Windows o 100.000 altrove, o con un singolo argomento oltre 64.000 caratteri (il limite per argomento di macOS/Linux, che il controllo sul totale non vedeva), passa allo stdin. Se il sistema rifiuta comunque la riga, il turno viene ripetuto con il prompt nel pipe (`ENAMETOOLONG` su Windows, `E2BIG` su POSIX).
 - **Il retry adesso parte davvero:** prima lo spawn error diventava un risultato invece di un'eccezione, quindi il codice che ripeteva il turno non veniva mai eseguito; e il prompt restava negli argomenti anche quando il turno usava lo stdin, riproducendo lo stesso errore. Ora il prompt viaggia in un solo posto, anche se il profilo lo mette dentro `args` come `{prompt}`.
 - **Errori di spawn raccontati, non appesi:** un binario che non parte (permessi, uno shim `.cmd` senza entry JavaScript, un percorso sbagliato) chiude il turno con il motivo invece di lasciarlo in attesa; e quando il prompt sta negli argomenti lo stdin viene chiuso subito, così opencode non resta fermo su un EOF che non arriva.
+
+## Changes in 0.0.7
+
+- **Indice locale del progetto: `find`, cioè RAG senza rete né chiavi.** Nessun plugin nuovo: l'indice vive nel motore, dove stanno la cache, le guardie di percorso e i permessi. Una passata sui file di testo — `node_modules`, `dist`, `vendor` e le cache di build restano fuori — costruisce un indice in `<config>/index` (su questo repository: 166 file, 834 simboli, 405 ms la prima volta, ~5 ms a ricerca, riuso dalla cache per 5 minuti). Il ranking è BM25 sui termini degli identificatori: `saveSession` viene spezzato in `save`+`session` e uno stemmer leggero fa incontrare «sessione» con `session`. Una definizione che corrisponde pesa più di un paragrafo che la nomina, e i file di test non superano più l'implementazione. La risposta è `file:riga`, estratto e definizioni corrispondenti.
+- **`outline`:** la mappa delle definizioni di un file — funzioni, classi, tipi, con il numero di riga — oppure dell'intero progetto. Riconosce TypeScript/JavaScript, Python, Go, Rust, Java/Kotlin/C#/Swift/Dart, Ruby, PHP, C/C++ e gli script shell. Su un repository grande si sceglie cosa leggere invece di leggere tutto.
+- **L'indice segue il codice:** ogni `write`/`edit` lo invalida, quindi una ricerca subito dopo una modifica vede il file com'è adesso.
+- **Prompt e subagenti:** il system prompt spiega quando usare `find` (dove sta una cosa), `grep` (tutte le occorrenze di un pattern esatto) e `outline` (mappa prima di leggere); gli explorer hanno i due tool; la modalità Piano li include perché sono in sola lettura, senza prompt di permesso.
+- **Task lunghi:** il tetto di passi predefinito passa da 24 a 32 e quello dei subagenti da 12 a 20 (per le configurazioni nuove; chi ha già un `config.json` può alzarlo dalle impostazioni o chiedendolo all'agente).
 
 ## Changes in 0.0.6
 

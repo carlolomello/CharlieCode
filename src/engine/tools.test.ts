@@ -113,6 +113,37 @@ describe('file tools', () => {
     expect(await run('glob', { pattern: '*.ts' })).toContain('one.ts')
     expect(await run('grep', { pattern: 'const y' })).toContain('two.ts')
   })
+
+  it('trova per parole chiave con l’indice e dà la mappa delle definizioni', async () => {
+    await mkdir(join(workspace, 'src'), { recursive: true })
+    await writeFile(
+      join(workspace, 'src', 'sessions.ts'),
+      'export function saveSession(id: string) {\n  return id\n}\n'
+    )
+    await writeFile(
+      join(workspace, 'src', 'billing.ts'),
+      'export function chargeCard(amount: number) {\n  return amount\n}\n'
+    )
+
+    const found = await run('find', { query: 'dove viene salvata la sessione' })
+    expect(found).toContain('src/sessions.ts')
+    expect(found).toContain('saveSession')
+
+    const map = await run('outline', { path: 'src/sessions.ts' })
+    expect(map).toContain('saveSession')
+    expect(map).toContain('function')
+  })
+
+  it('ricostruisce l’indice dopo una scrittura', async () => {
+    expect(await run('find', { query: 'chargeCard' })).toContain('Nessun file')
+
+    await run('write', {
+      path: 'payments.ts',
+      content: 'export function chargeCard(amount: number) {\n  return amount\n}\n'
+    })
+
+    expect(await run('find', { query: 'chargeCard' })).toContain('payments.ts')
+  })
 })
 
 describe('permissions', () => {

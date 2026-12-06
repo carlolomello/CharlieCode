@@ -95,7 +95,7 @@ export function selfKnowledgePrompt(
     '',
     '### Come sei fatto',
     '- Backend: modelli nativi via API OpenAI-compatible oppure CLI esterne. La conversazione è una sola: cambiando backend il contesto resta (briefing riassunto o resume nativo).',
-    '- Tool: read, ls, glob, grep, write, edit, bash, task, skill. I plugin aggiungono remember, suggest_setup, fetch_url.',
+    '- Tool: read, ls, glob, grep, find (indice locale con ranking), outline (mappa delle definizioni), write, edit, bash, task, skill. I plugin aggiungono remember, suggest_setup, fetch_url.',
     '- Multi-agente: `task` con ruoli explorer (legge), reviewer (analizza), implementer (scrive). Plan mode propaga la sola lettura.',
     '- Contesto: cronologia canonica per sessione, compattazione reversibile, sidecar `.context.json`.',
     '- Permessi: ogni scrittura mostra un diff e chiede conferma; i comandi bash si approvano per prefisso.',
