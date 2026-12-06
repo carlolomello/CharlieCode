@@ -4,9 +4,9 @@ CharlieCode is a desktop coding agent with a multi-agent engine: it reads your p
 
 | Platform | File |
 | --- | --- |
-| macOS · Apple Silicon (M1–M4) | `CharlieCode-0.0.5-arm64.dmg` |
-| macOS · Intel | `CharlieCode-0.0.5.dmg` |
-| Windows · x64 | `CharlieCode-Setup-0.0.5.exe` |
+| macOS · Apple Silicon (M1–M4) | `CharlieCode-0.0.6-arm64.dmg` |
+| macOS · Intel | `CharlieCode-0.0.6.dmg` |
+| Windows · x64 | `CharlieCode-Setup-0.0.6.exe` |
 
 No Apple Developer ID and no code signing certificate, so both platforms warn on first launch:
 
@@ -65,6 +65,12 @@ No Apple Developer ID and no code signing certificate, so both platforms warn on
 - **CLI esterne, prompt troppo lungo:** un turno diretto a opencode o a un'altra CLI non muore più con `spawn ENAMETOOLONG`. Il prompt viaggia sulla riga di comando solo quando ci sta: oltre 28.000 caratteri su Windows o 100.000 altrove, o con un singolo argomento oltre 64.000 caratteri (il limite per argomento di macOS/Linux, che il controllo sul totale non vedeva), passa allo stdin. Se il sistema rifiuta comunque la riga, il turno viene ripetuto con il prompt nel pipe (`ENAMETOOLONG` su Windows, `E2BIG` su POSIX).
 - **Il retry adesso parte davvero:** prima lo spawn error diventava un risultato invece di un'eccezione, quindi il codice che ripeteva il turno non veniva mai eseguito; e il prompt restava negli argomenti anche quando il turno usava lo stdin, riproducendo lo stesso errore. Ora il prompt viaggia in un solo posto, anche se il profilo lo mette dentro `args` come `{prompt}`.
 - **Errori di spawn raccontati, non appesi:** un binario che non parte (permessi, uno shim `.cmd` senza entry JavaScript, un percorso sbagliato) chiude il turno con il motivo invece di lasciarlo in attesa; e quando il prompt sta negli argomenti lo stdin viene chiuso subito, così opencode non resta fermo su un EOF che non arriva.
+
+## Changes in 0.0.6
+
+- **Le righe della CLI restano separate:** una risposta in testo semplice veniva importata senza i newline, quindi arrivava su una riga sola: titoli `##`, elenchi e code fence finivano incollati e il Markdown non veniva riconosciuto. Ora ogni riga di prosa è una riga intera (i frammenti JSON restano concatenati) e i paragrafi in chat conservano a capo e indentazione invece di collassare in un'unica riga.
+- **Niente più codici colore nel testo:** le sequenze di escape che le CLI scrivono comunque — colori, spostamento del cursore, frame di spinner riscritti con `\r` — arrivavano in chat e rompevano il parsing del Markdown (un titolo dietro `ESC[1m` restava un paragrafo con `##` visibile). Ora vengono filtrate, e di una riga riscritta resta l'ultimo frame, quello che si vedeva a terminale.
+- **Si vede cosa sta facendo la CLI:** molte CLI scrivono il progresso su stderr e la risposta su stdout; stderr non era collegato a nessun canale e veniva scartato, quindi la chat restava ferma fino al testo finale. Ora ogni riga diventa una riga di attività (fino a 50 per turno, come le altre).
 
 ## Changes in 0.0.5
 

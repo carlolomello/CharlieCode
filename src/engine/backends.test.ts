@@ -171,6 +171,65 @@ describe('runCliTurn', () => {
     expect(done).toMatchObject({ modelKey: 'cli:agent-one', steps: 1 })
   })
 
+  it('tiene le righe della CLI separate, così il Markdown resta leggibile', async () => {
+    dir = await mkdtemp(join(tmpdir(), 'charliecode-backend-'))
+    const events: EngineEvent[] = []
+
+    const result = await runCliTurn({
+      profile: {
+        ...profile,
+        args: [
+          '-e',
+          'process.stdout.write("Letto il file.\\n## Punti\\n- uno\\n- due\\n")'
+        ]
+      },
+      mode: 'build',
+      prompt: 'leggi',
+      history: [],
+      workspace: dir,
+      home: dir,
+      emit: (event) => events.push(event)
+    })
+
+    // Ogni riga di prosa è una riga intera: senza il newline la risposta
+    // arrivava su una riga sola e il Markdown non veniva riconosciuto.
+    expect(result.text).toBe('Letto il file.\n## Punti\n- uno\n- due')
+    const deltas = events
+      .filter((event) => event.type === 'delta')
+      .map((event) => (event.type === 'delta' ? event.text : ''))
+      .join('')
+    expect(deltas).toContain('\n## Punti\n')
+  })
+
+  it('mostra il progresso che la CLI scrive su stderr', async () => {
+    dir = await mkdtemp(join(tmpdir(), 'charliecode-backend-'))
+    const events: EngineEvent[] = []
+
+    const result = await runCliTurn({
+      profile: {
+        ...profile,
+        args: [
+          '-e',
+          'process.stderr.write("lettura di src/app.ts\\n"); process.stdout.write("fatto\\n")'
+        ]
+      },
+      mode: 'build',
+      prompt: 'leggi',
+      history: [],
+      workspace: dir,
+      home: dir,
+      emit: (event) => events.push(event)
+    })
+
+    // Molte CLI scrivono lì cosa stanno facendo: scartarlo lasciava la chat
+    // ferma fino alla risposta finale.
+    expect(result.text).toBe('fatto')
+    const activity = events.find(
+      (event) => event.type === 'tool-call' && event.title.includes('lettura di src/app.ts')
+    )
+    expect(activity).toBeDefined()
+  })
+
   it('importa come diff i file scritti dalla CLI', async () => {
     dir = await mkdtemp(join(tmpdir(), 'charliecode-backend-'))
     await git('git', ['-C', dir, 'init'])

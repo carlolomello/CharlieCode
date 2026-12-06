@@ -721,6 +721,10 @@ button.ghost.small {
 .md-p {
   margin: 0;
   line-height: 1.6;
+  /* The parser joins a paragraph's lines with a newline: without this the
+     browser collapsed them into one run-on line, which is how a CLI answer
+     arrived unindented and unreadable. */
+  white-space: pre-wrap;
 }
 
 .md-h {

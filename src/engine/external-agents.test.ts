@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   buildCliArgs,
   candidatePathsFor,
+  cleanCliLine,
   extractActivity,
   extractText,
   extractThinking,
@@ -34,6 +35,24 @@ function profile(overrides: Partial<CliProfile> = {}): CliProfile {
 function node(script: string): { command: string; args: string[] } {
   return { command: process.execPath, args: ['-e', script] }
 }
+
+describe('cleanCliLine', () => {
+  it('toglie i codici colore e lascia il testo', () => {
+    expect(cleanCliLine('\u001b[1m## Titolo\u001b[0m')).toBe('## Titolo')
+  })
+
+  it('tiene solo l’ultimo frame di una riga riscritta con CR', () => {
+    expect(cleanCliLine('lettura…\rscrittura…\rfatto')).toBe('fatto')
+  })
+
+  it('conserva l’indentazione, che è struttura', () => {
+    expect(cleanCliLine('\u001b[2K    - annidato')).toBe('    - annidato')
+  })
+
+  it('svuota una riga fatta solo di sequenze', () => {
+    expect(cleanCliLine('\u001b[2K\u001b[1G')).toBe('')
+  })
+})
 
 describe('buildCliArgs', () => {
   it('aggiunge il prompt come ultimo argomento', () => {

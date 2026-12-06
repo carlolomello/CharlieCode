@@ -570,6 +570,44 @@ function profileSignature(profile: CliProfile): string {
 
 /* ------------------------------- parsing -------------------------------- */
 
+/**
+ * Escape sequences a CLI writes even when it was asked for plain text: colours,
+ * cursor moves, hyperlinks, spinner frames rewritten with `\r`.
+ */
+const ANSI_PATTERNS: RegExp[] = [
+  /\u001b\][^\u0007\u001b]*(?:\u0007|\u001b\\)?/g, // OSC: window title, hyperlinks
+  /\u001b[P^_][\s\S]*?\u001b\\/g, // DCS/PM/APC strings
+  /\u001b\[[0-9;?]*[ -/]*[@-~]/g, // CSI: colours, cursor, erase-line
+  /\u001b[@-_]/g // single-character escapes
+]
+
+/**
+ * Output as the human saw it in a terminal.
+ *
+ * A CLI prints progress on one line and rewrites it with `\r`; the raw stream
+ * carries every frame. Left in place, the escapes reached the transcript, where
+ * they broke the Markdown block parser: a heading behind `\u001b[1m` stayed a
+ * paragraph with a literal `##` in it, and a spinner's frames ran into the
+ * answer. Only the last frame of a rewritten line is what anybody saw.
+ */
+export function cleanCliText(text: string): string {
+  let stripped = text
+  for (const pattern of ANSI_PATTERNS) stripped = stripped.replace(pattern, '')
+  return stripped
+    .split('\n')
+    .map((line) => {
+      const cr = line.lastIndexOf('\r')
+      return cr >= 0 ? line.slice(cr + 1) : line
+    })
+    .join('\n')
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '')
+}
+
+/** One line of output, cleaned. Leading spaces are kept: they are indentation. */
+export function cleanCliLine(line: string): string {
+  return cleanCliText(line).trimEnd()
+}
+
 function parseJson(line: string): Record<string, unknown> | undefined {
   const trimmed = line.trim()
   if (!trimmed.startsWith('{') && !trimmed.startsWith('[')) return undefined
@@ -997,30 +1035,42 @@ export function extractToolEvent(
   return undefined
 }
 
-/** One line of output, interpreted according to the profile. */
-function lineText(profile: CliProfile, line: string): string | undefined {
+/**
+ * One line of output, interpreted according to the profile.
+ *
+ * `line` says the text was the CLI's prose, not a fragment of a structured
+ * stream: prose is a whole line and keeps its newline, while a JSON delta is
+ * concatenated. Without that distinction every line of a plain-text answer ran
+ * into the next one, and the Markdown the model wrote arrived as a single
+ * paragraph — literal `##`, lists glued together, all on one row.
+ */
+function lineText(
+  profile: CliProfile,
+  line: string
+): { text: string; line: boolean } | undefined {
   const format = profile.output ?? 'auto'
 
-  if (format === 'text') return line
-
-  if (format === 'auto') {
-    const event = parseJson(line)
-    if (!event) return line
-    return extractText(event, profile.textPath)
-  }
+  if (format === 'text') return { text: line, line: true }
 
   const event = parseJson(line)
-  if (!event) return undefined
+  if (!event) return format === 'auto' ? { text: line, line: true } : undefined
+
+  if (format === 'auto') {
+    const text = extractText(event, profile.textPath)
+    return text ? { text, line: false } : undefined
+  }
 
   if (format === 'run-result') {
     const type = typeof event.type === 'string' ? event.type : ''
     if (type === 'run_result' || type === 'result' || type === 'final') {
-      return extractText(event, profile.textPath)
+      const text = extractText(event, profile.textPath)
+      return text ? { text, line: false } : undefined
     }
     return undefined
   }
 
-  return extractText(event, profile.textPath)
+  const text = extractText(event, profile.textPath)
+  return text ? { text, line: false } : undefined
 }
 
 function lineThinking(profile: CliProfile, line: string): string | undefined {
@@ -1480,7 +1530,8 @@ function attempt(
       // as an answer it would end up in the message and in the next briefing.
       const thinking = lineThinking(profile, line)
       if (thinking) {
-        hooks.onThinking?.(thinking)
+        const cleanThinking = cleanCliText(thinking)
+        if (cleanThinking) hooks.onThinking?.(cleanThinking)
         return
       }
 
@@ -1488,17 +1539,30 @@ function attempt(
       // lose the command, the path and the output the user came to see.
       const tool = lineTool(profile, line)
       if (tool) {
-        hooks.onTool?.(tool)
+        hooks.onTool?.({
+          ...tool,
+          title: cleanCliLine(tool.title),
+          ...(tool.output ? { output: cleanCliText(tool.output) } : {})
+        })
         return
       }
 
       const activity = lineActivity(profile, line)
-      if (activity) hooks.onActivity?.(activity)
+      if (activity) {
+        const cleanActivity = cleanCliLine(activity)
+        if (cleanActivity) hooks.onActivity?.(cleanActivity)
+      }
 
       const piece = lineText(profile, line)
       if (piece) {
-        text += piece
-        hooks.onText?.(piece)
+        const clean = cleanCliLine(piece.text)
+        if (!clean) return
+        // A prose line is a whole line: without its newline the answer arrived
+        // as one long paragraph. A JSON delta is a fragment and must not get
+        // one, or streaming text would gain a blank line per token.
+        const delta = piece.line ? `${clean}\n` : clean
+        text += delta
+        hooks.onText?.(delta)
       }
     }
 
@@ -1519,7 +1583,8 @@ function attempt(
     child.stderr?.on('data', (chunk: string) => {
       stderr = (stderr + chunk).slice(-MAX_OUTPUT)
       for (const line of chunk.split('\n')) {
-        if (line.trim()) hooks.onStderr?.(line)
+        const clean = cleanCliLine(line)
+        if (clean.trim()) hooks.onStderr?.(clean)
       }
     })
 
@@ -1548,7 +1613,8 @@ function attempt(
         if (whole) {
           const tool = extractToolEvent(whole)
           if (tool) hooks.onTool?.(tool)
-          const piece = extractText(whole, profile.textPath)
+          const extracted = extractText(whole, profile.textPath)
+          const piece = extracted ? cleanCliText(extracted) : undefined
           if (piece) {
             text = piece
             hooks.onText?.(piece)

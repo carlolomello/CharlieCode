@@ -14,6 +14,7 @@ import type {
 import type { CliProfileInfo, WorkspaceChanges } from '../shared/ipc'
 import { changeDiff, listChanges } from './changes'
 import { buildSummary } from './context'
+import { oneLine } from './util'
 import {
   failedFast,
   profileEfforts,
@@ -449,6 +450,14 @@ async function runCliTurnOnWorkspace(
           turn.thinking(chunk)
         },
         onActivity: (activity) => emitActivity(activity, options.agent),
+        // Many agent CLIs write their progress to stderr and their answer to
+        // stdout. Those lines were dropped, so a turn that was reading files and
+        // running commands showed nothing until the final text arrived. They are
+        // progress, not the answer: they become activity rows.
+        onStderr: (line) => {
+          if (options.quiet && !options.agent) return
+          emitActivity(oneLine(line, 200), options.agent)
+        },
         onTool: (tool) => {
           // A planning call stays out of the transcript: its rows would land on
           // the turn instead of on a card nobody asked to open.
