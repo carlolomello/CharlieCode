@@ -481,7 +481,7 @@ export function MascotDesk({ width = 118, mood = 'thinking', className }: Mascot
   )
 }
 
-type WorkerLook = {
+export type MascotLook = {
   species?: 'human' | 'alien'
   skin: 'skin' | 'skin2' | 'skin3' | 'skin4' | 'skin5'
   hair: 'hair' | 'hair2' | 'hair3'
@@ -491,12 +491,8 @@ type WorkerLook = {
   chain?: boolean
 }
 
-/**
- * Sei volti, sei carnagioni, sei dettagli: un team, non sei copie dello stesso
- * omino. Ogni look è una persona (o un collega arrivato da un altro pianeta),
- * non un ritratto etnico: nessuna etnia ha un solo aspetto.
- */
-const WORKER_LOOKS: WorkerLook[] = [
+/** I look predefiniti, riusati dal wizard come punto di partenza. */
+export const TEAM_LOOKS: MascotLook[] = [
   { skin: 'skin', hair: 'hair', shirt: 'shirt', hairStyle: 'short', accessory: 'none' },
   { skin: 'skin4', hair: 'hair2', shirt: 'shirt2', hairStyle: 'curly', accessory: 'wrap', chain: true },
   { skin: 'skin3', hair: 'hair2', shirt: 'shirt3', hairStyle: 'bun', accessory: 'bindi' },
@@ -504,6 +500,28 @@ const WORKER_LOOKS: WorkerLook[] = [
   { species: 'alien', skin: 'skin5', hair: 'hair2', shirt: 'shirt4', hairStyle: 'buzz', accessory: 'none' },
   { skin: 'skin3', hair: 'hair3', shirt: 'shirt', hairStyle: 'buzz', accessory: 'turban' }
 ]
+
+/** Completa una mascotte parziale del config con i default: il disegno non ha buchi. */
+export function resolveLook(look?: Partial<MascotLook>, fallbackIndex = 0): MascotLook {
+  const base = WORKER_LOOKS[fallbackIndex % WORKER_LOOKS.length] ?? WORKER_LOOKS[0]!
+  if (!look) return base
+  return {
+    ...base,
+    ...(look.species ? { species: look.species } : {}),
+    ...(look.skin ? { skin: look.skin } : {}),
+    ...(look.hair ? { hair: look.hair } : {}),
+    ...(look.shirt ? { shirt: look.shirt } : {}),
+    ...(look.hairStyle ? { hairStyle: look.hairStyle } : {}),
+    ...(look.accessory ? { accessory: look.accessory } : {})
+  }
+}
+
+/**
+ * Sei volti, sei carnagioni, sei dettagli: un team, non sei copie dello stesso
+ * omino. Ogni look è una persona (o un collega arrivato da un altro pianeta),
+ * non un ritratto etnico: nessuna etnia ha un solo aspetto.
+ */
+const WORKER_LOOKS: MascotLook[] = TEAM_LOOKS
 
 /** Il collega grigio: testa larga, occhi a mandorla, nessun capello. */
 function AlienHead({ skin, mood }: { skin: string; mood: MascotMood }): React.JSX.Element {
@@ -583,7 +601,7 @@ function Worker({
   index
 }: {
   ids: GradientIds
-  look: WorkerLook
+  look: MascotLook
   index: number
 }): React.JSX.Element {
   const skin = `url(#${ids[look.skin]})`
@@ -650,8 +668,69 @@ function Worker({
 
 export interface MascotTeamProps {
   width?: number
-  members: { id: string; label: string }[]
+  members: { id: string; label: string; look?: MascotLook }[]
   className?: string
+}
+
+/**
+ * Un ritratto singolo per il wizard: testa, spalle e maglia, con lo stesso
+ * disegno dei worker. Serve a vedere subito che persona sta nascendo mentre si
+ * scelgono carnagione, capelli, accessorio e maglia.
+ */
+export function MascotAvatar({
+  look,
+  size = 96,
+  mood = 'happy',
+  className
+}: {
+  look: MascotLook
+  size?: number
+  mood?: MascotMood
+  className?: string
+}): React.JSX.Element {
+  const ids = useGradientIds('av')
+  const skin = `url(#${ids[look.skin]})`
+  const shirt = `url(#${ids[look.shirt]})`
+  return (
+    <span className={`mascot-avatar ${className ?? ''}`} aria-hidden="true">
+      <svg
+        width={size}
+        height={Math.round(size * 1.08)}
+        viewBox="-26 -26 52 56"
+        fill="none"
+        style={{ maxWidth: '100%', height: 'auto' }}
+      >
+        <Defs ids={ids} />
+        <ellipse cx={0} cy={27.5} rx={19} ry={2.8} fill="#000" opacity={0.28} />
+        {/* spalle e maglia, con il colletto chiaro come nei worker */}
+        <path d="M-13 26 Q-13 15 -6 13 L6 13 Q13 15 13 26 Z" fill={shirt} />
+        <path d="M-4.5 13 Q0 17.5 4.5 13" stroke="#eaf1ff" strokeWidth={1.5} fill="none" opacity={0.6} />
+        <path d="M-7 20 Q0 23 7 20" stroke="#ffffff" strokeWidth={1.2} opacity={0.16} fill="none" />
+        {look.chain ? (
+          <g>
+            <path d="M-6 15 Q0 22 6 15" stroke="#f2c94c" strokeWidth={1.5} fill="none" />
+            <circle cx={0} cy={22} r={2} fill="#f2c94c" stroke="#b98f22" strokeWidth={0.6} />
+          </g>
+        ) : null}
+        {look.species === 'alien' ? (
+          <g transform="translate(0 -2) scale(1.02)">
+            <AlienHead skin={skin} mood={mood} />
+          </g>
+        ) : (
+          <g transform="translate(0 -2) scale(0.95)">
+            <Head
+              mood={mood}
+              ids={ids}
+              skin={skin}
+              hair={`url(#${ids[look.hair]})`}
+              hairStyle={look.hairStyle}
+              accessory={look.accessory}
+            />
+          </g>
+        )}
+      </svg>
+    </span>
+  )
 }
 
 /**
@@ -748,7 +827,7 @@ export function MascotTeam({ width = 320, members, className }: MascotTeamProps)
         <rect x={70} y={74} width={14} height={2} rx={1} fill="#a78bfa" opacity={0.8} />
 
         {workers.map((worker, index) => {
-          const look = WORKER_LOOKS[index % WORKER_LOOKS.length]!
+          const look = worker.look ?? WORKER_LOOKS[index % WORKER_LOOKS.length]!
           // 62 unità per postazione: scrivania, monitor a destra e spazio per
           // l'avambraccio del vicino. Le scrivanie si toccano, una panca sola.
           const x = 116 + index * 62

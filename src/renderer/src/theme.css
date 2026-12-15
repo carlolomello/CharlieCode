@@ -2566,6 +2566,655 @@ input[type='checkbox'] {
   }
 }
 
+/* costruttore della squadra (TeamWizard) ------------------------------------ */
+
+.tw-overlay {
+  z-index: 60;
+}
+
+.tw {
+  width: min(980px, 100%);
+  max-height: min(880px, 100%);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--border-subtle));
+  background:
+    radial-gradient(90% 70% at 100% 0%, color-mix(in srgb, var(--brand-500) 14%, transparent), transparent 60%),
+    radial-gradient(70% 60% at 0% 100%, color-mix(in srgb, var(--violet-500) 11%, transparent), transparent 60%),
+    var(--wash-panel);
+  box-shadow: var(--shadow-3);
+}
+
+.tw-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 22px 14px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.tw-head-title {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.tw-head h2 {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.tw-head p {
+  margin: 4px 0 0;
+  max-width: 62ch;
+}
+
+.tw-badge {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 12px;
+  background: var(--wash-accent);
+  color: #fff;
+  font-size: 16px;
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--brand-600) 45%, transparent);
+}
+
+.tw-steps {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 10px 22px;
+  list-style: none;
+  border-bottom: 1px solid var(--border-subtle);
+  background: color-mix(in srgb, var(--surface-sunken) 30%, transparent);
+}
+
+.tw-steps li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px 4px 6px;
+  border-radius: var(--radius-pill);
+  border: 1px solid transparent;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.tw-steps li span {
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--surface-float) 80%, transparent);
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.tw-steps li.active {
+  color: var(--text-primary);
+  border-color: var(--accent-line);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.tw-steps li.active span,
+.tw-steps li.done span {
+  background: var(--accent);
+  color: #fff;
+}
+
+.tw-steps li.done {
+  color: var(--text-secondary);
+}
+
+.tw-error {
+  margin: 12px 22px 0;
+}
+
+.tw-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 18px 22px 22px;
+}
+
+.tw-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 240px;
+}
+
+/* panoramica ---------------------------------------------------------------- */
+
+.tw-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 18px;
+  padding: 16px 18px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-subtle);
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--brand-500) 10%, transparent), transparent 55%),
+    color-mix(in srgb, var(--surface-raised) 55%, transparent);
+}
+
+.tw-hero-art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 130px;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--surface-sunken) 45%, transparent);
+}
+
+.tw-lead {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tw-lead h3 {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: 650;
+}
+
+.tw-lead p {
+  margin: 0;
+}
+
+.tw-lead-note {
+  margin-top: -2px !important;
+}
+
+.tw-eyebrow {
+  font-size: 9.5px;
+  letter-spacing: var(--tracking-cap);
+  text-transform: uppercase;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.tw-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
+.tw-field > span {
+  display: block;
+}
+
+.tw-lead .tw-field {
+  margin-top: 6px;
+}
+
+.tw-input,
+.tw-textarea {
+  width: 100%;
+  padding: 8px 11px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: color-mix(in srgb, var(--surface-sunken) 70%, transparent);
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+  font-family: inherit;
+  outline: none;
+  transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+}
+
+.tw-input:focus,
+.tw-textarea:focus {
+  border-color: var(--accent-line);
+  box-shadow: var(--ring);
+}
+
+.tw-textarea {
+  resize: vertical;
+  min-height: 150px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+
+.tw-roster {
+  margin-top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tw-roster-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tw-roster-head h3 {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 620;
+}
+
+.tw-roster-head p {
+  margin: 2px 0 0;
+}
+
+.tw-enable {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background: color-mix(in srgb, var(--surface-raised) 60%, transparent);
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.tw-enable input {
+  accent-color: var(--accent);
+}
+
+.tw-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 10px;
+}
+
+.tw-card {
+  position: relative;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-subtle);
+  background: color-mix(in srgb, var(--surface-raised) 62%, transparent);
+  transition: border-color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease);
+}
+
+.tw-card:hover {
+  border-color: var(--accent-line);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-1);
+}
+
+.tw-card-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 34px 12px 12px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  border-radius: var(--radius-lg);
+}
+
+.tw-card-avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 68px;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--surface-sunken) 50%, transparent);
+}
+
+.tw-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.tw-card-name {
+  font-weight: 620;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tw-role {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.tw-role.explorer {
+  background: color-mix(in srgb, var(--brand-500) 16%, transparent);
+  color: var(--brand-300);
+}
+
+.tw-role.reviewer {
+  background: color-mix(in srgb, var(--violet-500) 18%, transparent);
+  color: #d5c5ff;
+}
+
+.tw-role.implementer {
+  background: color-mix(in srgb, var(--mint-500) 15%, transparent);
+  color: #b9f4d6;
+}
+
+.tw-card-model {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tw-card-meta {
+  font-size: 10.5px;
+}
+
+.tw-card-remove {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.tw-card-remove:hover {
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 40%, transparent);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+}
+
+.tw-presets {
+  margin-top: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tw-preset-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+.tw-preset {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1px dashed color-mix(in srgb, var(--accent) 34%, var(--border-subtle));
+  background: color-mix(in srgb, var(--surface-raised) 45%, transparent);
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
+}
+
+.tw-preset:hover {
+  border-style: solid;
+  border-color: var(--accent-line);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.tw-preset span {
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.tw-preset small {
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+/* editor di un agente ------------------------------------------------------- */
+
+.tw-edit {
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.tw-edit-aside {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.tw-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 14px 12px 12px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-subtle);
+  background:
+    radial-gradient(90% 80% at 50% 0%, color-mix(in srgb, var(--brand-500) 16%, transparent), transparent 70%),
+    color-mix(in srgb, var(--surface-raised) 55%, transparent);
+}
+
+.tw-preview-avatar {
+  display: grid;
+  place-items: center;
+}
+
+.tw-preview-name {
+  margin-top: 2px;
+  font-weight: 650;
+  font-size: var(--text-md);
+}
+
+.tw-mascot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-subtle);
+  background: color-mix(in srgb, var(--surface-raised) 40%, transparent);
+}
+
+.tw-mascot-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tw-mascot-label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-cap);
+  color: var(--text-muted);
+}
+
+.tw-mascot-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.tw-mascot-option {
+  padding: 3px 8px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 10.5px;
+  cursor: pointer;
+}
+
+.tw-mascot-option:hover {
+  border-color: var(--accent-line);
+}
+
+.tw-mascot-option.active {
+  border-color: var(--accent-line);
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--text-primary);
+}
+
+.tw-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.tw-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+}
+
+.tw-row:has(.tw-field-wide) {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+}
+
+.tw-roles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.tw-role-option {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 11px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: color-mix(in srgb, var(--surface-raised) 45%, transparent);
+  color: var(--text-secondary);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
+}
+
+.tw-role-option strong {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.tw-role-option small {
+  font-size: 10.5px;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.tw-role-option:hover {
+  border-color: var(--accent-line);
+}
+
+.tw-role-option.active {
+  border-color: var(--accent-line);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.tw-skill-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tw-skill-chip {
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background: color-mix(in srgb, var(--surface-raised) 50%, transparent);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-family: var(--font-mono);
+  cursor: pointer;
+}
+
+.tw-skill-chip:hover {
+  border-color: var(--accent-line);
+}
+
+.tw-skill-chip.active {
+  border-color: var(--accent-line);
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--text-primary);
+}
+
+.tw-path {
+  font-size: 10.5px;
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+}
+
+.tw-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 22px 16px;
+  border-top: 1px solid var(--border-subtle);
+  background: color-mix(in srgb, var(--surface-sunken) 25%, transparent);
+}
+
+.tw-foot-hint {
+  min-width: 0;
+}
+
+.tw-foot-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+@media (max-width: 760px) {
+  .tw-hero,
+  .tw-edit {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tw-roles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tw-row,
+  .tw-row:has(.tw-field-wide) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .mc-breathe,
   .mc-eyes,

@@ -11,9 +11,10 @@ import type {
   AppInfo,
   ProviderStatus,
   RoutersStatus,
+  TeamAgentStatus,
   UpdateStatus
 } from '../../shared/ipc'
-import { Mascot, MascotDesk, MascotTeam, type MascotMood } from './components/Mascot'
+import { Mascot, MascotDesk, MascotTeam, resolveLook, type MascotMood } from './components/Mascot'
 import { Sidebar } from './components/Sidebar'
 import { baseName, formatBytes, formatTokens } from './format'
 import { runAppCommand } from './app-commands'
@@ -24,6 +25,7 @@ import { PermissionModal } from './components/PermissionModal'
 import { SetupWizard, type SetupPath } from './components/SetupWizard'
 import { ProjectWizard } from './components/ProjectWizard'
 import { SettingsDrawer } from './components/SettingsDrawer'
+import { TeamWizard } from './components/TeamWizard'
 import { ChangesPanel } from './components/ChangesPanel'
 import { WorkbenchPanel } from './components/WorkbenchPanel'
 import { ToolActivity } from './components/ToolActivity'
@@ -136,6 +138,8 @@ export default function App() {
   })
   /** The workshop scene, shown on demand from the sidebar mascot. */
   const [teamPreview, setTeamPreview] = useState(false)
+  const [teamWizardOpen, setTeamWizardOpen] = useState(false)
+  const [teamAgents, setTeamAgents] = useState<TeamAgentStatus[]>([])
   const [changesCount, setChangesCount] = useState(0)
   const [routers, setRouters] = useState<RoutersStatus | null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -303,6 +307,17 @@ export default function App() {
     }
   }, [])
 
+  // The team is drawn in the preview and in the working badge: reload it when
+  // the wizard saves or the agent edits routing.yaml.
+  const refreshTeam = useCallback(async (): Promise<void> => {
+    try {
+      const routing = await window.charliecode.routing()
+      setTeamAgents(routing.agents)
+    } catch {
+      setTeamAgents([])
+    }
+  }, [])
+
   useEffect(() => {
     void window.charliecode.info().then((value) => {
       setInfo(value)
@@ -313,7 +328,8 @@ export default function App() {
     void refreshProviders()
     void refreshSessions()
     void refreshRouters()
-  }, [refreshModels, refreshProviders, refreshRouters, refreshSessions])
+    void refreshTeam()
+  }, [refreshModels, refreshProviders, refreshRouters, refreshSessions, refreshTeam])
 
   // Saving or deleting a CLI profile changes the picker without a reload.
   useEffect(
@@ -328,9 +344,10 @@ export default function App() {
       window.charliecode.onConfigChanged(() => {
         void refreshProviders()
         void refreshModels()
+        void refreshTeam()
         void window.charliecode.info().then(setInfo)
       }),
-    [refreshProviders, refreshModels]
+    [refreshProviders, refreshModels, refreshTeam]
   )
 
   /** Asks the repository again, on the user's terms. */
@@ -1091,10 +1108,17 @@ export default function App() {
                 {runningSubagents.length > 0 ? (
                   <MascotTeam
                     width={runningSubagents.length > 1 ? 320 : 240}
-                    members={runningSubagents.map((run) => ({
-                      id: run.agentId,
-                      label: run.description
-                    }))}
+                    members={runningSubagents.map((run) => {
+                      // A team member keeps its face also while it works.
+                      const member = teamAgents.find(
+                        (agent) => agent.name === run.name || agent.id === run.name
+                      )
+                      return {
+                        id: run.agentId,
+                        label: run.description,
+                        ...(member ? { look: resolveLook(member.mascot) } : {})
+                      }
+                    })}
                   />
                 ) : (
                   <MascotDesk width={118} mood="thinking" />
@@ -1299,26 +1323,47 @@ export default function App() {
             </div>
             <MascotTeam
               width={720}
-              members={[
-                { id: 'demo-1', label: 'esplora' },
-                { id: 'demo-2', label: 'implementa' },
-                { id: 'demo-3', label: 'verifica' },
-                { id: 'demo-4', label: 'documenta' }
-              ]}
+              members={
+                teamAgents.length > 0
+                  ? teamAgents.map((agent, index) => ({
+                      id: agent.id,
+                      label: agent.name,
+                      look: resolveLook(agent.mascot, index)
+                    }))
+                  : [
+                      { id: 'demo-1', label: 'esplora' },
+                      { id: 'demo-2', label: 'implementa' },
+                      { id: 'demo-3', label: 'verifica' },
+                      { id: 'demo-4', label: 'documenta' }
+                    ]
+              }
             />
             <div className="team-preview-foot">
               <span className="muted small">
-                Un subagente = un contesto separato: legge, lavora e riporta. Charlie integra.
+                {teamAgents.length > 0
+                  ? `La tua squadra: ${teamAgents.map((agent) => agent.name).join(' · ')}`
+                  : 'Un subagente = un contesto separato: legge, lavora e riporta. Charlie integra.'}
               </span>
-              <button
-                className="primary"
-                onClick={() => {
-                  setTeamMode(true)
-                  setTeamPreview(false)
-                }}
-              >
-                Attiva Squadra
-              </button>
+              <div className="tw-foot-actions">
+                <button
+                  className="ghost"
+                  onClick={() => {
+                    setTeamPreview(false)
+                    setTeamWizardOpen(true)
+                  }}
+                >
+                  Costruisci squadra
+                </button>
+                <button
+                  className="primary"
+                  onClick={() => {
+                    setTeamMode(true)
+                    setTeamPreview(false)
+                  }}
+                >
+                  Attiva Squadra
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -1353,11 +1398,17 @@ export default function App() {
             setSettingsOpen(false)
             setProjectWizard(path)
           }}
+          onOpenTeamWizard={() => {
+            setSettingsOpen(false)
+            setTeamWizardOpen(true)
+          }}
           onCheckUpdates={() => void checkUpdates()}
           updateCheck={updateCheck}
           onError={setFatal}
         />
       )}
+
+      {teamWizardOpen && <TeamWizard onClose={() => setTeamWizardOpen(false)} />}
     </div>
   )
 }

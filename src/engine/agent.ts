@@ -19,7 +19,7 @@ import { enabledPluginIds, pluginSystemPrompt, recordTurn, PLUGIN_READ_TOOLS } f
 import { enabledUserPlugins, userPluginsSystemPrompt } from './user-plugins'
 import { skillsSystemPrompt } from './skills'
 import type { Platform } from './platform'
-import type { RoutingConfig, SubagentRole } from './routing'
+import { SUBAGENT_ROLES, type RoutingConfig, type SubagentRole } from './routing'
 import type { CliProfileInfo } from '../shared/ipc'
 import type {
   CharlieCodeConfig,
@@ -171,6 +171,8 @@ export async function runAgent(
     allow?: string[]
     system?: string
     modelKey?: string
+    /** Skill ids this turn may see and load; absent means all of them. */
+    skills?: string[]
   } = {}
 ): Promise<AgentResult> {
   const depth = options.depth ?? 0
@@ -210,7 +212,7 @@ export async function runAgent(
   // Its commands are still tools, so an implementer can run one when asked.
   const userPlugins = await enabledUserPlugins(deps.platform, workspace, deps.config)
   const userPluginPrompt = depth === 0 ? userPluginsSystemPrompt(userPlugins) : ''
-  const skillsPrompt = await skillsSystemPrompt(deps.platform, deps.workspace)
+  const skillsPrompt = await skillsSystemPrompt(deps.platform, deps.workspace, options.skills)
   // The main agent always knows what app it is running in. Subagents are scoped
   // to a piece of work and do not pay for this section.
   const selfPrompt =
@@ -337,23 +339,43 @@ export async function runAgent(
       ...(deps.appVersion ? { appVersion: deps.appVersion } : {}),
       ...(deps.applyConfig ? { applyConfig: deps.applyConfig } : {}),
       ...(planMode ? { readOnly: true } : {}),
+      ...(options.skills && options.skills.length > 0 ? { allowedSkills: options.skills } : {}),
       askPermission: deps.askPermission,
       emit,
       runSubagent: async (sub) =>
         pool.run(sub.files ?? [], async () => {
           const agentId = `agent-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
-          const name = sub.description.slice(0, 60)
-          const role = (sub.agent ?? 'explorer') as SubagentRole
+          const requested = (sub.agent ?? 'explorer').trim()
+          // A team agent is selected by its id (or its display name, since a
+          // model sometimes passes the friendly name). Unknown ids fall back to
+          // the built-in read-only explorer instead of failing the task.
+          const member = deps.routing?.enabled
+            ? deps.routing.agents.find(
+                (entry) =>
+                  entry.id === requested.toLowerCase() ||
+                  entry.name.toLowerCase() === requested.toLowerCase()
+              )
+            : undefined
+          const name = (member?.name ?? sub.description).slice(0, 60)
+          const roleValue = member?.role ?? requested
+          const role = (SUBAGENT_ROLES.includes(roleValue as SubagentRole)
+            ? roleValue
+            : 'explorer') as SubagentRole
           const profiles = deps.cliProfiles ?? []
           const profileOf = (id: string): CliProfile | undefined =>
             profiles.find((entry) => entry.profile.id === id)?.profile
           const worker = deps.config.external
           const workerProfile = worker?.id ? profileOf(worker.id) : undefined
 
-          // Backend precedence: an explicit model on the task, then the role
-          // route, then the configured CLI worker, then the default subagent
-          // model. A route that points at a missing model is ignored.
-          const route = deps.routing?.enabled ? deps.routing.roles[role] : undefined
+          // Backend precedence: an explicit model on the task, then the team
+          // member's model, then the legacy role route, then the configured
+          // CLI worker, then the default subagent model. A route that points at
+          // a missing model is ignored.
+          const route = member?.modelKey
+            ? { modelKey: member.modelKey, ...(member.effort ? { effort: member.effort } : {}) }
+            : deps.routing?.enabled
+              ? deps.routing.roles[role]
+              : undefined
           const explicit = sub.model?.trim()
           const explicitCli = explicit ? parseCliModelKey(explicit) : undefined
           const explicitProfile = explicitCli ? profileOf(explicitCli.profileId) : undefined
@@ -402,8 +424,9 @@ export async function runAgent(
                           modelKey: deps.config.agents.subagentModel ?? modelKey
                         }
 
-          // A route can pin the effort; otherwise the turn's effort carries.
-          const subEffort = route?.effort ?? request.effort
+          // A route (or the team member) can pin the effort; otherwise the
+          // turn's effort carries.
+          const subEffort = member?.effort ?? route?.effort ?? request.effort
 
           const workerModelKey =
             target.kind === 'cli'
@@ -415,7 +438,11 @@ export async function runAgent(
               ? ['read', 'ls', 'glob', 'grep', 'find', 'outline', 'skill']
               : undefined
 
-          const subSystem = `${SUBAGENT_PROMPTS[role] ?? SUBAGENT_PROMPTS.explorer!}\n\nProgetto: ${
+          const memberPrompt = member?.instructions?.trim()
+            ? `\n\nSei «${member.name}», membro della squadra configurata dall’utente. ` +
+              `Segui queste istruzioni di ruolo, senza ignorarle:\n\n${member.instructions.trim()}`
+            : ''
+          const subSystem = `${SUBAGENT_PROMPTS[role] ?? SUBAGENT_PROMPTS.explorer!}${memberPrompt}\n\nProgetto: ${
             workspace
           }${deps.projectContext ? `\n\n${deps.projectContext}` : ''}`
 
@@ -446,6 +473,7 @@ export async function runAgent(
                 agentId,
                 agentName: name,
                 ...(allow ? { allow } : {}),
+                ...(member && member.skills.length > 0 ? { skills: member.skills } : {}),
                 system: subSystem
               }
             )

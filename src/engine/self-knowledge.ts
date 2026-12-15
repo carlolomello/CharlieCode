@@ -54,7 +54,19 @@ function routingLine(routing?: RoutingConfig): string {
   const roles = Object.entries(routing.roles)
     .map(([role, route]) => `${role}→${route?.modelKey}${route?.effort ? ` (${route.effort})` : ''}`)
     .join(', ')
-  return roles ? `attivo (${roles})` : 'spento'
+  const agents = routing.agents
+    .map(
+      (agent) =>
+        `${agent.id} [${agent.name}, ${agent.role}${agent.modelKey ? `→${agent.modelKey}` : ''}${
+          agent.skills.length ? `, skill: ${agent.skills.join('/')}` : ''
+        }]`
+    )
+    .join(', ')
+  const parts = [
+    roles ? `ruoli: ${roles}` : '',
+    agents ? `squadra: ${agents}` : ''
+  ].filter(Boolean)
+  return parts.length > 0 ? `attivo (${parts.join(' · ')})` : 'spento'
 }
 
 export function selfKnowledgePrompt(
@@ -80,6 +92,16 @@ export function selfKnowledgePrompt(
         '   roles:',
         '     explorer: { model: provider::model, effort: low }',
         '     implementer: { model: "cli:<profilo>::<modello>" }',
+        '   agents:  # squadra libera, un agente per voce; l’id si usa nel campo `agent` di task',
+        '     - id: analista',
+        '       name: Analista',
+        '       role: reviewer  # explorer/reviewer = sola lettura, implementer = scrive',
+        '       model: provider::model',
+        '       effort: low',
+        '       skills: [code-review]',
+        '       instructions: agents/analista.md  # relativo a .charliecode/',
+        '       mascot: { skin: skin3, hairStyle: bun, shirt: shirt3, accessory: bindi }',
+        '   L’utente può costruire la squadra anche dall’interfaccia (Impostazioni → Costruisci squadra).',
         '5. Chiavi API e nuovi provider: guida l’utente in Impostazioni. Nuovi profili CLI: Impostazioni → CLI esterne (Analizza --help). Non modificare credentials.json.'
       ]
     : [
@@ -95,14 +117,14 @@ export function selfKnowledgePrompt(
     `- App: ${configPath} — provider OpenAI-compatible, modello predefinito, effort, fallback, override per modello, agenti, plugin, CLI worker.`,
     `- Credenziali: ${credentialsPath} — le scrive solo l’utente. Non leggerle, non stamparle, non proporre di incollarle in chat.`,
     `- CLI esterne: ${cliDir}/<id>.json — profili definiti dall’utente: comando, argv, modelli, effort, output. Non esistono preset di prodotto.`,
-    `- Routing subagenti: <progetto>/.charliecode/routing.yaml — explorer, reviewer e implementer, con modello nativo o CLI.`,
+    `- Routing e squadra subagenti: <progetto>/.charliecode/routing.yaml — ruoli explorer/reviewer/implementer e agente liberi in \`agents\` (nome, modello, skill, mascotte); le istruzioni di ogni agente stanno in .charliecode/agents/<id>.md.`,
     '- Progetto: AGENTS.md / CHARLIECODE.md / CLAUDE.md, .charliecode/memory.md, .charliecode/skills/.',
     `- Skill globali: ${globalSkillsDir(platform)}.`,
     '',
     '### Come sei fatto',
     '- Backend: modelli nativi via API OpenAI-compatible oppure CLI esterne. La conversazione è una sola: cambiando backend il contesto resta (briefing riassunto o resume nativo).',
     '- Tool: read, ls, glob, grep, find (indice locale con ranking), outline (mappa delle definizioni), write, edit, bash, task, skill. I plugin aggiungono remember, suggest_setup, fetch_url.',
-    '- Multi-agente: `task` con ruoli explorer (legge), reviewer (analizza), implementer (scrive). Plan mode propaga la sola lettura.',
+    '- Multi-agente: `task` con ruoli explorer (legge), reviewer (analizza), implementer (scrive), oppure con l’id di un agente della squadra configurata dall’utente. Plan mode propaga la sola lettura.',
     '- Contesto: cronologia canonica per sessione, compattazione reversibile, sidecar `.context.json`.',
     '- Permessi: ogni scrittura mostra un diff e chiede conferma; i comandi bash si approvano per prefisso.',
     '',
@@ -208,6 +230,13 @@ export function formatAppState(input: AppStateInput): string {
   lines.push('', `routing subagenti: ${routingLine(input.routing)}`)
   if (input.routing?.source) lines.push(`routing file: ${input.routing.source}`)
   if (input.routing?.error) lines.push(`routing errore: ${input.routing.error}`)
+  for (const agent of input.routing?.agents ?? []) {
+    lines.push(
+      `- agente ${agent.id} (${agent.name}) · ruolo=${agent.role} · modello=${agent.modelKey ?? '(fallback)'}` +
+        `${agent.effort ? ` · effort=${agent.effort}` : ''} · skill=${agent.skills.join(', ') || '(tutte)'}` +
+        `${agent.instructionsFile ? ` · istruzioni=${agent.instructionsFile}` : ''}`
+    )
+  }
 
   const skills = input.skills ?? []
   lines.push('', `skill: ${skills.map((skill) => `${skill.id} (${skill.source})`).join(', ') || '(nessuna)'}`)

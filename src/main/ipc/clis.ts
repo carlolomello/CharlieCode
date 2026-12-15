@@ -27,7 +27,12 @@ import {
   runExternalAgent,
   searchBinaries
 } from '../../engine/external-agents'
-import { ensureRoutingFile, readRouting } from '../../engine/routing'
+import {
+  ensureRoutingFile,
+  parseTeamInput,
+  readRouting,
+  saveTeam as saveTeamFile
+} from '../../engine/routing'
 import type { CharlieCodeConfig, ExternalWorkerConfig } from '../../engine/types'
 import type {
   CliConnectReport,
@@ -35,9 +40,10 @@ import type {
   CliPreviewPayload,
   CliProfilesStatus,
   CliTestResult,
-  RoutingStatus
+  RoutingStatus,
+  TeamSavePayload
 } from '../../shared/ipc'
-import { notifyModelsChanged } from '../events'
+import { notifyConfigChanged, notifyModelsChanged } from '../events'
 import { platform } from '../platform'
 
 /**
@@ -102,6 +108,17 @@ const routingStatus = async (): Promise<RoutingStatus> => {
           ]
         : []
     ),
+    agents: routing.agents.map((agent) => ({
+      id: agent.id,
+      name: agent.name,
+      role: agent.role,
+      skills: agent.skills,
+      ...(agent.modelKey ? { modelKey: agent.modelKey } : {}),
+      ...(agent.effort ? { effort: agent.effort } : {}),
+      ...(agent.instructionsFile ? { instructionsFile: agent.instructionsFile } : {}),
+      ...(agent.instructions ? { instructions: agent.instructions } : {}),
+      ...(agent.mascot ? { mascot: agent.mascot } : {})
+    })),
     ...(routing.source ? { source: routing.source } : {}),
     ...(routing.error ? { error: routing.error } : {})
   }
@@ -116,6 +133,29 @@ ipcMain.handle('charliecode:routing:open', async (): Promise<RoutingStatus> => {
   if (error) throw new Error(error)
   return routingStatus()
 })
+
+ipcMain.handle(
+  'charliecode:team:save',
+  async (_event, payload: TeamSavePayload): Promise<RoutingStatus> => {
+    const { config } = await loadConfig(platform)
+    // The renderer is untrusted: the engine re-validates every draft.
+    const input = parseTeamInput(payload)
+    await saveTeamFile(config.workspace, platform.homeDir, input)
+
+    // The lead is the agent the user talks to: its model is the app default
+    // for new chats. The topbar picker still overrides it for a single chat.
+    if (payload?.leadModel !== undefined) {
+      const lead = typeof payload.leadModel === 'string' ? payload.leadModel.trim() : ''
+      const next: CharlieCodeConfig = { ...config }
+      if (lead) next.defaultModel = lead
+      else delete next.defaultModel
+      await saveConfig(platform, next)
+      notifyModelsChanged()
+    }
+    notifyConfigChanged()
+    return routingStatus()
+  }
+)
 
 ipcMain.handle('charliecode:clis:search', async (_event, query: string) => {
   const { config } = await loadConfig(platform)

@@ -91,6 +91,8 @@ export interface ToolRuntime {
   askPermission: (request: PermissionRequest) => Promise<PermissionDecision>
   emit: (event: EngineEvent) => void
   runSubagent: (request: SubagentRequest) => Promise<SubagentResult>
+  /** Skills a subagent may load; absent means every installed skill. */
+  allowedSkills?: string[]
   /** Snapshot of the app configuration, for the self-configuration tool. */
   config?: CharlieCodeConfig
   /** Native models available in this turn: the valid keys for a config patch. */
@@ -895,6 +897,16 @@ export function buildTools(runtime: ToolRuntime) {
     }
   })
 
+  const teamAgents = runtime.routing?.enabled ? runtime.routing.agents : []
+  const teamHint =
+    teamAgents.length > 0
+      ? ` Squadra configurata dall’utente: ${teamAgents
+          .map(
+            (agent) =>
+              `${agent.id} (${agent.name}, ${agent.role}${agent.skills.length ? `, skill: ${agent.skills.join('/')}` : ''})`
+          )
+          .join('; ')}. Usa l’id dell’agente in \`agent\` quando il lavoro corrisponde al suo ruolo.`
+      : ''
   const task = allowTask
     ? defineTool(runtime, {
         name: 'task',
@@ -905,14 +917,17 @@ export function buildTools(runtime: ToolRuntime) {
           'Puoi chiamarlo più volte nello stesso turno per lavorare in parallelo, ma solo su file ' +
           'disgiunti: dichiara in `files` i file che quel lavoro toccherà, così l’app non fa mai ' +
           'girare due subagenti sullo stesso file. Deploy/publish/push vanno eseguiti una volta ' +
-          'sola da te, dopo che hanno finito.',
+          'sola da te, dopo che hanno finito.' +
+          teamHint,
         schema: z.object({
           description: z.string().describe('Titolo breve del lavoro (3-6 parole)'),
           prompt: z.string().describe('Istruzioni complete e autonome per il subagente'),
           agent: z
-            .enum(['explorer', 'reviewer', 'implementer'])
+            .string()
             .optional()
-            .describe('explorer = sola lettura, reviewer = analisi, implementer = può scrivere'),
+            .describe(
+              'explorer = sola lettura, reviewer = analisi, implementer = può scrivere, oppure l’id di un agente della squadra configurata'
+            ),
           model: z.string().optional().describe('modelKey alternativo per questo subagente'),
           files: z
             .array(z.string())
@@ -1109,6 +1124,16 @@ export function buildTools(runtime: ToolRuntime) {
         id: z.string().min(1).describe('id della skill, come elencato nel system prompt')
       }),
       run: async ({ id }) => {
+        // A team agent sees and loads only the skills assigned to it.
+        const allowed = runtime.allowedSkills
+        if (allowed && allowed.length > 0) {
+          const normalized = allowed.map((entry) => entry.toLowerCase())
+          if (!normalized.includes(id.toLowerCase())) {
+            throw new Error(
+              `La skill "${id}" non è assegnata a questo agente. Disponibili: ${allowed.join(', ')}.`
+            )
+          }
+        }
         const found = await readSkill(runtime.platform, runtime.workspace, id)
         if (!found) {
           const available = await listSkills(runtime.platform, runtime.workspace)

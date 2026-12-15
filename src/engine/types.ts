@@ -8,6 +8,41 @@
 
 export type EffortLevel = 'none' | 'low' | 'high' | 'max'
 
+/** Behaviour of a `task` subagent: explorer/reviewer read, implementer writes. */
+export type SubagentRole = 'explorer' | 'reviewer' | 'implementer'
+
+export type MascotSkin = 'skin' | 'skin2' | 'skin3' | 'skin4' | 'skin5'
+export type MascotHair = 'hair' | 'hair2' | 'hair3'
+export type MascotShirt = 'shirt' | 'shirt2' | 'shirt3' | 'shirt4'
+export type MascotHairStyle = 'short' | 'buzz' | 'curly' | 'bun' | 'straight'
+export type MascotAccessory = 'none' | 'bindi' | 'turban' | 'conical' | 'wrap'
+
+/**
+ * The look of a team member, stored in `routing.yaml` so the team scene shows
+ * the same people the user built in the wizard.
+ */
+export interface TeamMascot {
+  species?: 'human' | 'alien'
+  skin?: MascotSkin
+  hair?: MascotHair
+  shirt?: MascotShirt
+  hairStyle?: MascotHairStyle
+  accessory?: MascotAccessory
+}
+
+/** One agent as the wizard sends it, before the engine writes the files. */
+export interface TeamAgentDraft {
+  id?: string
+  name: string
+  role: SubagentRole
+  modelKey?: string
+  effort?: EffortLevel
+  skills?: string[]
+  /** Markdown body; written to `.charliecode/agents/<id>.md` when non-empty. */
+  instructions?: string
+  mascot?: TeamMascot
+}
+
 export type ProviderKind = 'router' | 'direct'
 
 export interface ProviderConfig {

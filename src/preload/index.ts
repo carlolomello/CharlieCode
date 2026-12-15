@@ -28,6 +28,7 @@ import type {
   RoutersStatus,
   RoutingStatus,
   SkillInfo,
+  TeamSavePayload,
   WorkspaceChange,
   WorkspaceChanges,
   WorkspaceDirListing,
@@ -250,7 +251,9 @@ const api: CharlieCodeApi = {
     ipcRenderer.invoke('charliecode:clis:set-worker', worker) as Promise<CliProfilesStatus>,
 
   routing: () => ipcRenderer.invoke('charliecode:routing:status') as Promise<RoutingStatus>,
-  openRouting: () => ipcRenderer.invoke('charliecode:routing:open') as Promise<RoutingStatus>
+  openRouting: () => ipcRenderer.invoke('charliecode:routing:open') as Promise<RoutingStatus>,
+  saveTeam: (payload: TeamSavePayload) =>
+    ipcRenderer.invoke('charliecode:team:save', payload) as Promise<RoutingStatus>
 }
 
 contextBridge.exposeInMainWorld('charliecode', api)

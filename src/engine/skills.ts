@@ -148,9 +148,15 @@ export async function readSkill(
  */
 export async function skillsSystemPrompt(
   platform: Platform,
-  workspace?: string
+  workspace?: string,
+  /** When set, only these skill ids are offered (a team agent's own skills). */
+  only?: string[]
 ): Promise<string> {
-  const skills = await listSkills(platform, workspace)
+  const all = await listSkills(platform, workspace)
+  // An empty list on a team agent means "no restriction", not "no skills":
+  // a member that never picked skills should still work like a normal subagent.
+  const wanted = only && only.length > 0 ? new Set(only.map((id) => id.toLowerCase())) : undefined
+  const skills = wanted ? all.filter((skill) => wanted.has(skill.id.toLowerCase())) : all
   if (skills.length === 0) return ''
 
   return [

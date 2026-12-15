@@ -1,4 +1,13 @@
-import type { CliFinding, CliIntrospection, IncomingAttachment } from '../engine/types'
+import type {
+  CliFinding,
+  CliIntrospection,
+  IncomingAttachment,
+  SubagentRole,
+  TeamAgentDraft,
+  TeamMascot
+} from '../engine/types'
+
+export type { SubagentRole, TeamAgentDraft, TeamMascot }
 import type { Session, SessionSummary } from '../engine/session-types'
 
 export type { CliIntrospection }
@@ -279,6 +288,8 @@ export interface CharlieCodeApi {
   routing(): Promise<RoutingStatus>
   /** Creates the routing template if missing and opens it in the editor. */
   openRouting(): Promise<RoutingStatus>
+  /** Saves the team built by the wizard (yaml + agent .md files). */
+  saveTeam(payload: TeamSavePayload): Promise<RoutingStatus>
   /** Finds commands on this machine while the user types a name. */
   searchCliCommands(query: string): Promise<CliCommandMatch[]>
   /** Reads the CLI's own `--help` and proposes a profile for it. */
@@ -345,10 +356,34 @@ export interface CliProfilesStatus {
 export interface RoutingStatus {
   enabled: boolean
   roles: { role: string; modelKey: string; effort?: EffortLevel }[]
+  /** Free team built with the wizard. */
+  agents: TeamAgentStatus[]
   /** File that was read, when it exists. */
   source?: string
   /** Parse or validation problem; routing stays off. */
   error?: string
+}
+
+export interface TeamAgentStatus {
+  id: string
+  name: string
+  role: SubagentRole
+  modelKey?: string
+  effort?: EffortLevel
+  skills: string[]
+  instructionsFile?: string
+  instructions?: string
+  mascot?: TeamMascot
+}
+
+export interface TeamSavePayload {
+  enabled: boolean
+  agents: TeamAgentDraft[]
+  /**
+   * Model of the main agent (the one the user talks to), saved as the app
+   * default for new chats. Omitted = leave it as is; null/empty = clear it.
+   */
+  leadModel?: string | null
 }
 
 export interface CliPreviewPayload {

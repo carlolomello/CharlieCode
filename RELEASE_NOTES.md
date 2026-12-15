@@ -4,9 +4,9 @@ CharlieCode is a desktop coding agent with a multi-agent engine: it reads your p
 
 | Platform | File |
 | --- | --- |
-| macOS · Apple Silicon (M1–M4) | `CharlieCode-0.0.9-arm64.dmg` |
-| macOS · Intel | `CharlieCode-0.0.9.dmg` |
-| Windows · x64 | `CharlieCode-Setup-0.0.9.exe` |
+| macOS · Apple Silicon (M1–M4) | `CharlieCode-0.1.0-arm64.dmg` |
+| macOS · Intel | `CharlieCode-0.1.0.dmg` |
+| Windows · x64 | `CharlieCode-Setup-0.1.0.exe` |
 
 No Apple Developer ID and no code signing certificate, so both platforms warn on first launch:
 
@@ -19,6 +19,15 @@ No Apple Developer ID and no code signing certificate, so both platforms warn on
 2. **⚙ Provider e chiavi** → add a provider. A local router (FreeLLMAPI, LM Studio, any OpenAI-compatible `…/v1`) needs only its URL; a hosted one needs a key.
 3. A router collapses to a single entry — **Automatico (il router sceglie il modello)** — and picks per request. Tick *mostra tutti i modelli del router* to choose by hand.
 4. Open a project, then ask. **Plan** explores and reports; **Build** writes, always with a diff and a permission prompt.
+
+## Changes in 0.1.0
+
+- **Costruisci la squadra con un wizard visuale:** da **Impostazioni → Progetto → Squadra e routing** (o dal riquadro «La squadra di Charlie») si apre un percorso a due passi: panoramica della squadra e scheda del singolo agente. Ogni membro ha un nome, un id usato dal modello, un ruolo (Esploratore, Analista/Revisore, Sviluppatore), il suo modello, il livello di ragionamento, le skill consentite e un file `.md` di istruzioni.
+- **Un modello per agente:** ogni membro può usare un modello nativo diverso (ChatGPT, Claude, Gemini, DeepSeek…) o una CLI esterna con il suo modello; il caposquadra (Charlie) ha il suo modello, salvato come predefinito per le nuove chat. Senza scelta l’agente eredita worker o modello predefinito, come prima.
+- **Mascotte personalizzabile:** per ogni agente si sceglie carnagione, capelli, colore, accessorio, maglia e specie (umano o collega), con anteprima dal vivo. La stessa faccia compare nei ritratti del wizard, nel riquadro della squadra e accanto ai worker mentre lavorano.
+- **Skill dedicate al singolo agente:** le skill spuntate nella scheda sono le uniche che quell’agente vede nel prompt e può caricare con il tool `skill`. Nessuna spunta = tutte le skill installate, come prima.
+- **I file restano semplici:** il wizard scrive `.charliecode/routing.yaml` (sezione `agents:`), i file `.charliecode/agents/<id>.md` e conserva gli eventuali ruoli legacy `explorer`/`reviewer`/`implementer`. Tutto è modificabile a mano; gli agenti si scelgono in `task` passando il loro id (o il nome).
+- **Il modello conosce la squadra:** il tool `task` elenca i membri disponibili con ruolo e skill, e il prompt di sistema descrive il file e il formato, così Charlie delega all’agente giusto.
 
 ## Changes in 0.0.9
 
