@@ -1,11 +1,20 @@
 # CharlieCode
 
-**A desktop coding agent with a real GUI.** Point it at a folder, describe what you want, and it reads your code, edits files, runs commands and reports back — showing every diff before it touches disk.
+**A desktop coding agent with a real GUI and a team you design.** Point it at a folder, describe what you want, and it plans, reads your code, edits files, runs commands and reports back — showing every diff before it touches disk.
 
-No terminal, no account, no subscription. Models are free by default through [FreeLLMAPI](https://github.com/tashfeenahmed/freellmapi); any OpenAI-compatible endpoint works too, and your keys never leave your machine.
+No terminal, no account, no subscription, no lock-in. Models are free by default through [FreeLLMAPI](https://github.com/tashfeenahmed/freellmapi); any OpenAI-compatible endpoint works too, from cloud providers to local Ollama, and your keys never leave your machine.
 
 [![Download](https://img.shields.io/badge/download-installers-brightgreen)](https://github.com/carlolomello/CharlieCode/releases/latest)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
+
+**Why CharlieCode stands out**
+
+- **A real agent team, not just parallel calls.** Build named agents in a visual wizard: each one gets its own model, effort, skills, Markdown instructions and mascot. Save teams that work in every project or teams that belong to a single repository.
+- **Bring your own backend — including the CLI you already pay for.** Native OpenAI-compatible models and agent CLIs (`opencode`, Codex, Claude Code, custom wrappers) live in the same picker, in the same thread, with the same project context.
+- **Safe by design.** Plan mode is read-only, every change is a diff first, and destructive actions pass a permission gate with *allow once*, *allow always* and *deny*.
+- **Fast on large repositories.** A local BM25 index powers `find` and `outline`; context is budgeted instead of truncated. No embedding service or extra key needed.
+- **Local-first and private.** Keys stay in a local `600` file or env vars, there is no CharlieCode cloud, and the renderer is sandboxed behind a typed bridge.
+- **An interface that feels alive.** Glass surfaces, aurora light and neon accents, a responsive layout and a cartoon mascot that sits at his desk and supervises the team while it works.
 
 ---
 
@@ -15,9 +24,9 @@ Grab the installer from the [latest release](https://github.com/carlolomello/Cha
 
 | Platform | File | Notes |
 | --- | --- | --- |
-| macOS · Apple Silicon | [`CharlieCode-0.0.8-arm64.dmg`](https://github.com/carlolomello/CharlieCode/releases/download/v0.0.8/CharlieCode-0.0.8-arm64.dmg) | M1/M2/M3/M4 |
-| macOS · Intel | [`CharlieCode-0.0.8.dmg`](https://github.com/carlolomello/CharlieCode/releases/download/v0.0.8/CharlieCode-0.0.8.dmg) | x64 |
-| Windows · x64 | [`CharlieCode-Setup-0.0.8.exe`](https://github.com/carlolomello/CharlieCode/releases/download/v0.0.8/CharlieCode-Setup-0.0.8.exe) | NSIS installer, choose the folder |
+| macOS · Apple Silicon | [`CharlieCode-0.2.0-arm64.dmg`](https://github.com/carlolomello/CharlieCode/releases/download/v0.2.0/CharlieCode-0.2.0-arm64.dmg) | M1/M2/M3/M4 |
+| macOS · Intel | [`CharlieCode-0.2.0.dmg`](https://github.com/carlolomello/CharlieCode/releases/download/v0.2.0/CharlieCode-0.2.0.dmg) | x64 |
+| Windows · x64 | [`CharlieCode-Setup-0.2.0.exe`](https://github.com/carlolomello/CharlieCode/releases/download/v0.2.0/CharlieCode-Setup-0.2.0.exe) | NSIS installer, choose the folder |
 
 macOS builds are **ad-hoc signed, not notarized**, so Gatekeeper blocks the first launch. Right-click the app → **Open** → **Open**, or:
 
@@ -69,6 +78,8 @@ pnpm dev           # app with HMR
 - **Plans before it writes.** Flip the topbar switch to **Piano**: the agent explores the project read-only and comes back with a concrete plan (files, steps, risks). One click on **▶ Esegui il piano** switches to **Build** and implements it.
 - **Shows the code it changes.** Every `write`/`edit` produces a unified diff in the chat — you see the change *before* it lands on disk.
 - **Multi-agent by design.** The `task` tool spawns isolated subagents with their own context (`explorer` read-only, `reviewer`, `implementer`), several in parallel, each with its own live activity card. The main agent gets a compact report back. Each card reports the worker's time and tokens, a worker that is stuck can be stopped on its own without killing the others, and a worker that fails is reported alone instead of failing the wave.
+- **A team you build visually.** Open the team wizard and give every member a name, a role, its own model (native or CLI), effort, the skills it may use, a Markdown file of instructions and a custom mascot. Choose the team from the topbar before or during a chat; keep generic teams for every project and specialized teams for one repository, and edit or delete any of them later from settings.
+- **A futuristic workspace.** A modern glass theme with aurora light, subtle grid and neon accents runs across the whole app — chat, settings, wizard and team picker — with a responsive layout for narrow windows and reduced-motion support.
 - **Ask before it acts.** Destructive tools hit a permission gate: *allow once*, *allow always* (per tool, or per command prefix for `bash`), *deny*. Revocable from the settings drawer.
 - **Plugins you write or install.** Beyond the three shipped ones, a plugin is a folder with a `plugin.json`: instructions for the agent and, optionally, commands that become tools. Create the template from the drawer, edit it, or install one from a git repository. A plugin's command goes through the same permission gate as `bash` — no dependency to install and no code executed at startup.
 - **Remembers the project.** Every chat is a saved session tied to a folder; the full model context (tool calls included) is persisted, so resuming actually continues instead of replaying a transcript.
@@ -161,7 +172,9 @@ The engine never imports Electron, reads platform details through an injected `p
 ## The window
 
 - **Searchable model picker.** The topbar picker filters by model, provider or key as you type; ↑/↓ and Enter switch without touching the mouse. A router that exposes hundreds of models is no longer a long scroll.
-- **Tabbed settings.** ⚙ Impostazioni is six tabs — Modelli, Plugin, Progetto, Skill, Permessi, Istruzioni — so the last one is one click away instead of below everything else.
+- **Team picker in the topbar.** Choose the active team before a chat starts or mid-conversation. Global teams and the open project's teams are listed separately, with agent previews, and *Automatica* falls back to the first enabled team.
+- **Grouped settings.** ⚙ Impostazioni is organised into four groups — Connessioni, Progetto, Estensioni, Sicurezza — with one section at a time: Modelli, Plugin, Progetto, Skill, Permessi, Istruzioni. Team cards in Progetto have **Modifica** and **Elimina** actions, and the wizard opens straight on that team.
+- **A modern visual language.** Aurora gradients, a faint technical grid, glass panels, neon cyan/violet highlights and soft glow on controls give the app a current, distinctive look. The layout adapts to narrow windows: the team picker becomes a bottom sheet, the team library switches to one column, wizard header/footer compact and the sidebar narrows. Animations stop with *reduce motion*.
 - **Right workbench.** ◫ Pannello opens *Anteprima*, *Codice* and *Browser* next to the chat: the dev-server URL detected from `package.json` (remembered per project), a read-only tree of the project with numbered lines, and an address bar for everything else. Each one is a sandboxed frame, so a page can never reach the app bridge; a site that refuses to be framed opens in the real browser instead.
 - **History by day.** Chats in the sidebar are grouped under *Oggi*, *Ieri*, *Ultimi 7 giorni* and *Più vecchie*, inside their project.
 - **Keyboard.** ⌘N / Ctrl+N new chat, ⌘K / Ctrl+K search chats, ⌘, / Ctrl+, settings, Esc closes the topmost panel, Enter sends.
@@ -170,7 +183,59 @@ The engine never imports Electron, reads platform details through an injected `p
 
 Charlie is a cartoon developer drawn as SVG: round glasses, a soft gradient shirt, brown trousers and white shoes, a slow breath and a blink. He walks across the sidebar every so often, thinks while the model is working, and sits down at his PC when a turn is running — coffee steam included.
 
-When a turn spawns subagents, the scene becomes a workshop: Charlie stands behind them and cracks a whip, while each running `task` is a different worker at its own desk — shoulders, elbows, hands on the keyboard — typing and sweating until the subagent reports back. The team is a mix on purpose: different skin tones, hair and shirts, and a detail each (a gold chain, a headwrap, a bindi, a conical hat, a turban), plus a grey colleague from another planet when the team grows. The whip, the typing and the sweat drops are separate animations with staggered delays, so the scene never looks like a frozen frame; with *reduce motion* on, everything stops. One worker per running subagent, six at most.
+When a turn spawns subagents, the scene becomes a workshop: Charlie stands behind them and cracks a whip, while each running `task` is a different worker at its own desk — shoulders, elbows, hands on the keyboard — typing and sweating until the subagent reports back. The team is a mix on purpose: different skin tones, hair and shirts, and a detail each (a gold chain, a headwrap, a bindi, a conical hat, a turban), plus a grey colleague from another planet when the team grows. The whip, the typing and the sweat drops are separate animations with staggered delays, so the scene never looks like a frozen frame; with *reduce motion* on, everything stops. One worker per running subagent, six at most. When you build a team in the wizard, each agent keeps its own face in the team preview and while it works.
+
+---
+
+## Teams
+
+CharlieCode lets you design the agent team instead of settling for three fixed roles.
+
+### What a member has
+
+| Field | What it controls |
+| --- | --- |
+| **Name and id** | The id is what the model passes to `task`; the name is what you see on cards and in the workshop. |
+| **Behaviour** | *Esploratore* (read-only), *Analista / revisore* (read-only review), *Sviluppatore* (can write and run commands). |
+| **Model and effort** | Any native model or CLI profile, plus its own effort level. Without a choice the agent inherits the worker or the default model. |
+| **Skills** | Tick the skills this agent may see and load. A selected list restricts the agent to those skills; an empty list gives it all installed skills. |
+| **Instructions** | A `.charliecode/agents/<id>.md` file appended to that agent's prompt. Edit it in the wizard or by hand. |
+| **Mascot** | Skin, hair style and color, shirt, accessory and species (human or a colleague from another planet). |
+
+### Global teams vs project teams
+
+| Scope | File | Where it appears |
+| --- | --- | --- |
+| **Global** | `~/.charliecode/routing.yaml` | Every project. Good for a generic team: analyst, developer, reviewer, tester. |
+| **Project** | `<project>/.charliecode/routing.yaml` | Only the project that owns the file. Good for a team that knows this codebase. |
+
+Files of other projects are never read, so their teams can never leak into the picker. The topbar selector groups **Questo progetto** and **Tutti i progetti**, and the choice is remembered between launches. The wizard and **⚙ Impostazioni → Progetto** let you create, modify and delete any team; deleting one also removes the `.md` files used only by it.
+
+### File format
+
+```yaml
+enabled: true
+teams:
+  - id: backend-api
+    name: Backend API
+    enabled: true
+    agents:
+      - id: analista
+        name: Analista
+        role: reviewer
+        model: openai::gpt-4.1
+        effort: low
+        skills: [code-review]
+        instructions: agents/analista.md
+        mascot: { skin: skin3, hairStyle: bun, shirt: shirt3, accessory: bindi }
+      - id: dev
+        name: Dev
+        role: implementer
+        model: cli:opencode::gpt-5
+        instructions: agents/dev.md
+```
+
+The older flat `agents:` and `roles:` shapes are still read, and saving a team preserves existing role routes. Everything is plain YAML and Markdown: editable by hand, committable, reviewable.
 
 ---
 
@@ -321,13 +386,16 @@ What that means in practice:
 
 A worker that breaks cannot take the wave with it: every worker catches its own failure, closes its card with the real reason, and stays retryable. A CLI that is not multi-instance — the usual case, it holds a lock or one local store — makes the whole wave fail at once, so the first contention is detected (`another instance`, a lock, `resource busy`, a port in use) and the failed items are run again one at a time while the rest of the turn continues in sequence. When the workers fail, the integration's answer is still the turn's answer: the transcript carries a warning with the first real error instead of declaring every worker failed. The same gate serializes CLI `task` subagents: the first worker that hits the lock makes this turn's CLI workers run one at a time, and the one that hit it is retried alone.
 
-### Routing per ruolo (opzionale)
+### Teams and routing (optional)
 
-By default every `task` subagent uses the main model, or the configured CLI worker. A project can override that per role in `.charliecode/routing.yaml` — **⚙ Impostazioni → Progetto** shows the current routes and creates the template:
+By default every `task` subagent uses the main model, or the configured CLI worker. You can override that at three levels, all in `routing.yaml` — the wizard writes the first one for you:
+
+1. **A team member** picks its own model, effort and skills (see [Teams](#teams)). A chosen team is selected from the topbar picker, before or during a chat.
+2. **A named team** groups agents with a scope: global for every project, project for the open folder only. Multiple teams can coexist in the same file under `teams:`.
+3. **Legacy roles** still work for the three built-in behaviours:
 
 ```yaml
 enabled: true
-
 roles:
   explorer:
     model: cheap::fast-model
@@ -398,6 +466,8 @@ Rules worth knowing:
 | **Diffs** | Unified diff before every write, rendered inline. If the folder is not a git repository, the panel offers `git init` (no commit, no staged files). |
 | **Permissions** | Ask-first for destructive tools, with allow-always per tool and per command prefix. |
 | **Subagents** | Parallel, isolated, role-scoped, depth 2. |
+| **Teams** | Visual wizard for named agent teams: per-agent model, effort, skills, `.md` instructions and mascot. Global teams for every project, project teams for the open repository only. Create, edit and delete from the wizard or settings; select the active team from the topbar. |
+| **Settings** | Four groups: connections, project, extensions and security. Team management lives under Project. |
 | **Model picker** | Grouped by provider, `gratis ·` marks free models, one entry per router. CLI profiles appear in the same list, with their own model selector when the CLI exposes one. Each row has a `☆` star: starred models sit in a **Preferiti** group at the top of the list, so a long catalog does not have to be searched every time. The backend you used last is restored at startup, and each CLI keeps its own model, so a restart does not leave you with nothing selected. |
 | **Effort** | Per model: `default` / `low` / `high` / `max`, forwarded as `reasoning_effort`. Non-reasoning models only offer `default`. |
 | **Attachments** | Drag, paste or **+ Allega**. Images go to vision models; documents are inlined as fenced blocks. |
@@ -468,7 +538,10 @@ Everything lives in `~/.charliecode/` (override with `CHARLIECODE_CONFIG_DIR`):
 | `sessions/` | one JSONL per chat + its context sidecar |
 | `probe-report.json` | last capability probe |
 | `AGENTS.md` | global instructions injected into every project |
-| `.charliecode/routing.yaml` (project) | optional per-role models/effort for `task` subagents |
+| `routing.yaml` | global teams usable in every project, plus legacy role routes |
+| `agents/` | global agents' `.md` instruction files (next to global routing) |
+| `.charliecode/routing.yaml` (project) | project-only teams and role routes for `task` subagents |
+| `.charliecode/agents/` (project) | project agents' `.md` instruction files, committable |
 
 | Variable | Effect |
 | --- | --- |
@@ -515,7 +588,8 @@ src/
                contention detection and the sequential fallback for a CLI that
                cannot host two processes
     cli-sessions   whether a CLI still holds the conversation for a workspace
-    routing    optional per-role models/effort for subagents
+    routing    named teams (global or project), per-agent model/skills/.md,
+               legacy per-role routes, save/delete with scope isolation
     tools      read/ls/glob/grep/find/outline/write/edit/bash/task
     tool-paths / tool-safety  path resolution, sandbox checks, sensitive files
     diff       unified diff generation
@@ -526,7 +600,8 @@ src/
   main/       Electron main process, IPC, abort controllers
   preload/    typed contextBridge
   shared/     IPC types
-  renderer/   React 19 + Vite (chat, markdown renderer, tool cards, diff viewer, mascot)
+  renderer/   React 19 + Vite (chat, markdown renderer, tool cards, diff viewer, mascot,
+              team wizard, team picker); theme.css holds the futuristic visual layer
               hooks/useChat keeps the conversation state out of App.tsx
 scripts/      mock OpenAI-compatible router (tests, CI), mascot preview
 ```
@@ -579,6 +654,9 @@ The goal is a GUI equivalent of a terminal coding agent, with multi-agent work m
 - [x] One retry for a subagent that failed before doing anything, so a rate limit does not lose the work
 - [x] Plan mode propagates: subagents cannot write either
 - [x] Per-role model and effort for subagents, opt-in via `.charliecode/routing.yaml`
+- [x] Visual team wizard: named agents with their own model, effort, skills, Markdown instructions and mascot
+- [x] Global teams for every project and project teams visible only in their repository
+- [x] Topbar team picker before or during a chat, plus edit/delete from the wizard and settings
 - [ ] Git worktree isolation for parallel writers
 
 **CLI backends (done)**
@@ -610,9 +688,10 @@ The goal is a GUI equivalent of a terminal coding agent, with multi-agent work m
 - [x] Markdown rendering with code blocks and copy
 - [x] Chat search, per-chat drafts, and a `git init` proposal when the folder is not a repository
 - [x] Streaming Markdown that does not block the composer
+- [x] Self-update from GitHub releases, with download progress, hash check and backup
+- [x] Futuristic glass/aurora theme, responsive layout and reduced-motion support
 - [ ] `safeStorage` for credentials instead of a `600` JSON file
-- [ ] Code signing / notarization, auto-update
-- [ ] Theming
+- [ ] Code signing / notarization
 
 **Phase 6 — browser control (last)**
 
@@ -643,14 +722,14 @@ No test touches your real configuration: `CHARLIECODE_CONFIG_DIR` points at a te
 
 Releases are built by `.github/workflows/release.yml` on real macOS and Windows runners. The `publish` job downloads both artifacts and attaches them to the tag's release, so the ~120 MB installers never pass through a manual upload.
 
-The version is **0.0.8**. A build whose installers are not on the release page yet is published with the workflow, which names the release after `package.json`; replacing the assets of an existing tag is a normal move here too, since the updater also compares the asset's upload time. `RELEASE_NOTES.md` carries the per-version changelog the update dialog quotes.
+The version is **0.2.0**. A build whose installers are not on the release page yet is published with the workflow, which names the release after `package.json`; replacing the assets of an existing tag is a normal move here too, since the updater also compares the asset's upload time. `RELEASE_NOTES.md` carries the per-version changelog the update dialog quotes.
 
 ```bash
-git tag -f v0.0.8 <commit>
-git push -f origin v0.0.8     # builds and publishes the 0.0.8 assets
+git tag -f v0.2.0 <commit>
+git push -f origin v0.2.0     # builds and publishes the 0.2.0 assets
 ```
 
-Or, without touching a tag: **Actions → release → Run workflow**, leaving `tag` empty to publish to `v<version>` from `package.json` (the branch head is built), or filling `v0.0.8` to attach the fresh build to that release.
+Or, without touching a tag: **Actions → release → Run workflow**, leaving `tag` empty to publish to `v<version>` from `package.json` (the branch head is built), or filling `v0.2.0` to attach the fresh build to that release.
 
 ---
 
