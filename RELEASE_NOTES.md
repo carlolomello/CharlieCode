@@ -4,9 +4,9 @@ CharlieCode is a desktop coding agent with a multi-agent engine: it reads your p
 
 | Platform | File |
 | --- | --- |
-| macOS · Apple Silicon (M1–M4) | `CharlieCode-0.0.8-arm64.dmg` |
-| macOS · Intel | `CharlieCode-0.0.8.dmg` |
-| Windows · x64 | `CharlieCode-Setup-0.0.8.exe` |
+| macOS · Apple Silicon (M1–M4) | `CharlieCode-0.0.9-arm64.dmg` |
+| macOS · Intel | `CharlieCode-0.0.9.dmg` |
+| Windows · x64 | `CharlieCode-Setup-0.0.9.exe` |
 
 No Apple Developer ID and no code signing certificate, so both platforms warn on first launch:
 
@@ -19,6 +19,13 @@ No Apple Developer ID and no code signing certificate, so both platforms warn on
 2. **⚙ Provider e chiavi** → add a provider. A local router (FreeLLMAPI, LM Studio, any OpenAI-compatible `…/v1`) needs only its URL; a hosted one needs a key.
 3. A router collapses to a single entry — **Automatico (il router sceglie il modello)** — and picks per request. Tick *mostra tutti i modelli del router* to choose by hand.
 4. Open a project, then ask. **Plan** explores and reports; **Build** writes, always with a diff and a permission prompt.
+
+## Changes in 0.0.9
+
+- **Charlie senza barba, dappertutto:** la mascotte, la scena alla scrivania e la squadra usano lo stesso volto senza barba.
+- **Una frusta vera:** manico corto avvolto in cuoio con pomolo e ghiera, corda lunga e tesa che si allunga sopra il team e schiocca con un lampo sulla punta.
+- **Il menu dei modelli non finisce più dietro la mascotte:** la topbar ora sta sopra il contenuto scrollabile e il menu del modello ha uno sfondo pieno, non trasparente. I nomi dei gruppi restano leggibili mentre si scorre la lista.
+- **Correzioni grafiche incluse:** via il filtro `pixelated` dallo SVG della mascotte (bordi morbidi come prima), il menu del modello non ha più uno spazio vuoto extra sotto il pulsante.
 
 ## Changes in 0.0.8
 

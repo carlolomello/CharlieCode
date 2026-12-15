@@ -200,27 +200,6 @@ function Hair({ style, fill }: { style: WorkerHair; fill: string }): React.JSX.E
   )
 }
 
-/**
- * Barba corta: sta sotto la bocca e lungo la mascella, e lascia libere guance
- * e sorriso, altrimenti a 64px la faccia diventa una macchia sola.
- */
-function Beard({ fill }: { fill: string }): React.JSX.Element {
-  return (
-    <g fill={fill}>
-      {/* risale verso le orecchie come una barba vera, e lascia libera la bocca */}
-      <path
-        d="M-13.2 -0.6 Q-13.6 7.6 0 13.6 Q13.6 7.6 13.2 -0.6 Q11 4.4 8.6 7.6 Q4.6 10.9 0 11 Q-4.6 10.9 -8.6 7.6 Q-11 4.4 -13.2 -0.6 Z"
-        opacity={0.9}
-      />
-      {/* baffi sottili, staccati dalla barba */}
-      <path
-        d="M-3.8 4.4 Q-1.4 3.2 0 4.2 Q1.4 3.2 3.8 4.4 Q2 5.4 0 4.9 Q-2 5.4 -3.8 4.4 Z"
-        opacity={0.78}
-      />
-    </g>
-  )
-}
-
 /** Il dettaglio che rende riconoscibile un worker, senza scherzarci sopra. */
 function HeadAccessory({ kind }: { kind: WorkerAccessory }): React.JSX.Element | null {
   if (kind === 'bindi') {
@@ -279,8 +258,7 @@ function Head({
   skin = `url(#${ids.skin})`,
   hair = `url(#${ids.hair})`,
   hairStyle = 'short',
-  accessory = 'none',
-  beard = false
+  accessory = 'none'
 }: {
   mood: MascotMood
   ids: GradientIds
@@ -290,8 +268,6 @@ function Head({
   hair?: string
   hairStyle?: WorkerHair
   accessory?: WorkerAccessory
-  /** Solo Charlie: i worker restano senza barba, così la squadra resta varia. */
-  beard?: boolean
 }): React.JSX.Element {
   return (
     <g>
@@ -375,8 +351,6 @@ function Head({
       <ellipse cx={-10.5} cy={4} rx={2.5} ry={1.6} fill="#ff9d9d" opacity={0.42} />
       <ellipse cx={10.5} cy={4} rx={2.5} ry={1.6} fill="#ff9d9d" opacity={0.42} />
 
-      {beard ? <Beard fill={hair} /> : null}
-
       {mood === 'happy' ? (
         <path d="M-4 6 Q0 10.6 4 6" stroke="#7a3f3a" strokeWidth={1.8} strokeLinecap="round" fill="none" />
       ) : mood === 'worried' ? (
@@ -443,7 +417,7 @@ export function Mascot({ size = 120, mood = 'idle', className, still }: MascotPr
       <svg width={size} height={size} viewBox="0 0 80 92" fill="none">
         <Defs ids={ids} />
         <g transform="translate(40 20)">
-          <Head mood={mood} ids={ids} beard {...(still ? { still } : {})} />
+          <Head mood={mood} ids={ids} {...(still ? { still } : {})} />
         </g>
         <g transform="translate(40 44)">
           <StandingBody ids={ids} {...(still ? { still } : {})} />
@@ -473,7 +447,7 @@ export function MascotDesk({ width = 118, mood = 'thinking', className }: Mascot
       <svg width={width} height={Math.round((width * 104) / 132)} viewBox="0 0 132 104" fill="none">
         <Defs ids={ids} />
         <g transform="translate(60 34) scale(0.92)">
-          <Head mood={mood} ids={ids} beard />
+          <Head mood={mood} ids={ids} />
         </g>
         <path
           d="M44 40 Q44 34 51 33 L69 33 Q76 34 76 40 L77 62 L43 62 Z"
@@ -712,39 +686,60 @@ export function MascotTeam({ width = 320, members, className }: MascotTeamProps)
           <circle cx={27} cy={11} r={3.2} fill={`url(#${ids.skin})`} />
         </g>
 
-        {/* frusta: è ciò che rende la scena una squadra al lavoro, non un poster */}
+        {/* frusta: manico corto in cuoio, corda lunga che si allunga e si
+            schiocca sopra il team. La frusta parte dalla mano destra di Charlie */}
         <g className="mc-whip">
-          {/* manico molto corto e avvolto: la frusta parte da qui, non dalla mano */}
-          <path d="M66.2 52.6 L63.8 49.8" stroke="#5b4632" strokeWidth={3.4} strokeLinecap="round" />
-          <path d="M65.4 51.6 L64.2 50.2" stroke="#8b6b4f" strokeWidth={1.1} strokeLinecap="round" />
-          {/* la corda è lunga: parte dal manico e si allunga verso il team */}
+          <g className="mc-crack">
+            {/* corda: una sbandierata lunga e tesa, più spessa vicino al manico */}
+            <path
+              d="M81 45 C85 31 95 17 114 14 C132 11 148 16 154 28 C156 31 157 33 158.4 35"
+              stroke="#a98454"
+              strokeWidth={2.4}
+              strokeLinecap="round"
+              fill="none"
+            />
+            <path
+              d="M81 45 C85 31 95 17 114 14 C132 11 148 16 154 28 C156 31 157 33 158.4 35"
+              stroke="#d3ac74"
+              strokeWidth={1.1}
+              strokeLinecap="round"
+              fill="none"
+              opacity={0.85}
+            />
+            {/* treccia: piccoli tratti chiari lungo la corda */}
+            <path
+              d="M87 33 L89 34.4 M93 24.4 L95.4 25.4 M101 18.6 L103 19.6 M110 15.6 L111.6 16.8 M120 13.4 L121.4 14.8 M130 13.8 L131 15.2 M140 16.4 L140.6 18 M148 22 L148 23.8 M153.4 29.4 L152.6 31"
+              stroke="#6f5231"
+              strokeWidth={0.7}
+              strokeLinecap="round"
+              opacity={0.75}
+            />
+            {/* punta: si assottiglia e schiocca */}
+            <path
+              d="M154 28 C156 31 157 33 158.8 35.6"
+              stroke="#3d2c1a"
+              strokeWidth={0.9}
+              strokeLinecap="round"
+              fill="none"
+            />
+          </g>
+          {/* manico corto, avvolto in strisce di cuoio, con pomolo e ghiera */}
+          <path d="M67.6 52.6 L80.6 45.4" stroke="#4a3320" strokeWidth={4.2} strokeLinecap="round" />
           <path
-            d="M63.4 49.4 C72 42 84 30 100 24 C114 20 126 23 132 30 L130.6 31.2 C125 25 114 22.4 101.6 26.2 C85.6 31.6 73.6 43 64.8 50.6 Z"
-            fill="#a8814f"
-          />
-          <path
-            d="M64.4 49 C73 41.4 85 29.6 101.2 23.8 C115 19.6 127 22.6 133 29.4"
-            stroke="#c9a06a"
+            d="M69 51.8 L69.9 53.6 M71.4 50.4 L72.3 52.2 M73.8 49 L74.7 50.8 M76.2 47.6 L77.1 49.4 M78.6 46.2 L79.5 48"
+            stroke="#a37d4e"
             strokeWidth={0.9}
-            fill="none"
-            opacity={0.7}
-          />
-          <circle cx={67} cy={52} r={2.4} fill="#5b4632" />
-        </g>
-        {/* la coda pende e schiocca: è la punta che si muove, non il braccio */}
-        <g className="mc-crack">
-          <path
-            d="M131.4 30.6 Q136.8 37.4 132.6 44.2"
-            stroke="#f0dca0"
-            strokeWidth={1.15}
-            fill="none"
             strokeLinecap="round"
           />
-          <circle cx={132.2} cy={44.8} r={0.9} fill="#f4e2a5" />
+          <circle cx={66.6} cy={53.2} r={2.4} fill="#2f2115" />
+          <path d="M80.2 44.4 L81.8 45.4" stroke="#cdb389" strokeWidth={2.2} strokeLinecap="round" />
         </g>
+        {/* lo schiocco: lampo di luce sulla punta, quando la corda si tende */}
         <g className="mc-lash">
-          <path d="M136.6 35.4 L141.6 31.8" stroke="#f4e2a5" strokeWidth={1.1} strokeLinecap="round" />
-          <path d="M138.4 43.6 L144.2 44.6" stroke="#f4e2a5" strokeWidth={1.1} strokeLinecap="round" />
+          <path d="M161 32.6 L169.4 29" stroke="#f7e7ae" strokeWidth={1.2} strokeLinecap="round" />
+          <path d="M162.4 36.6 L171.2 38.4" stroke="#f7e7ae" strokeWidth={1.2} strokeLinecap="round" />
+          <path d="M160 40.4 L165.6 47.2" stroke="#f7e7ae" strokeWidth={1.1} strokeLinecap="round" />
+          <circle cx={159.2} cy={35.8} r={1.1} fill="#fff2c4" />
         </g>
         {/* lavagna con il piano */}
         <rect x={64} y={58} width={38} height={27} rx={5} fill="#121a26" stroke="#2a3a4e" strokeWidth={1.5} />
