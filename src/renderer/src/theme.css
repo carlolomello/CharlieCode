@@ -5079,3 +5079,61 @@ select:focus,
 .tw-form > * {
   flex-shrink: 0;
 }
+
+/* Agente creato da zero: voce distinta dalle idee pronte. */
+.tw-blank {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tw-blank-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 13px 15px;
+  border-radius: var(--radius-lg);
+  border: 1px dashed color-mix(in srgb, var(--neon-cyan) 40%, var(--border-subtle));
+  background:
+    radial-gradient(70% 80% at 0% 0%, color-mix(in srgb, var(--brand-500) 14%, transparent), transparent 65%),
+    color-mix(in srgb, var(--surface-raised) 42%, transparent);
+  text-align: left;
+  color: var(--text-primary);
+}
+
+.tw-blank-card:hover {
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--neon-cyan) 55%, transparent);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--neon-cyan) 12%, transparent);
+}
+
+.tw-blank-glyph {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--wash-accent);
+  color: #04101c;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.tw-blank-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.tw-blank-copy strong {
+  font-size: var(--text-sm);
+}
+
+.tw-blank-copy small {
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}

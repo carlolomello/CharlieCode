@@ -20,6 +20,11 @@ No Apple Developer ID and no code signing certificate, so both platforms warn on
 3. A router collapses to a single entry — **Automatico (il router sceglie il modello)** — and picks per request. Tick *mostra tutti i modelli del router* to choose by hand.
 4. Open a project, then ask. **Plan** explores and reports; **Build** writes, always with a diff and a permission prompt.
 
+## Changes in 0.3.1
+
+- **Agente da zero nella squadra:** oltre alle idee pronte ora c’è il pulsante **Crea un agente da zero**, che apre subito la scheda vuota da compilare (nome, mestiere, istruzioni, skill e modello). Non serve partire da un preset.
+- **Ruolo «Operativo» più chiaro:** il livello che può scrivere file ed eseguire comandi non si chiama più solo «Sviluppatore»: ora è **Operativo**, perché lo stesso ruolo va bene anche per chi crea fogli di calcolo, documenti o fa ricerca, non solo per il codice.
+
 ## Changes in 0.3.0
 
 - **Wizard del progetto spiegato a tutti:** quattro passi guidati con parole semplici, pensati anche per chi non è sviluppatore e vuole usare CharlieCode per documenti, testi, siti o altro. Ogni domanda spiega perché viene fatta; «AGENTS.md», le skill e i permessi automatici sono spiegati con esempi e con le istruzioni per crearli anche a mano.

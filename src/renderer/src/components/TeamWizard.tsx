@@ -58,8 +58,8 @@ const ROLE_INFO: Record<SubagentRole, { label: string; hint: string; glyph: stri
     glyph: '◎'
   },
   implementer: {
-    label: 'Sviluppatore',
-    hint: 'Modifica file, esegue comandi e verifica con test e build.',
+    label: 'Operativo',
+    hint: 'Scrive file e documenti, crea fogli o testi, esegue comandi e verifica.',
     glyph: '✦'
   }
 }
@@ -403,6 +403,34 @@ export function TeamWizard({
     setView('edit')
   }
 
+  const addBlankAgent = (): void => {
+    if (!editingTeam) return
+    const duplicateNames = editingTeam.agents.filter((agent) =>
+      agent.name.startsWith('Nuovo agente')
+    ).length
+    const name = duplicateNames > 0 ? `Nuovo agente ${duplicateNames + 1}` : 'Nuovo agente'
+    const draft: Draft = {
+      id: '',
+      name,
+      // "implementer" is the permission level that may write files and run
+      // commands: a blank agent needs it to do any real work, and the user can
+      // switch to read-only in the editor.
+      role: 'implementer',
+      modelKey: '',
+      effort: '',
+      skills: [],
+      instructions: '',
+      mascot: mascotFromLook(editingTeam.agents.length)
+    }
+    setEditingTeam((current) => {
+      if (!current) return current
+      const next = [...current.agents, draft]
+      setEditIndex(next.length - 1)
+      return { ...current, agents: next }
+    })
+    setView('edit')
+  }
+
   const addPreset = (preset: Preset): void => {
     if (!editingTeam) return
     const id = uniqueId(preset.id, editingTeam.agents)
@@ -610,7 +638,9 @@ export function TeamWizard({
                 </li>
                 <li>
                   <strong>2. Aggiungi gli aiutanti</strong> partendo da un’idea pronta (Analista,
-                  Sviluppatore, Revisore…) oppure creandone uno nuovo.
+                  Sviluppatore, Revisore…) oppure da zero, con «Crea un agente da zero»: decidi tu
+                  nome, mestiere e istruzioni. Un aiutante può fare ricerca sul web, scrivere su un
+                  foglio di calcolo o riassumere documenti, non solo codice.
                 </li>
                 <li>
                   <strong>3. Compila la scheda di ogni aiutante</strong>: cosa fa, quale modello
@@ -759,10 +789,10 @@ export function TeamWizard({
             <GuideBox title="Passo 2: chi sono i tuoi aiutanti?" glyph="✎" tone="tip">
               <p>
                 Non devi riempire tutto. Per ogni aiutante bastano un nome e un mestiere: le altre
-                cose sono facoltative e hanno valori sensati già pronti. Se non sai da dove
-                partire, tocca una delle <strong>idee pronte</strong> in fondo alla pagina (Analista,
-                Sviluppatore, Revisore, Documentatore…): creo io la scheda e poi la modifichi
-                cliccandoci sopra.
+                cose sono facoltative e hanno valori sensati già pronti. Puoi partire da zero con{' '}
+                <strong>Crea un agente da zero</strong> (decidi tu tutto), oppure toccare una delle{' '}
+                <strong>idee pronte</strong> in fondo alla pagina (Analista, Sviluppatore, Revisore,
+                Esploratore, Tester): creo io la scheda e poi la modifichi cliccandoci sopra.
               </p>
             </GuideBox>
 
@@ -836,8 +866,24 @@ export function TeamWizard({
                 </div>
               )}
 
+              <div className="tw-blank">
+                <span className="tw-eyebrow">Da zero</span>
+                <button type="button" className="tw-blank-card" onClick={addBlankAgent}>
+                  <span className="tw-blank-glyph" aria-hidden="true">
+                    ＋
+                  </span>
+                  <span className="tw-blank-copy">
+                    <strong>Crea un agente da zero</strong>
+                    <small>
+                      Non parti da un’idea: scegli tu nome, mestiere, istruzioni e cosa può fare.
+                      Va bene anche per ricerca sul web, fogli di calcolo o riassunti di file.
+                    </small>
+                  </span>
+                </button>
+              </div>
+
               <div className="tw-presets">
-                <span className="tw-eyebrow">Parti da un’idea (tocca per aggiungere)</span>
+                <span className="tw-eyebrow">Oppure parti da un’idea (tocca per aggiungere)</span>
                 <div className="tw-preset-row">
                   {PRESETS.map((preset) => (
                     <button
