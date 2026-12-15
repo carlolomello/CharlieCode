@@ -126,6 +126,7 @@ describe('prompt contribution', () => {
     expect(on).toContain('<memoria>')
     expect(on).toContain('pnpm e Vite')
     expect(on).toContain('fetch_url')
+    expect(on).toContain('web_search')
 
     const off = await pluginSystemPrompt(
       configWith({ memory: { enabled: false }, advisor: { enabled: false }, reach: { enabled: false } }),

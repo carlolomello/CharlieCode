@@ -20,6 +20,11 @@ No Apple Developer ID and no code signing certificate, so both platforms warn on
 3. A router collapses to a single entry — **Automatico (il router sceglie il modello)** — and picks per request. Tick *mostra tutti i modelli del router* to choose by hand.
 4. Open a project, then ask. **Plan** explores and reports; **Build** writes, always with a diff and a permission prompt.
 
+## Changes in 0.3.2
+
+- **Ricerca web vera e gratuita:** nuovo strumento `web_search` (plugin Agent Reach, già attivo) che cerca sul web con DuckDuckGo senza account né chiave e restituisce titolo, URL ed estratto dei primi risultati. Charlie usa poi `fetch_url` per aprire le pagine utili e cita le fonti.
+- **Idee pronte anche fuori dallo sviluppo:** nella squadra ci sono ora **Ricercatore web** (cerca, legge le pagine e riassume con fonti), **Foglio di calcolo** (crea CSV o Excel `.xlsx` e controlla i dati) e **Riassunto documenti** (legge i file e prepara una sintesi). Restano disponibili «Crea un agente da zero» e le idee per lo sviluppo.
+
 ## Changes in 0.3.1
 
 - **Agente da zero nella squadra:** oltre alle idee pronte ora c’è il pulsante **Crea un agente da zero**, che apre subito la scheda vuota da compilare (nome, mestiere, istruzioni, skill e modello). Non serve partire da un preset.

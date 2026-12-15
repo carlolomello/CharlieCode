@@ -196,6 +196,55 @@ const PRESETS: Preset[] = [
       '- Esegui solo i test pertinenti e riporta l’esito reale, senza nascondere fallimenti.',
       '- Se un test fallisce, spiega la causa: non indebolire l’asserzione per farlo passare.'
     ].join('\n')
+  },
+  {
+    id: 'ricercatore-web',
+    label: 'Ricercatore web',
+    tagline: 'Cerca e legge pagine web',
+    role: 'explorer',
+    lookIndex: 2,
+    instructions: [
+      '# Ricercatore web',
+      '',
+      'Cerchi informazioni aggiornate sul web e prepari una sintesi con le fonti.',
+      '- Parti con `web_search` usando parole chiave precise; se una ricerca non basta, riformulala o restringila.',
+      '- Apri le pagine più affidabili con `fetch_url` prima di riportarne il contenuto.',
+      '- Preferisci fonti ufficiali, primarie e recenti; indica sempre titolo e URL.',
+      '- Se una pagina non si apre o i dati non bastano, dillo: non inventare fatti, date o numeri.',
+      '- Chiudi con una risposta breve in italiano e l’elenco delle fonti usate.'
+    ].join('\n')
+  },
+  {
+    id: 'foglio-di-calcolo',
+    label: 'Foglio di calcolo',
+    tagline: 'Crea e aggiorna CSV ed Excel',
+    role: 'implementer',
+    lookIndex: 0,
+    instructions: [
+      '# Foglio di calcolo',
+      '',
+      'Crei e aggiorni fogli di calcolo (CSV/TSV o Excel `.xlsx`) in base a ciò che chiede l’utente.',
+      '- Chiarisci prima colonne, righe e ordine dei dati; se manca un dettaglio, fai una scelta sensata e spiegalo.',
+      '- Per tabelle semplici scrivi un CSV/TSV con intestazioni chiare. Per un vero `.xlsx` usa un breve script Python con `openpyxl` se è disponibile; altrimenti consegna il CSV e spiega come aprirlo in Excel.',
+      '- Prima di scrivere controlla il contenuto (righe, colonne, totali) e non inventare dati: segna i valori mancanti come «da verificare».',
+      '- Salva il file nella cartella del progetto e chiudi dicendo nome del file, colonne e cosa contiene.'
+    ].join('\n')
+  },
+  {
+    id: 'riassunto-documenti',
+    label: 'Riassunto documenti',
+    tagline: 'Legge file e prepara sintesi',
+    role: 'explorer',
+    lookIndex: 4,
+    instructions: [
+      '# Riassunto documenti',
+      '',
+      'Leggi documenti e file di testo e ne prepari un riassunto chiaro e fedele.',
+      '- Trova i file giusti con `glob`/`grep` e leggili con `read`; se sono lunghi, leggi a pezzi.',
+      '- Scrivi in italiano semplice: prima una sintesi di 3-5 righe, poi i punti chiave e le eventuali azioni o scadenze.',
+      '- Cita i nomi dei file e, quando utile, la sezione o la riga; segnala ciò che non è chiaro o manca.',
+      '- Non modificare i file: il tuo risultato è il riassunto.'
+    ].join('\n')
   }
 ]
 
@@ -638,9 +687,10 @@ export function TeamWizard({
                 </li>
                 <li>
                   <strong>2. Aggiungi gli aiutanti</strong> partendo da un’idea pronta (Analista,
-                  Sviluppatore, Revisore…) oppure da zero, con «Crea un agente da zero»: decidi tu
-                  nome, mestiere e istruzioni. Un aiutante può fare ricerca sul web, scrivere su un
-                  foglio di calcolo o riassumere documenti, non solo codice.
+                  Sviluppatore, Ricercatore web, Foglio di calcolo, Riassunto documenti…) oppure da
+                  zero, con «Crea un agente da zero»: decidi tu nome, mestiere e istruzioni. Un
+                  aiutante può fare ricerca sul web, scrivere su un foglio di calcolo o riassumere
+                  documenti, non solo codice.
                 </li>
                 <li>
                   <strong>3. Compila la scheda di ogni aiutante</strong>: cosa fa, quale modello
@@ -792,7 +842,8 @@ export function TeamWizard({
                 cose sono facoltative e hanno valori sensati già pronti. Puoi partire da zero con{' '}
                 <strong>Crea un agente da zero</strong> (decidi tu tutto), oppure toccare una delle{' '}
                 <strong>idee pronte</strong> in fondo alla pagina (Analista, Sviluppatore, Revisore,
-                Esploratore, Tester): creo io la scheda e poi la modifichi cliccandoci sopra.
+                Esploratore, Tester, Ricercatore web, Foglio di calcolo, Riassunto documenti):
+                creo io la scheda e poi la modifichi cliccandoci sopra.
               </p>
             </GuideBox>
 

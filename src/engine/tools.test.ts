@@ -10,6 +10,7 @@ import {
   isPrivateAddress,
   isRiskyRegex,
   matchesApprovedCommand,
+  parseSearchResults,
   resolveWorkspacePath,
   toolLogFromEvent,
   type ToolRuntime
@@ -294,6 +295,41 @@ describe('regex e rete', () => {
     expect(isPrivateAddress('::1')).toBe(true)
     expect(isPrivateAddress('8.8.8.8')).toBe(false)
     expect(isPrivateAddress('2001:4860:4860::8888')).toBe(false)
+  })
+})
+
+describe('ricerca web', () => {
+  const sample = `
+    <tr><td>1.&nbsp;</td><td>
+      <a rel="nofollow" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fexample.com%2Fguida&amp;rut=x" class='result-link'>Guida <b>di esempio</b></a>
+    </td></tr>
+    <tr><td></td><td class='result-snippet'>
+      Una <b>frase</b> di prova &amp; altro.
+    </td></tr>
+    <tr><td>2.&nbsp;</td><td>
+      <a rel="nofollow" href="https://secondo.example/pagina" class='result-link'>Secondo risultato</a>
+    </td></tr>
+    <tr><td></td><td class='result-snippet'>Altra descrizione.</td></tr>`
+
+  it('estrae titolo, URL reale e estratto dei risultati', () => {
+    const results = parseSearchResults(sample)
+    expect(results).toEqual([
+      {
+        title: 'Guida di esempio',
+        url: 'https://example.com/guida',
+        snippet: 'Una frase di prova & altro.'
+      },
+      { title: 'Secondo risultato', url: 'https://secondo.example/pagina', snippet: 'Altra descrizione.' }
+    ])
+  })
+
+  it('restituisce una lista vuota se la pagina non contiene risultati', () => {
+    expect(parseSearchResults('<html><body>niente</body></html>')).toEqual([])
+  })
+
+  it('il tool esiste solo con il plugin reach attivo', () => {
+    expect(tool('web_search', runtime({ plugins: ['reach'] }))).toBeDefined()
+    expect(tool('web_search', runtime({ plugins: [] }))).toBeUndefined()
   })
 })
 
