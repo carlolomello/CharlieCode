@@ -4,9 +4,9 @@ CharlieCode is a desktop coding agent with a multi-agent engine: it reads your p
 
 | Platform | File |
 | --- | --- |
-| macOS · Apple Silicon (M1–M4) | `CharlieCode-0.1.0-arm64.dmg` |
-| macOS · Intel | `CharlieCode-0.1.0.dmg` |
-| Windows · x64 | `CharlieCode-Setup-0.1.0.exe` |
+| macOS · Apple Silicon (M1–M4) | `CharlieCode-0.2.0-arm64.dmg` |
+| macOS · Intel | `CharlieCode-0.2.0.dmg` |
+| Windows · x64 | `CharlieCode-Setup-0.2.0.exe` |
 
 No Apple Developer ID and no code signing certificate, so both platforms warn on first launch:
 
@@ -19,6 +19,15 @@ No Apple Developer ID and no code signing certificate, so both platforms warn on
 2. **⚙ Provider e chiavi** → add a provider. A local router (FreeLLMAPI, LM Studio, any OpenAI-compatible `…/v1`) needs only its URL; a hosted one needs a key.
 3. A router collapses to a single entry — **Automatico (il router sceglie il modello)** — and picks per request. Tick *mostra tutti i modelli del router* to choose by hand.
 4. Open a project, then ask. **Plan** explores and reports; **Build** writes, always with a diff and a permission prompt.
+
+## Changes in 0.2.0
+
+- **Squadre globali e squadre di progetto:** ogni squadra vive in un ambito esplicito. Le squadre **globali** stanno in `~/.charliecode/routing.yaml` e valgono in tutti i progetti; le squadre **di progetto** stanno in `.charliecode/routing.yaml` e compaiono solo quando apri quel progetto. I file di altri progetti non vengono mai letti, quindi le loro squadre restano nascoste.
+- **Scegli la squadra prima o durante la chat:** nuovo selettore in barra (topbar) con le squadre del progetto e quelle globali separate; la scelta vale per il turno successivo e viene ricordata. «Automatica» usa la prima squadra attiva del progetto, poi quella globale.
+- **Gestisci le squadre da Impostazioni e dal wizard:** il wizard ora apre una libreria con tutte le squadre, il loro ambito, gli agenti e l’anteprima delle mascotte. Da lì puoi creare una squadra nuova (progetto o globale), modificarla o eliminarla; in **Impostazioni → Progetto** ogni squadra ha i pulsanti **Modifica** ed **Elimina**. Eliminando una squadra si rimuovono anche i file `.md` degli agenti usati solo da lei.
+- **Più squadre nello stesso file:** `routing.yaml` accetta ora una sezione `teams:` con più squadre nominate; il vecchio formato con `agents:` viene letto e migrato senza perdere nulla. Modificare una squadra non tocca le altre né i ruoli legacy.
+- **Grafica futuristica su tutta l’app:** nuova pelle con aurora e griglia tecnica sullo sfondo, superfici in vetro, bordi e bagliori neon ciano/viola, bottoni e campi con glow, card che si illuminano al passaggio. Il wizard e il selettore squadra seguono lo stesso stile, con badge di ambito e animazioni disattivate con *reduce motion*.
+- **Responsive:** layout adattato a finestre strette: il selettore squadra apre un pannello a tutta larghezza in basso, la libreria delle squadre passa a una colonna, header e footer del wizard si compattano e la sidebar si restringe senza perdere le chat.
 
 ## Changes in 0.1.0
 

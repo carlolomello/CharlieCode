@@ -28,11 +28,15 @@ import {
   searchBinaries
 } from '../../engine/external-agents'
 import {
+  deleteTeam as deleteTeamFile,
   ensureRoutingFile,
+  listTeams,
   parseTeamInput,
   readRouting,
-  saveTeam as saveTeamFile
+  saveTeam as saveTeamFile,
+  teamKey
 } from '../../engine/routing'
+import type { TeamAgent } from '../../engine/routing'
 import type { CharlieCodeConfig, ExternalWorkerConfig } from '../../engine/types'
 import type {
   CliConnectReport,
@@ -41,7 +45,9 @@ import type {
   CliProfilesStatus,
   CliTestResult,
   RoutingStatus,
-  TeamSavePayload
+  TeamAgentStatus,
+  TeamSavePayload,
+  TeamStatus
 } from '../../shared/ipc'
 import { notifyConfigChanged, notifyModelsChanged } from '../events'
 import { platform } from '../platform'
@@ -92,9 +98,22 @@ export function registerClisIpc(deps: {
 
 ipcMain.handle('charliecode:clis:list', () => cliStatus())
 
+const toAgentStatus = (agent: TeamAgent): TeamAgentStatus => ({
+  id: agent.id,
+  name: agent.name,
+  role: agent.role,
+  skills: agent.skills,
+  ...(agent.modelKey ? { modelKey: agent.modelKey } : {}),
+  ...(agent.effort ? { effort: agent.effort } : {}),
+  ...(agent.instructionsFile ? { instructionsFile: agent.instructionsFile } : {}),
+  ...(agent.instructions ? { instructions: agent.instructions } : {}),
+  ...(agent.mascot ? { mascot: agent.mascot } : {})
+})
+
 const routingStatus = async (): Promise<RoutingStatus> => {
   const { config } = await loadConfig(platform)
   const routing = await readRouting(config.workspace, platform.homeDir)
+  const teams = await listTeams(config.workspace, platform.homeDir)
   return {
     enabled: routing.enabled,
     roles: Object.entries(routing.roles).flatMap(([role, route]) =>
@@ -108,17 +127,19 @@ const routingStatus = async (): Promise<RoutingStatus> => {
           ]
         : []
     ),
-    agents: routing.agents.map((agent) => ({
-      id: agent.id,
-      name: agent.name,
-      role: agent.role,
-      skills: agent.skills,
-      ...(agent.modelKey ? { modelKey: agent.modelKey } : {}),
-      ...(agent.effort ? { effort: agent.effort } : {}),
-      ...(agent.instructionsFile ? { instructionsFile: agent.instructionsFile } : {}),
-      ...(agent.instructions ? { instructions: agent.instructions } : {}),
-      ...(agent.mascot ? { mascot: agent.mascot } : {})
-    })),
+    agents: routing.agents.map(toAgentStatus),
+    teams: teams.map(
+      (team): TeamStatus => ({
+        key: teamKey(team),
+        id: team.id,
+        name: team.name,
+        scope: team.scope,
+        enabled: team.enabled,
+        agents: team.agents.map(toAgentStatus),
+        ...(team.source ? { source: team.source } : {}),
+        ...(team.workspace ? { workspace: team.workspace } : {})
+      })
+    ),
     ...(routing.source ? { source: routing.source } : {}),
     ...(routing.error ? { error: routing.error } : {})
   }
@@ -152,6 +173,16 @@ ipcMain.handle(
       await saveConfig(platform, next)
       notifyModelsChanged()
     }
+    notifyConfigChanged()
+    return routingStatus()
+  }
+)
+
+ipcMain.handle(
+  'charliecode:team:delete',
+  async (_event, payload: { scope?: unknown; id?: unknown }): Promise<RoutingStatus> => {
+    const { config } = await loadConfig(platform)
+    await deleteTeamFile(config.workspace, platform.homeDir, payload ?? {})
     notifyConfigChanged()
     return routingStatus()
   }

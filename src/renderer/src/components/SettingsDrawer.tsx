@@ -107,6 +107,8 @@ export interface SettingsDrawerProps {
   onOpenProjectWizard: (workspace: string) => void
   /** Opens the visual team builder (agents, models, skills, mascot). */
   onOpenTeamWizard: () => void
+  /** Opens the team builder directly on an existing team. */
+  onEditTeam: (teamKey: string) => void
   onCheckUpdates: () => void
   updateCheck: UpdateCheck
   onError: (message: string) => void
@@ -122,6 +124,7 @@ export function SettingsDrawer({
   onOpenWizard,
   onOpenProjectWizard,
   onOpenTeamWizard,
+  onEditTeam,
   onCheckUpdates,
   updateCheck,
   onError
@@ -184,6 +187,26 @@ export function SettingsDrawer({
       setRouting(null)
     }
   }, [])
+
+  const removeTeam = useCallback(
+    async (team: { scope: 'global' | 'project'; id: string; name: string }): Promise<void> => {
+      if (
+        !window.confirm(
+          `Eliminare la squadra «${team.name}»? Gli agenti e i file .md usati solo da lei vengono rimossi.`
+        )
+      ) {
+        return
+      }
+      try {
+        setRouting(
+          await window.charliecode.deleteTeam({ scope: team.scope, id: team.id })
+        )
+      } catch (error) {
+        onError(error instanceof Error ? error.message : String(error))
+      }
+    },
+    [onError]
+  )
 
   // The routing file is edited outside the app: re-read it every time the
   // drawer opens, and load the rest with it. The drawer is mounted only while
@@ -731,28 +754,69 @@ export function SettingsDrawer({
                   </div>
                 )}
 
-                <h3 id="set-routing">Squadra e routing dei subagenti</h3>
+                <h3 id="set-routing">Squadre di agenti e routing</h3>
                 <p className="muted small">
-                  Costruisci la tua squadra: ogni agente ha nome, modello (nativo o CLI), skill,
-                  file di istruzioni e mascotte. Il caposquadra delega con <code>task</code>. In
-                  più, i ruoli <code>explorer</code>, <code>reviewer</code> e{' '}
-                  <code>implementer</code> possono avere un modello diverso. Tutto vive in{' '}
-                  <code>.charliecode/routing.yaml</code>; senza file vale il modello principale o
-                  la CLI worker.
+                  Ogni squadra raccoglie agenti con nome, modello (nativo o CLI), skill, file di
+                  istruzioni e mascotte. Le squadre <strong>globali</strong> valgono in tutti i
+                  progetti; quelle <strong>di progetto</strong> vivono in{' '}
+                  <code>.charliecode/routing.yaml</code> e compaiono solo qui. Il caposquadra
+                  delega con <code>task</code>. In più, i ruoli <code>explorer</code>,{' '}
+                  <code>reviewer</code> e <code>implementer</code> possono avere un modello
+                  diverso.
                 </p>
                 {routing?.error && <div className="banner warn">{routing.error}</div>}
-                {routing?.enabled && (routing.agents.length > 0 || routing.roles.length > 0) ? (
-                  <div className="routing-roles">
-                    {routing.agents.map((agent) => (
-                      <div key={`agent-${agent.id}`} className="routing-role">
-                        <code>{agent.id}</code>
-                        <span>
-                          {agent.name} · {agent.role}
-                          {agent.modelKey ? ` · ${agent.modelKey}` : ' · modello ereditato'}
-                          {agent.skills.length > 0 ? ` · skill ${agent.skills.join(', ')}` : ''}
-                        </span>
+                {routing && routing.teams.length > 0 ? (
+                  <div className="settings-teams">
+                    {routing.teams.map((team) => (
+                      <div
+                        key={team.key}
+                        className={`settings-team ${team.enabled ? '' : 'off'}`}
+                      >
+                        <div className="settings-team-head">
+                          <strong>{team.name}</strong>
+                          <span className={`scope-badge ${team.scope}`}>
+                            {team.scope === 'project' ? 'Questo progetto' : 'Tutti i progetti'}
+                          </span>
+                          {!team.enabled && <span className="muted small">spenta</span>}
+                        </div>
+                        <p className="muted small">
+                          {team.agents.length === 0
+                            ? 'Nessun agente'
+                            : team.agents
+                                .map(
+                                  (agent) =>
+                                    `${agent.name} (${agent.role}${
+                                      agent.modelKey ? ` · ${agent.modelKey}` : ''
+                                    })`
+                                )
+                                .join(' · ')}
+                        </p>
+                        <div className="settings-team-actions">
+                          <button
+                            className="ghost small"
+                            onClick={() => onEditTeam(team.key)}
+                            title="Apri questa squadra nel wizard e modificala"
+                          >
+                            Modifica
+                          </button>
+                          <button
+                            className="ghost small danger-text"
+                            onClick={() =>
+                              void removeTeam({ scope: team.scope, id: team.id, name: team.name })
+                            }
+                            title="Elimina questa squadra"
+                          >
+                            Elimina
+                          </button>
+                        </div>
                       </div>
                     ))}
+                  </div>
+                ) : (
+                  <p className="muted small">Nessuna squadra salvata.</p>
+                )}
+                {routing && routing.roles.length > 0 && (
+                  <div className="routing-roles">
                     {routing.roles.map((route) => (
                       <div key={route.role} className="routing-role">
                         <code>{route.role}</code>
@@ -763,14 +827,12 @@ export function SettingsDrawer({
                       </div>
                     ))}
                   </div>
-                ) : (
-                  <p className="muted small">Non attiva.</p>
                 )}
                 <div className="setup-actions">
                   <button
                     className="primary"
                     onClick={onOpenTeamWizard}
-                    title="Wizard visuale: agenti, modelli, skill, istruzioni e mascotte"
+                    title="Wizard visuale: squadre, agenti, modelli, skill, istruzioni e mascotte"
                   >
                     Costruisci squadra
                   </button>

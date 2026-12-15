@@ -12,6 +12,7 @@ import type {
   ProviderStatus,
   RoutersStatus,
   TeamAgentStatus,
+  TeamStatus,
   UpdateStatus
 } from '../../shared/ipc'
 import { Mascot, MascotDesk, MascotTeam, resolveLook, type MascotMood } from './components/Mascot'
@@ -26,6 +27,7 @@ import { SetupWizard, type SetupPath } from './components/SetupWizard'
 import { ProjectWizard } from './components/ProjectWizard'
 import { SettingsDrawer } from './components/SettingsDrawer'
 import { TeamWizard } from './components/TeamWizard'
+import { TeamPicker } from './components/TeamPicker'
 import { ChangesPanel } from './components/ChangesPanel'
 import { WorkbenchPanel } from './components/WorkbenchPanel'
 import { ToolActivity } from './components/ToolActivity'
@@ -139,7 +141,18 @@ export default function App() {
   /** The workshop scene, shown on demand from the sidebar mascot. */
   const [teamPreview, setTeamPreview] = useState(false)
   const [teamWizardOpen, setTeamWizardOpen] = useState(false)
+  /** Team the wizard opens on; undefined = the team library. */
+  const [teamWizardTarget, setTeamWizardTarget] = useState<string | undefined>()
   const [teamAgents, setTeamAgents] = useState<TeamAgentStatus[]>([])
+  const [routingTeams, setRoutingTeams] = useState<TeamStatus[]>([])
+  /** Selected team key (`scope:id`), remembered across launches. */
+  const [teamKey, setTeamKey] = useState(() => {
+    try {
+      return window.localStorage.getItem('charliecode.teamKey') ?? ''
+    } catch {
+      return ''
+    }
+  })
   const [changesCount, setChangesCount] = useState(0)
   const [routers, setRouters] = useState<RoutersStatus | null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -156,6 +169,12 @@ export default function App() {
 
   const cliBackend = selectedModel?.providerId === 'cli'
   const teamActive = cliBackend ? cliTeam : teamMode
+  const selectedTeam = useMemo(
+    () => routingTeams.find((team) => team.key === teamKey),
+    [routingTeams, teamKey]
+  )
+  /** Agents to draw in the preview and working badge: the chosen team first. */
+  const shownTeamAgents = selectedTeam?.agents ?? teamAgents
 
   /** The key actually sent: a CLI can carry a model chosen for this turn. */
   const backendKey =
@@ -224,6 +243,7 @@ export default function App() {
     effort,
     mode,
     teamActive,
+    teamId: teamKey || undefined,
     setWorkspace,
     setInfo,
     setModelKey,
@@ -313,10 +333,31 @@ export default function App() {
     try {
       const routing = await window.charliecode.routing()
       setTeamAgents(routing.agents)
+      setRoutingTeams(routing.teams)
     } catch {
       setTeamAgents([])
+      setRoutingTeams([])
     }
   }, [])
+
+  // The selected team can disappear (deleted) or stop applying (other
+  // project opened): fall back to automatic instead of keeping a dead key.
+  useEffect(() => {
+    if (!teamKey) return
+    if (routingTeams.some((team) => team.key === teamKey)) return
+    // Teams may not be loaded yet on first render: wait for a non-empty list.
+    if (routingTeams.length === 0) return
+    setTeamKey('')
+  }, [routingTeams, teamKey])
+
+  useEffect(() => {
+    try {
+      if (teamKey) window.localStorage.setItem('charliecode.teamKey', teamKey)
+      else window.localStorage.removeItem('charliecode.teamKey')
+    } catch {
+      // Preference only.
+    }
+  }, [teamKey])
 
   useEffect(() => {
     void window.charliecode.info().then((value) => {
@@ -330,6 +371,11 @@ export default function App() {
     void refreshRouters()
     void refreshTeam()
   }, [refreshModels, refreshProviders, refreshRouters, refreshSessions, refreshTeam])
+
+  // A new project brings its own team list; global teams stay visible.
+  useEffect(() => {
+    void refreshTeam()
+  }, [workspace, refreshTeam])
 
   // Saving or deleting a CLI profile changes the picker without a reload.
   useEffect(
@@ -387,6 +433,11 @@ export default function App() {
         setTeamPreview(false)
         return
       }
+      if (teamWizardOpen) {
+        setTeamWizardOpen(false)
+        setTeamWizardTarget(undefined)
+        return
+      }
       if (projectWizard) {
         setProjectWizard(null)
         return
@@ -407,7 +458,7 @@ export default function App() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [permission, teamPreview, projectWizard, wizardOpen, settingsOpen, changesOpen, workbenchOpen])
+  }, [permission, teamPreview, teamWizardOpen, projectWizard, wizardOpen, settingsOpen, changesOpen, workbenchOpen])
 
   // Give the keyboard back as soon as a turn ends.
   useEffect(() => {
@@ -805,6 +856,16 @@ export default function App() {
               {loadingModels ? '…' : '↻'}
             </button>
 
+            <TeamPicker
+              teams={routingTeams}
+              value={selectedTeam ? teamKey : ''}
+              onChange={setTeamKey}
+              onManage={() => {
+                setTeamWizardTarget(undefined)
+                setTeamWizardOpen(true)
+              }}
+            />
+
             <button
               className={`ghost small team-toggle ${teamActive ? 'active' : ''}`}
               onClick={() => {
@@ -1110,7 +1171,7 @@ export default function App() {
                     width={runningSubagents.length > 1 ? 320 : 240}
                     members={runningSubagents.map((run) => {
                       // A team member keeps its face also while it works.
-                      const member = teamAgents.find(
+                      const member = shownTeamAgents.find(
                         (agent) => agent.name === run.name || agent.id === run.name
                       )
                       return {
@@ -1324,8 +1385,8 @@ export default function App() {
             <MascotTeam
               width={720}
               members={
-                teamAgents.length > 0
-                  ? teamAgents.map((agent, index) => ({
+                shownTeamAgents.length > 0
+                  ? shownTeamAgents.map((agent, index) => ({
                       id: agent.id,
                       label: agent.name,
                       look: resolveLook(agent.mascot, index)
@@ -1340,15 +1401,18 @@ export default function App() {
             />
             <div className="team-preview-foot">
               <span className="muted small">
-                {teamAgents.length > 0
-                  ? `La tua squadra: ${teamAgents.map((agent) => agent.name).join(' · ')}`
-                  : 'Un subagente = un contesto separato: legge, lavora e riporta. Charlie integra.'}
+                {selectedTeam
+                  ? `Squadra attiva: ${selectedTeam.name} · ${selectedTeam.scope === 'project' ? 'questo progetto' : 'tutti i progetti'}`
+                  : shownTeamAgents.length > 0
+                    ? `La tua squadra: ${shownTeamAgents.map((agent) => agent.name).join(' · ')}`
+                    : 'Un subagente = un contesto separato: legge, lavora e riporta. Charlie integra.'}
               </span>
               <div className="tw-foot-actions">
                 <button
                   className="ghost"
                   onClick={() => {
                     setTeamPreview(false)
+                    setTeamWizardTarget(undefined)
                     setTeamWizardOpen(true)
                   }}
                 >
@@ -1400,6 +1464,12 @@ export default function App() {
           }}
           onOpenTeamWizard={() => {
             setSettingsOpen(false)
+            setTeamWizardTarget(undefined)
+            setTeamWizardOpen(true)
+          }}
+          onEditTeam={(key) => {
+            setSettingsOpen(false)
+            setTeamWizardTarget(key)
             setTeamWizardOpen(true)
           }}
           onCheckUpdates={() => void checkUpdates()}
@@ -1408,7 +1478,16 @@ export default function App() {
         />
       )}
 
-      {teamWizardOpen && <TeamWizard onClose={() => setTeamWizardOpen(false)} />}
+      {teamWizardOpen && (
+        <TeamWizard
+          {...(teamWizardTarget ? { initialTeamKey: teamWizardTarget } : {})}
+          onClose={() => {
+            setTeamWizardOpen(false)
+            setTeamWizardTarget(undefined)
+            void refreshTeam()
+          }}
+        />
+      )}
     </div>
   )
 }

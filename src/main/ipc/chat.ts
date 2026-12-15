@@ -37,7 +37,7 @@ import { cliBackend } from '../../engine/backends'
 import { TurnCancellation } from '../../engine/turn-cancellation'
 import { SubagentRetries } from '../../engine/subagent-retry'
 import type { AgentBackendResult } from '../../engine/agent-backend'
-import { readRouting } from '../../engine/routing'
+import { readRoutingForTeam } from '../../engine/routing'
 import { parseCliModelKey } from '../../shared/cli-key'
 import type {
   CharlieCodeConfig,
@@ -435,7 +435,11 @@ ipcMain.handle(
           const budget = contextBudget(activeModel?.caps)
           const history = compactMessages(fitted, { budget }).messages
           const system = buildSystemPrompt(projectContext.system, workspace)
-          const routing = await readRouting(workspace, platform.homeDir)
+          const routing = await readRoutingForTeam(
+            workspace,
+            platform.homeDir,
+            typeof payload.teamId === 'string' ? payload.teamId : undefined
+          )
 
           outcome = await nativeBackend({
             request: {

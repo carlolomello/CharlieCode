@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { dirname, join, normalize, sep } from 'node:path'
 import { parse, stringify } from 'yaml'
@@ -84,11 +84,29 @@ export interface TeamAgent {
   mascot?: TeamMascot
 }
 
+export type TeamScope = 'global' | 'project'
+
+/** A named group of agents. Global teams live in the home routing file;
+ * project teams live in the project's own file and never leak to other projects. */
+export interface Team {
+  id: string
+  name: string
+  enabled: boolean
+  agents: TeamAgent[]
+  scope: TeamScope
+  /** Project folder of a project team; never stored in the YAML. */
+  workspace?: string
+  /** Absolute path of the routing file this team came from. */
+  source?: string
+}
+
 export interface RoutingConfig {
   enabled: boolean
   roles: Partial<Record<SubagentRole, RoleRoute>>
   /** Free team configured by the user. Empty when only built-in roles exist. */
   agents: TeamAgent[]
+  /** All teams in the file(s) that were read, each tagged with its scope. */
+  teams: Team[]
   /** Absolute path of the file that was read. */
   source?: string
   /** Parse or validation problem, shown in the UI. Routing stays off. */
@@ -98,8 +116,9 @@ export interface RoutingConfig {
 const EFFORTS: EffortLevel[] = ['none', 'low', 'high', 'max']
 const MAX_INSTRUCTIONS_CHARS = 8_000
 const MAX_AGENTS = 12
+const MAX_TEAMS = 20
 
-export const EMPTY_ROUTING: RoutingConfig = { enabled: false, roles: {}, agents: [] }
+export const EMPTY_ROUTING: RoutingConfig = { enabled: false, roles: {}, agents: [], teams: [] }
 
 export const ROUTING_TEMPLATE = `# Routing e squadra dei subagenti di CharlieCode.
 # Senza questo file, ogni subagente usa il modello principale (o la CLI worker).
@@ -137,6 +156,19 @@ roles:
 function routingPath(workspace: string | undefined, home: string): string {
   if (workspace) return join(workspace, ROUTING_DIR, ROUTING_FILE)
   return join(home, ROUTING_DIR, ROUTING_FILE)
+}
+
+function projectRoutingPath(workspace: string): string {
+  return join(workspace, ROUTING_DIR, ROUTING_FILE)
+}
+
+function homeRoutingPath(home: string): string {
+  return join(home, ROUTING_DIR, ROUTING_FILE)
+}
+
+/** `scope:id`, the stable key the renderer uses to select a team. */
+export function teamKey(team: { scope: TeamScope; id: string }): string {
+  return `${team.scope}:${team.id}`
 }
 
 /** Stable slug for ids and file names: lowercase letters, digits, `-`, `_`, `.`. */
@@ -252,53 +284,160 @@ function parseAgents(value: unknown, problems: string[]): TeamAgent[] {
   return agents
 }
 
+function parseTeams(value: unknown[], problems: string[], scope: TeamScope): Team[] {
+  const teams: Team[] = []
+  const seen = new Set<string>()
+  for (const entry of value.slice(0, MAX_TEAMS)) {
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+      problems.push('Una squadra deve essere una mappa.')
+      continue
+    }
+    const raw = entry as Record<string, unknown>
+    const name = typeof raw.name === 'string' ? raw.name.trim().slice(0, 80) : ''
+    const id = teamSlug(typeof raw.id === 'string' && raw.id.trim() ? raw.id : name)
+    if (!id) {
+      problems.push('Una squadra non ha né id né nome validi.')
+      continue
+    }
+    if (seen.has(id)) {
+      problems.push(`Squadra duplicata: "${id}".`)
+      continue
+    }
+    seen.add(id)
+    teams.push({
+      id,
+      name: name || id,
+      enabled: raw.enabled !== false,
+      agents: parseAgents(raw.agents, problems),
+      scope
+    })
+  }
+  return teams
+}
+
+async function hydrateAgents(base: string, agents: TeamAgent[]): Promise<TeamAgent[]> {
+  if (agents.length === 0) return agents
+  return Promise.all(
+    agents.map(async (agent) => {
+      if (!agent.instructionsFile) return agent
+      const instructionPath = join(base, agent.instructionsFile)
+      const text = await readFile(instructionPath, 'utf8').catch(() => '')
+      const trimmed = text.trim()
+      return trimmed
+        ? { ...agent, instructions: trimmed.slice(0, MAX_INSTRUCTIONS_CHARS) }
+        : agent
+    })
+  )
+}
+
+async function hydrateConfig(base: string, config: RoutingConfig): Promise<RoutingConfig> {
+  const agents = await hydrateAgents(base, config.agents)
+  const teams = await Promise.all(
+    config.teams.map(async (team) => ({ ...team, agents: await hydrateAgents(base, team.agents) }))
+  )
+  return { ...config, agents, teams }
+}
+
+async function readRoutingFile(
+  path: string,
+  scope: TeamScope,
+  workspace?: string
+): Promise<RoutingConfig | undefined> {
+  if (!existsSync(path)) return undefined
+  let source: string
+  try {
+    source = await readFile(path, 'utf8')
+  } catch (error) {
+    return {
+      enabled: false,
+      roles: {},
+      agents: [],
+      teams: [],
+      source: path,
+      error: error instanceof Error ? error.message : String(error)
+    }
+  }
+  const parsed = parseRouting(source, path, scope)
+  const hydrated = await hydrateConfig(dirname(path), parsed)
+  return {
+    ...hydrated,
+    teams: hydrated.teams.map((team) => ({
+      ...team,
+      scope,
+      source: path,
+      ...(workspace ? { workspace } : {})
+    }))
+  }
+}
+
 /** Reads the first routing file that exists; a missing file is not an error. */
 export async function readRouting(
   workspace: string | undefined,
   home: string
 ): Promise<RoutingConfig> {
-  const candidates = [
-    workspace ? join(workspace, ROUTING_DIR, ROUTING_FILE) : undefined,
-    join(home, ROUTING_DIR, ROUTING_FILE)
-  ].filter((entry): entry is string => Boolean(entry))
-
-  for (const path of candidates) {
-    if (!existsSync(path)) continue
-    let source: string
-    try {
-      source = await readFile(path, 'utf8')
-    } catch (error) {
-      return {
-        enabled: false,
-        roles: {},
-        agents: [],
-        source: path,
-        error: error instanceof Error ? error.message : String(error)
-      }
-    }
-    const parsed = parseRouting(source, path)
-    if (parsed.agents.length > 0) {
-      const base = dirname(path)
-      parsed.agents = await Promise.all(
-        parsed.agents.map(async (agent) => {
-          if (!agent.instructionsFile) return agent
-          const instructionPath = join(base, agent.instructionsFile)
-          const text = await readFile(instructionPath, 'utf8').catch(() => '')
-          const trimmed = text.trim()
-          return trimmed
-            ? { ...agent, instructions: trimmed.slice(0, MAX_INSTRUCTIONS_CHARS) }
-            : agent
-        })
-      )
-    }
-    return parsed
+  if (workspace) {
+    const project = await readRoutingFile(projectRoutingPath(workspace), 'project', workspace)
+    if (project) return project
   }
+  const global = await readRoutingFile(homeRoutingPath(home), 'global')
+  if (global) return global
+  return { ...EMPTY_ROUTING, roles: {}, agents: [], teams: [] }
+}
 
-  return { ...EMPTY_ROUTING, roles: {}, agents: [] }
+/**
+ * Every team usable right now: the ones saved for this project and the global
+ * ones. Teams of other projects are never read, so they cannot show up here.
+ */
+export async function listTeams(workspace: string | undefined, home: string): Promise<Team[]> {
+  const global = await readRoutingFile(homeRoutingPath(home), 'global')
+  const project = workspace
+    ? await readRoutingFile(projectRoutingPath(workspace), 'project', workspace)
+    : undefined
+  return [...(project?.teams ?? []), ...(global?.teams ?? [])]
+}
+
+/**
+ * Effective routing for one turn. An explicit team key (`scope:id`) wins;
+ * otherwise the first enabled project team, then the first global team, then
+ * the legacy single-team behaviour. Roles still come from the project file
+ * when it exists, like before.
+ */
+export async function readRoutingForTeam(
+  workspace: string | undefined,
+  home: string,
+  requested?: string
+): Promise<RoutingConfig> {
+  const global = await readRoutingFile(homeRoutingPath(home), 'global')
+  const project = workspace
+    ? await readRoutingFile(projectRoutingPath(workspace), 'project', workspace)
+    : undefined
+  const base = project ?? global
+  if (!base) return { ...EMPTY_ROUTING, roles: {}, agents: [], teams: [] }
+
+  const all = [...(project?.teams ?? []), ...(global?.teams ?? [])]
+  const key = typeof requested === 'string' ? requested.trim() : ''
+  let chosen: Team | undefined
+  if (key) {
+    const separator = key.indexOf(':')
+    const scope = separator > 0 ? key.slice(0, separator) : ''
+    const id = separator > 0 ? key.slice(separator + 1) : key
+    chosen = all.find(
+      (team) => team.id === id && (scope === 'global' || scope === 'project' ? team.scope === scope : true)
+    )
+  }
+  if (!chosen) chosen = all.find((team) => team.enabled && team.agents.length > 0)
+  if (chosen && chosen.agents.length > 0) {
+    return { ...base, enabled: true, agents: chosen.agents, teams: all }
+  }
+  return { ...base, teams: all }
 }
 
 /** Pure parser: exported so the rules are testable without touching disk. */
-export function parseRouting(source: string, path = ROUTING_FILE): RoutingConfig {
+export function parseRouting(
+  source: string,
+  path = ROUTING_FILE,
+  scope: TeamScope = 'global'
+): RoutingConfig {
   let data: unknown
   try {
     data = parse(source)
@@ -307,6 +446,7 @@ export function parseRouting(source: string, path = ROUTING_FILE): RoutingConfig
       enabled: false,
       roles: {},
       agents: [],
+      teams: [],
       source: path,
       error: `YAML non valido: ${error instanceof Error ? error.message : String(error)}`
     }
@@ -317,6 +457,7 @@ export function parseRouting(source: string, path = ROUTING_FILE): RoutingConfig
       enabled: false,
       roles: {},
       agents: [],
+      teams: [],
       source: path,
       error: 'Il file non contiene una mappa YAML.'
     }
@@ -365,11 +506,42 @@ export function parseRouting(source: string, path = ROUTING_FILE): RoutingConfig
   }
 
   const agents = parseAgents(root.agents, problems)
+  const legacyTeam: Team[] =
+    agents.length > 0
+      ? [
+          {
+            id: 'default',
+            name: scope === 'project' ? 'Squadra del progetto' : 'Squadra globale',
+            enabled: true,
+            agents,
+            scope
+          }
+        ]
+      : []
+  let teams: Team[] = []
+  if (root.teams !== undefined && !Array.isArray(root.teams)) {
+    problems.push('"teams" deve essere una lista.')
+  } else if (Array.isArray(root.teams)) {
+    teams = parseTeams(root.teams, problems, scope)
+  }
+  if (teams.length > 0) {
+    // Modern files list named teams; legacy flat agents become a team too so
+    // nothing the user already wrote disappears on the next save.
+    teams = [...teams, ...legacyTeam.filter((team) => !teams.some((entry) => entry.id === team.id))]
+  } else {
+    teams = legacyTeam
+  }
+  const effectiveAgents =
+    agents.length > 0
+      ? agents
+      : (teams.find((team) => team.enabled && team.agents.length > 0)?.agents ?? [])
+  const hasTeam = teams.some((team) => team.enabled && team.agents.length > 0)
 
   return {
-    enabled: enabled && (Object.keys(roles).length > 0 || agents.length > 0),
+    enabled: enabled && (Object.keys(roles).length > 0 || hasTeam),
     roles,
-    agents,
+    agents: effectiveAgents,
+    teams,
     source: path,
     ...(problems.length > 0 ? { error: problems.join(' ') } : {})
   }
@@ -397,6 +569,12 @@ export async function ensureRoutingFile(
 export interface TeamSaveInput {
   enabled: boolean
   agents: TeamAgentDraft[]
+  /** Existing team id to update; omitted = create a new team. */
+  id?: string
+  /** Display name of the team; the id is derived from it when missing. */
+  name?: string
+  /** Target file; defaults to the project when one is open. */
+  scope?: TeamScope
 }
 
 export interface SaveTeamResult extends RoutingConfig {
@@ -412,6 +590,12 @@ export interface SaveTeamResult extends RoutingConfig {
 export function parseTeamInput(raw: unknown): TeamSaveInput {
   const root = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {}
   const enabled = root.enabled === true
+  const id = typeof root.teamId === 'string' && root.teamId.trim() ? teamSlug(root.teamId) : undefined
+  const name =
+    typeof root.name === 'string' && root.name.trim()
+      ? root.name.trim().slice(0, 80)
+      : undefined
+  const scope = root.scope === 'global' || root.scope === 'project' ? root.scope : undefined
   const rawAgents = Array.isArray(root.agents) ? root.agents : []
   const agents: TeamAgentDraft[] = []
   const seen = new Set<string>()
@@ -450,23 +634,11 @@ export function parseTeamInput(raw: unknown): TeamSaveInput {
     })
   }
 
-  return { enabled, agents }
+  return { enabled, agents, ...(id ? { id } : {}), ...(name ? { name } : {}), ...(scope ? { scope } : {}) }
 }
 
-/** YAML for the file. Kept pure so tests can assert the shape without disk. */
-export function serializeRouting(config: {
-  enabled: boolean
-  roles: Partial<Record<SubagentRole, RoleRoute>>
-  agents: TeamAgent[]
-}): string {
-  const roles: Record<string, { model: string; effort?: EffortLevel }> = {}
-  for (const role of SUBAGENT_ROLES) {
-    const route = config.roles[role]
-    if (!route) continue
-    roles[role] = { model: route.modelKey, ...(route.effort ? { effort: route.effort } : {}) }
-  }
-
-  const agents = config.agents.map((agent) => ({
+function serializeAgent(agent: TeamAgent): Record<string, unknown> {
+  return {
     id: agent.id,
     name: agent.name,
     role: agent.role,
@@ -475,12 +647,36 @@ export function serializeRouting(config: {
     ...(agent.skills.length > 0 ? { skills: agent.skills } : {}),
     ...(agent.instructionsFile ? { instructions: agent.instructionsFile } : {}),
     ...(agent.mascot ? { mascot: agent.mascot } : {})
+  }
+}
+
+/** YAML for the file. Kept pure so tests can assert the shape without disk. */
+export function serializeRouting(config: {
+  enabled: boolean
+  roles: Partial<Record<SubagentRole, RoleRoute>>
+  agents?: TeamAgent[]
+  teams?: Team[]
+}): string {
+  const roles: Record<string, { model: string; effort?: EffortLevel }> = {}
+  for (const role of SUBAGENT_ROLES) {
+    const route = config.roles[role]
+    if (!route) continue
+    roles[role] = { model: route.modelKey, ...(route.effort ? { effort: route.effort } : {}) }
+  }
+
+  const teams = config.teams?.map((team) => ({
+    id: team.id,
+    name: team.name,
+    enabled: team.enabled,
+    agents: team.agents.map(serializeAgent)
   }))
+  const agents = config.agents?.map(serializeAgent)
 
   const body: Record<string, unknown> = {
     enabled: config.enabled,
     ...(Object.keys(roles).length > 0 ? { roles } : {}),
-    ...(agents.length > 0 ? { agents } : {})
+    ...(teams && teams.length > 0 ? { teams } : {}),
+    ...(!teams && agents && agents.length > 0 ? { agents } : {})
   }
   return stringify(body, { lineWidth: 0 })
 }
@@ -497,16 +693,23 @@ export async function saveTeam(
   home: string,
   input: TeamSaveInput
 ): Promise<SaveTeamResult> {
-  const path = routingPath(workspace, home)
+  const scope: TeamScope = input.scope ?? (workspace ? 'project' : 'global')
+  if (scope === 'project' && !workspace) {
+    throw new Error('Apri un progetto prima di salvare una squadra del progetto.')
+  }
+  const path =
+    scope === 'project' && workspace ? projectRoutingPath(workspace) : homeRoutingPath(home)
   const base = dirname(path)
   const written: string[] = []
 
-  // Preserve legacy role routes only when the target file is the one that
-  // already holds them; a global routing file must not leak into a project.
+  // Other teams and legacy role routes in the target file stay untouched; a
+  // global routing file must not leak into a project or the other way round.
   let roles: Partial<Record<SubagentRole, RoleRoute>> = {}
+  let teams: Team[] = []
   if (existsSync(path)) {
-    const current = parseRouting(await readFile(path, 'utf8').catch(() => ''), path)
+    const current = parseRouting(await readFile(path, 'utf8').catch(() => ''), path, scope)
     roles = current.roles
+    teams = current.teams.map((team) => ({ ...team, scope }))
   }
 
   const agents: TeamAgent[] = []
@@ -537,11 +740,69 @@ export async function saveTeam(
     })
   }
 
-  const enabled = input.enabled && (agents.length > 0 || Object.keys(roles).length > 0)
-  const yaml = serializeRouting({ enabled, roles, agents })
+  const teamId = input.id ? teamSlug(input.id) : teamSlug(input.name ?? '')
+  const id = teamId || `squadra-${teams.length + 1}`
+  const team: Team = {
+    id,
+    name: input.name?.trim() || id,
+    enabled: input.enabled && agents.length > 0,
+    agents,
+    scope
+  }
+  const index = teams.findIndex((entry) => entry.id === id)
+  if (index >= 0) teams[index] = team
+  else teams.push(team)
+
+  const yaml = serializeRouting({
+    enabled: teams.some((entry) => entry.enabled && entry.agents.length > 0) || Object.keys(roles).length > 0,
+    roles,
+    teams
+  })
   await writeFileAtomic(path, yaml)
   written.push(path)
 
   const saved = await readRouting(workspace, home)
   return { ...saved, written }
+}
+
+/**
+ * Removes one team from its file and deletes the `.md` files only that team
+ * used. The project's other teams and legacy role routes stay intact.
+ */
+export async function deleteTeam(
+  workspace: string | undefined,
+  home: string,
+  target: { scope?: unknown; id?: unknown }
+): Promise<{ removed: string[] }> {
+  const scope: TeamScope = target?.scope === 'global' ? 'global' : 'project'
+  const id = teamSlug(typeof target?.id === 'string' ? target.id : '')
+  if (!id) throw new Error('Squadra non valida.')
+  if (scope === 'project' && !workspace) throw new Error('Nessun progetto aperto.')
+  const path =
+    scope === 'project' && workspace ? projectRoutingPath(workspace) : homeRoutingPath(home)
+  if (!existsSync(path)) return { removed: [] }
+
+  const current = parseRouting(await readFile(path, 'utf8').catch(() => ''), path, scope)
+  const targetTeam = current.teams.find((team) => team.id === id)
+  if (!targetTeam) return { removed: [] }
+
+  const remaining = current.teams.filter((team) => team.id !== id).map((team) => ({ ...team, scope }))
+  const stillUsed = new Set(
+    remaining.flatMap((team) => team.agents.map((agent) => agent.instructionsFile).filter(Boolean))
+  )
+  const removed: string[] = []
+  for (const agent of targetTeam.agents) {
+    if (!agent.instructionsFile || stillUsed.has(agent.instructionsFile)) continue
+    const filePath = join(dirname(path), agent.instructionsFile)
+    await rm(filePath, { force: true }).catch(() => undefined)
+    removed.push(filePath)
+  }
+
+  const yaml = serializeRouting({
+    enabled: remaining.some((team) => team.enabled && team.agents.length > 0) || Object.keys(current.roles).length > 0,
+    roles: current.roles,
+    teams: remaining
+  })
+  await writeFileAtomic(path, yaml)
+  return { removed }
 }

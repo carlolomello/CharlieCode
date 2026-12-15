@@ -4,10 +4,13 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
+  deleteTeam,
   ensureRoutingFile,
+  listTeams,
   parseRouting,
   parseTeamInput,
   readRouting,
+  readRoutingForTeam,
   ROUTING_FILE,
   ROUTING_TEMPLATE,
   saveTeam
@@ -225,6 +228,104 @@ agents:
     const saved = await saveTeam(undefined, home, parseTeamInput({ enabled: true, agents: [] }))
     expect(saved.enabled).toBe(false)
     expect(existsSync(join(home, '.charliecode', ROUTING_FILE))).toBe(true)
+  })
+
+  it('tiene separate le squadre globali e quelle del solo progetto aperto', async () => {
+    root = await mkdtemp(join(tmpdir(), 'charliecode-teams-'))
+    const project = join(root, 'project')
+    const other = join(root, 'other')
+    const home = join(root, 'home')
+    await mkdir(join(project, '.charliecode'), { recursive: true })
+    await mkdir(join(other, '.charliecode'), { recursive: true })
+
+    await saveTeam(
+      undefined,
+      home,
+      parseTeamInput({ name: 'Globale', enabled: true, agents: [{ name: 'Analista', role: 'reviewer' }] })
+    )
+    await saveTeam(
+      project,
+      home,
+      parseTeamInput({
+        name: 'Progetto A',
+        scope: 'project',
+        enabled: true,
+        agents: [{ name: 'Dev', role: 'implementer' }]
+      })
+    )
+    await saveTeam(
+      other,
+      home,
+      parseTeamInput({
+        name: 'Progetto B',
+        scope: 'project',
+        enabled: true,
+        agents: [{ name: 'Tester', role: 'implementer' }]
+      })
+    )
+
+    const list = await listTeams(project, home)
+    expect(list.map((team) => `${team.scope}:${team.name}`)).toEqual([
+      'project:Progetto A',
+      'global:Globale'
+    ])
+    expect(list.some((team) => team.name === 'Progetto B')).toBe(false)
+
+    const globalOnly = await readRoutingForTeam(project, home, 'global:globale')
+    expect(globalOnly.agents.map((agent) => agent.name)).toEqual(['Analista'])
+    const projectTeam = await readRoutingForTeam(project, home, 'project:progetto-a')
+    expect(projectTeam.agents.map((agent) => agent.name)).toEqual(['Dev'])
+    // Without a key the project team wins over the global one.
+    const auto = await readRoutingForTeam(project, home)
+    expect(auto.agents.map((agent) => agent.name)).toEqual(['Dev'])
+  })
+
+  it('aggiorna una squadra senza toccare le altre e la elimina con i suoi .md', async () => {
+    root = await mkdtemp(join(tmpdir(), 'charliecode-team-delete-'))
+    const project = join(root, 'project')
+    const home = join(root, 'home')
+    await mkdir(join(project, '.charliecode'), { recursive: true })
+
+    await saveTeam(
+      project,
+      home,
+      parseTeamInput({
+        name: 'Prima',
+        scope: 'project',
+        enabled: true,
+        agents: [{ name: 'Analista', role: 'reviewer', instructions: '# Analista' }]
+      })
+    )
+    await saveTeam(
+      project,
+      home,
+      parseTeamInput({
+        name: 'Seconda',
+        scope: 'project',
+        enabled: true,
+        agents: [{ name: 'Dev', role: 'implementer', instructions: '# Dev' }]
+      })
+    )
+    // Renaming / editing the first team keeps the second one.
+    await saveTeam(
+      project,
+      home,
+      parseTeamInput({
+        teamId: 'prima',
+        name: 'Prima rinominata',
+        scope: 'project',
+        enabled: true,
+        agents: [{ name: 'Analista', role: 'reviewer', instructions: '# Analista v2' }]
+      })
+    )
+    let teams = await listTeams(project, home)
+    expect(teams.map((team) => team.name)).toEqual(['Prima rinominata', 'Seconda'])
+
+    await deleteTeam(project, home, { scope: 'project', id: 'prima' })
+    teams = await listTeams(project, home)
+    expect(teams.map((team) => team.name)).toEqual(['Seconda'])
+    expect(existsSync(join(project, '.charliecode', 'agents', 'analista.md'))).toBe(false)
+    expect(existsSync(join(project, '.charliecode', 'agents', 'dev.md'))).toBe(true)
   })
 
   it('crea il template una volta sola e non sovrascrive le modifiche', async () => {

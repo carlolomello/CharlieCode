@@ -85,7 +85,7 @@ describe('formatAppState', () => {
       models,
       providerKeys: { freellmapi: false, groq: true },
       cliProfiles: [cli],
-      routing: { enabled: false, roles: {}, agents: [] },
+      routing: { enabled: false, roles: {}, agents: [], teams: [] },
       skills: [{ id: 'typecheck', source: 'project' }]
     })
 

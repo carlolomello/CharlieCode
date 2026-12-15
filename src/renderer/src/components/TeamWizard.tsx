@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ModelOption } from './ModelPicker'
 import { ModelPicker } from './ModelPicker'
 import { MascotAvatar, MascotDesk, MascotTeam, TEAM_LOOKS, resolveLook } from './Mascot'
@@ -6,19 +6,22 @@ import type {
   SkillInfo,
   SubagentRole,
   TeamMascot,
-  TeamSavePayload
+  TeamSavePayload,
+  TeamScope,
+  TeamStatus
 } from '../../../shared/ipc'
 import type { EffortLevel } from '../../../engine/types'
 import { cliModelKey } from '../../../shared/cli-key'
 
 /**
- * The team wizard: build the agent team visually.
+ * The team manager: build, edit and delete agent teams visually.
  *
- * Each member has a name, a behaviour (explore/analyse/build), its own model
- * (native or a CLI), the skills it may load, a markdown file with its
- * instructions and a mascot. Nothing is written until "Salva squadra": then
- * the `.charliecode/agents/<id>.md` files and `routing.yaml` are saved, and the
- * main agent can delegate to each member by id with `task`.
+ * A team lives in either the global routing file (usable in every project) or
+ * the project's own `.charliecode/routing.yaml` (only that project). The first
+ * step lists both sets, separated by scope, so a team is never saved in the
+ * wrong place by accident. Nothing is written until "Salva squadra": then the
+ * agent `.md` files and the team entry are saved and the main agent can
+ * delegate to each member by id with `task`.
  */
 
 interface Draft {
@@ -30,6 +33,16 @@ interface Draft {
   skills: string[]
   instructions: string
   mascot: TeamMascot
+}
+
+interface TeamDraft {
+  /** Existing team key (`scope:id`); empty for a team being created. */
+  key: string
+  id: string
+  name: string
+  scope: TeamScope
+  enabled: boolean
+  agents: Draft[]
 }
 
 const ROLE_INFO: Record<SubagentRole, { label: string; hint: string; glyph: string }> = {
@@ -236,19 +249,51 @@ function draftFromStatus(agent: {
   }
 }
 
-export function TeamWizard({ onClose }: { onClose: () => void }): React.JSX.Element {
+function teamDraftFromStatus(team: TeamStatus): TeamDraft {
+  return {
+    key: team.key,
+    id: team.id,
+    name: team.name,
+    scope: team.scope,
+    enabled: team.enabled,
+    agents: team.agents.map(draftFromStatus)
+  }
+}
+
+const SCOPE_LABEL: Record<TeamScope, string> = {
+  project: 'Questo progetto',
+  global: 'Tutti i progetti'
+}
+
+export function TeamWizard({
+  onClose,
+  initialTeamKey
+}: {
+  onClose: () => void
+  initialTeamKey?: string
+}): React.JSX.Element {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [agents, setAgents] = useState<Draft[]>([])
+  const [notice, setNotice] = useState<string | null>(null)
+  const [teams, setTeams] = useState<TeamStatus[]>([])
   const [leadModel, setLeadModel] = useState('')
   const [workspace, setWorkspace] = useState<string | undefined>()
   const [modelOptions, setModelOptions] = useState<ModelOption[]>([])
   const [memberModelOptions, setMemberModelOptions] = useState<ModelOption[]>([])
   const [skills, setSkills] = useState<SkillInfo[]>([])
-  const [step, setStep] = useState<'team' | 'edit'>('team')
+  const [view, setView] = useState<'library' | 'team' | 'edit'>('library')
+  const [editingTeam, setEditingTeam] = useState<TeamDraft | null>(null)
   const [editIndex, setEditIndex] = useState<number | null>(null)
-  const [enabled, setEnabled] = useState(true)
+  const [newName, setNewName] = useState('')
+  const [newScope, setNewScope] = useState<TeamScope>('project')
+  const openedInitial = useRef(false)
+
+  const applyTeam = useCallback((team: TeamStatus): void => {
+    setEditingTeam(teamDraftFromStatus(team))
+    setEditIndex(null)
+    setView('team')
+  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -297,14 +342,24 @@ export function TeamWizard({ onClose }: { onClose: () => void }): React.JSX.Elem
           }
         }
 
+        const ws = info.workspacePath ?? routing.source?.replace(/\/\.charliecode\/routing\.yaml$/, '')
         setModelOptions(leadOptions)
         setMemberModelOptions(memberOptions)
         setSkills(skillList)
         setLeadModel(info.defaultModel ?? '')
-        setWorkspace(info.workspacePath ?? routing.source?.replace(/\/\.charliecode\/routing\.yaml$/, ''))
-        setAgents(routing.agents.map(draftFromStatus))
-        setEnabled(routing.enabled || routing.agents.length > 0)
+        setWorkspace(ws)
+        setNewScope(ws ? 'project' : 'global')
+        setTeams(routing.teams)
         setLoading(false)
+
+        if (initialTeamKey && !openedInitial.current) {
+          openedInitial.current = true
+          const match = routing.teams.find((team) => team.key === initialTeamKey)
+          if (match) {
+            setEditingTeam(teamDraftFromStatus(match))
+            setView('team')
+          }
+        }
       } catch (cause) {
         if (!cancelled) {
           setError(cause instanceof Error ? cause.message : String(cause))
@@ -315,28 +370,44 @@ export function TeamWizard({ onClose }: { onClose: () => void }): React.JSX.Elem
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [initialTeamKey])
 
-  const editing = useMemo(
-    () => (step === 'edit' && editIndex !== null ? agents[editIndex] : undefined),
-    [agents, editIndex, step]
+  const editingAgent = useMemo(
+    () => (view === 'edit' && editIndex !== null ? editingTeam?.agents[editIndex] : undefined),
+    [editIndex, editingTeam, view]
   )
 
   const patchAgent = useCallback(
     (index: number, patch: Partial<Draft>): void => {
-      setAgents((list) => list.map((agent, i) => (i === index ? { ...agent, ...patch } : agent)))
+      setEditingTeam((current) =>
+        current
+          ? {
+              ...current,
+              agents: current.agents.map((agent, i) =>
+                i === index ? { ...agent, ...patch } : agent
+              )
+            }
+          : current
+      )
     },
     []
   )
 
+  const patchTeam = useCallback((patch: Partial<TeamDraft>): void => {
+    setEditingTeam((current) => (current ? { ...current, ...patch } : current))
+  }, [])
+
   const openAgent = (index: number): void => {
     setEditIndex(index)
-    setStep('edit')
+    setView('edit')
   }
 
   const addPreset = (preset: Preset): void => {
-    const id = uniqueId(preset.id, agents)
-    const duplicateNames = agents.filter((agent) => agent.name.startsWith(preset.label)).length
+    if (!editingTeam) return
+    const id = uniqueId(preset.id, editingTeam.agents)
+    const duplicateNames = editingTeam.agents.filter((agent) =>
+      agent.name.startsWith(preset.label)
+    ).length
     const name = duplicateNames > 0 ? `${preset.label} ${duplicateNames + 1}` : preset.label
     const draft: Draft = {
       id,
@@ -348,20 +419,23 @@ export function TeamWizard({ onClose }: { onClose: () => void }): React.JSX.Elem
       instructions: preset.instructions,
       mascot: mascotFromLook(preset.lookIndex)
     }
-    setAgents((list) => {
-      const next = [...list, draft]
+    setEditingTeam((current) => {
+      if (!current) return current
+      const next = [...current.agents, draft]
       setEditIndex(next.length - 1)
-      return next
+      return { ...current, agents: next }
     })
-    setStep('edit')
+    setView('edit')
   }
 
   const removeAgent = (index: number): void => {
-    setAgents((list) => list.filter((_, i) => i !== index))
+    setEditingTeam((current) =>
+      current ? { ...current, agents: current.agents.filter((_, i) => i !== index) } : current
+    )
   }
 
   const toggleSkill = (index: number, skillId: string): void => {
-    const agent = agents[index]
+    const agent = editingTeam?.agents[index]
     if (!agent) return
     const has = agent.skills.includes(skillId)
     patchAgent(index, {
@@ -369,20 +443,56 @@ export function TeamWizard({ onClose }: { onClose: () => void }): React.JSX.Elem
     })
   }
 
+  const createTeam = (): void => {
+    const name = newName.trim()
+    if (!name) {
+      setError('Dai un nome alla nuova squadra.')
+      return
+    }
+    if (newScope === 'project' && !workspace) {
+      setError('Apri un progetto per creare una squadra del progetto.')
+      return
+    }
+    setError(null)
+    setEditingTeam({
+      key: '',
+      id: '',
+      name,
+      scope: newScope,
+      enabled: true,
+      agents: []
+    })
+    setNewName('')
+    setView('team')
+  }
+
   const save = async (): Promise<void> => {
-    const invalid = agents.findIndex((agent) => !agent.name.trim())
+    if (!editingTeam) return
+    if (!editingTeam.name.trim()) {
+      setError('La squadra non ha un nome.')
+      setView('team')
+      return
+    }
+    if (editingTeam.scope === 'project' && !workspace) {
+      setError('Apri un progetto per salvare una squadra del progetto.')
+      return
+    }
+    const invalid = editingTeam.agents.findIndex((agent) => !agent.name.trim())
     if (invalid >= 0) {
       setError(`L’agente ${invalid + 1} non ha un nome.`)
       setEditIndex(invalid)
-      setStep('edit')
+      setView('edit')
       return
     }
     setSaving(true)
     setError(null)
     try {
       const payload: TeamSavePayload = {
-        enabled: enabled && agents.length > 0,
-        agents: agents.map((agent) => ({
+        ...(editingTeam.id ? { teamId: editingTeam.id } : {}),
+        name: editingTeam.name.trim(),
+        scope: editingTeam.scope,
+        enabled: editingTeam.enabled && editingTeam.agents.length > 0,
+        agents: editingTeam.agents.map((agent) => ({
           id: agent.id || agent.name,
           name: agent.name.trim(),
           role: agent.role,
@@ -394,8 +504,12 @@ export function TeamWizard({ onClose }: { onClose: () => void }): React.JSX.Elem
         })),
         leadModel: leadModel || null
       }
-      await window.charliecode.saveTeam(payload)
-      onClose()
+      const next = await window.charliecode.saveTeam(payload)
+      setTeams(next.teams)
+      setNotice(`Squadra «${editingTeam.name.trim()}» salvata in ${SCOPE_LABEL[editingTeam.scope].toLowerCase()}.`)
+      setEditingTeam(null)
+      setEditIndex(null)
+      setView('library')
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause))
     } finally {
@@ -403,9 +517,32 @@ export function TeamWizard({ onClose }: { onClose: () => void }): React.JSX.Elem
     }
   }
 
-  const targetLabel = workspace
-    ? '.charliecode/routing.yaml del progetto'
-    : '.charliecode/routing.yaml globale'
+  const removeTeam = async (team: { id: string; name: string; scope: TeamScope }): Promise<void> => {
+    if (
+      !window.confirm(
+        `Eliminare la squadra «${team.name}»? Gli agenti e i file .md usati solo da lei vengono rimossi.`
+      )
+    ) {
+      return
+    }
+    setError(null)
+    try {
+      const next = await window.charliecode.deleteTeam({ scope: team.scope, id: team.id })
+      setTeams(next.teams)
+      setNotice(`Squadra «${team.name}» eliminata.`)
+      if (editingTeam?.key === `${team.scope}:${team.id}`) {
+        setEditingTeam(null)
+        setView('library')
+      }
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause))
+    }
+  }
+
+  const projectTeams = teams.filter((team) => team.scope === 'project')
+  const globalTeams = teams.filter((team) => team.scope === 'global')
+
+  const step = view === 'library' ? 1 : view === 'team' ? 2 : 3
 
   return (
     <div className="overlay tw-overlay" onClick={onClose}>
@@ -413,7 +550,7 @@ export function TeamWizard({ onClose }: { onClose: () => void }): React.JSX.Elem
         className="tw"
         role="dialog"
         aria-modal="true"
-        aria-label="Costruisci la squadra di agenti"
+        aria-label="Squadre di agenti"
         onClick={(event) => event.stopPropagation()}
       >
         <header className="tw-head">
@@ -422,10 +559,10 @@ export function TeamWizard({ onClose }: { onClose: () => void }): React.JSX.Elem
               ✦
             </span>
             <div>
-              <h2>Costruisci la squadra</h2>
+              <h2>Squadre di agenti</h2>
               <p className="muted small">
-                Ogni agente ha il suo modello, le sue skill, il suo file di istruzioni e il suo
-                aspetto. Il caposquadra delega con <code>task</code>.
+                Crea squadre valide per tutti i progetti o solo per questo. Ogni agente ha il suo
+                modello, le sue skill, il suo file di istruzioni e la sua mascotte.
               </p>
             </div>
           </div>
@@ -435,32 +572,107 @@ export function TeamWizard({ onClose }: { onClose: () => void }): React.JSX.Elem
         </header>
 
         <ol className="tw-steps">
-          <li className={step === 'team' ? 'active' : 'done'}>
-            <span>1</span> La squadra
+          <li className={step === 1 ? 'active' : 'done'}>
+            <span>1</span> Le squadre
           </li>
-          <li className={step === 'edit' ? 'active' : ''}>
-            <span>2</span> {editing ? editing.name || 'Agente' : 'Agente'}
+          <li className={step === 2 ? 'active' : step > 2 ? 'done' : ''}>
+            <span>2</span> {editingTeam?.name || 'Squadra'}
           </li>
-          <li>
-            <span>3</span> Salva e lavora
+          <li className={step === 3 ? 'active' : ''}>
+            <span>3</span> {editingAgent?.name || 'Agente'}
           </li>
         </ol>
 
         {error && <div className="message-error tw-error">{error}</div>}
+        {notice && <div className="tw-notice">{notice}</div>}
 
         {loading ? (
           <div className="tw-body tw-loading">
             <MascotDesk width={118} mood="thinking" />
-            <span className="muted small">Preparo la squadra…</span>
+            <span className="muted small">Preparo le squadre…</span>
           </div>
-        ) : step === 'team' ? (
+        ) : view === 'library' ? (
+          <div className="tw-body tw-library">
+            <section className="tw-new">
+              <div className="tw-new-copy">
+                <span className="tw-eyebrow">Nuova squadra</span>
+                <h3>Da dove parte?</h3>
+                <p className="muted small">
+                  Una squadra globale vale ovunque. Una squadra di progetto vive in{' '}
+                  <code>.charliecode/routing.yaml</code> e compare solo quando apri questo
+                  progetto.
+                </p>
+              </div>
+              <div className="tw-new-form">
+                <input
+                  className="tw-input"
+                  value={newName}
+                  placeholder="Nome della squadra (es. Backend API)"
+                  maxLength={80}
+                  onChange={(event) => setNewName(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') createTeam()
+                  }}
+                />
+                <div className="tw-scope-switch" role="group" aria-label="Ambito della squadra">
+                  <button
+                    type="button"
+                    className={newScope === 'project' ? 'active' : ''}
+                    aria-pressed={newScope === 'project'}
+                    disabled={!workspace}
+                    title={
+                      workspace
+                        ? 'Vale solo per il progetto aperto'
+                        : 'Apri un progetto per creare una squadra di progetto'
+                    }
+                    onClick={() => setNewScope('project')}
+                  >
+                    Progetto
+                  </button>
+                  <button
+                    type="button"
+                    className={newScope === 'global' ? 'active' : ''}
+                    aria-pressed={newScope === 'global'}
+                    onClick={() => setNewScope('global')}
+                  >
+                    Globale
+                  </button>
+                </div>
+                <button className="primary" onClick={createTeam} disabled={!newName.trim()}>
+                  + Crea squadra
+                </button>
+              </div>
+            </section>
+
+            <TeamGroup
+              title="Questo progetto"
+              hint={
+                workspace
+                  ? 'Visibili solo in questo progetto.'
+                  : 'Apri un progetto per creare squadre dedicate.'
+              }
+              teams={projectTeams}
+              empty="Nessuna squadra per questo progetto."
+              onEdit={applyTeam}
+              onDelete={(team) => void removeTeam(team)}
+            />
+            <TeamGroup
+              title="Tutti i progetti"
+              hint="Disponibili in ogni progetto."
+              teams={globalTeams}
+              empty="Nessuna squadra globale."
+              onEdit={applyTeam}
+              onDelete={(team) => void removeTeam(team)}
+            />
+          </div>
+        ) : view === 'team' && editingTeam ? (
           <div className="tw-body tw-team">
             <section className="tw-hero">
               <div className="tw-hero-art">
-                {agents.length > 0 ? (
+                {editingTeam.agents.length > 0 ? (
                   <MascotTeam
                     width={460}
-                    members={agents.map((agent, index) => ({
+                    members={editingTeam.agents.map((agent, index) => ({
                       id: agent.id || `agent-${index}`,
                       label: agent.name,
                       look: resolveLook(agent.mascot, index)
@@ -471,11 +683,22 @@ export function TeamWizard({ onClose }: { onClose: () => void }): React.JSX.Elem
                 )}
               </div>
               <div className="tw-lead">
-                <span className="tw-eyebrow">Caposquadra</span>
-                <h3>Charlie</h3>
+                <span className="tw-eyebrow">Squadra</span>
+                <div className="tw-team-title-row">
+                  <input
+                    className="tw-input tw-team-name"
+                    value={editingTeam.name}
+                    placeholder="Nome della squadra"
+                    maxLength={80}
+                    aria-label="Nome della squadra"
+                    onChange={(event) => patchTeam({ name: event.target.value })}
+                  />
+                  <span className={`scope-badge ${editingTeam.scope}`}>
+                    {SCOPE_LABEL[editingTeam.scope]}
+                  </span>
+                </div>
                 <p className="muted small">
-                  È l’agente con cui parli. Scegli il modello che usa lui; i membri possono usarne
-                  altri.
+                  Charlie delega con <code>task</code> chiamando ogni membro per id o nome.
                 </p>
                 <label className="tw-field">
                   <span>Modello di Charlie (predefinito per le nuove chat)</span>
@@ -498,25 +721,25 @@ export function TeamWizard({ onClose }: { onClose: () => void }): React.JSX.Elem
                 <div>
                   <h3>Membri della squadra</h3>
                   <p className="muted small">
-                    {agents.length === 0
+                    {editingTeam.agents.length === 0
                       ? 'Nessun agente: aggiungi il primo da un’idea qui sotto.'
-                      : `${agents.length} agent${agents.length === 1 ? 'e' : 'i'} · clicca una scheda per modificarla.`}
+                      : `${editingTeam.agents.length} agente${editingTeam.agents.length === 1 ? '' : 'i'} · clicca una scheda per modificarla.`}
                   </p>
                 </div>
                 <label className="tw-enable">
                   <input
                     type="checkbox"
-                    checked={enabled && agents.length > 0}
-                    disabled={agents.length === 0}
-                    onChange={(event) => setEnabled(event.target.checked)}
+                    checked={editingTeam.enabled && editingTeam.agents.length > 0}
+                    disabled={editingTeam.agents.length === 0}
+                    onChange={(event) => patchTeam({ enabled: event.target.checked })}
                   />
                   <span>Squadra attiva</span>
                 </label>
               </div>
 
-              {agents.length > 0 && (
+              {editingTeam.agents.length > 0 && (
                 <div className="tw-grid">
-                  {agents.map((agent, index) => {
+                  {editingTeam.agents.map((agent, index) => {
                     const info = ROLE_INFO[agent.role]
                     const modelLabel =
                       agent.modelKey ||
@@ -581,17 +804,19 @@ export function TeamWizard({ onClose }: { onClose: () => void }): React.JSX.Elem
               </div>
             </section>
           </div>
-        ) : editing && editIndex !== null ? (
+        ) : view === 'edit' && editingAgent && editIndex !== null && editingTeam ? (
           <div className="tw-body tw-edit">
             <aside className="tw-edit-aside">
               <div className="tw-preview">
                 <MascotAvatar
-                  look={resolveLook(editing.mascot, editIndex)}
+                  look={resolveLook(editingAgent.mascot, editIndex)}
                   size={128}
                   className="tw-preview-avatar"
                 />
-                <span className="tw-preview-name">{editing.name || 'Nuovo agente'}</span>
-                <span className={`tw-role ${editing.role}`}>{ROLE_INFO[editing.role].label}</span>
+                <span className="tw-preview-name">{editingAgent.name || 'Nuovo agente'}</span>
+                <span className={`tw-role ${editingAgent.role}`}>
+                  {ROLE_INFO[editingAgent.role].label}
+                </span>
               </div>
 
               <div className="tw-mascot">
@@ -599,51 +824,54 @@ export function TeamWizard({ onClose }: { onClose: () => void }): React.JSX.Elem
                 <MascotRow
                   label="Specie"
                   options={SPECIES_OPTIONS}
-                  value={editing.mascot.species ?? 'human'}
+                  value={editingAgent.mascot.species ?? 'human'}
                   onChange={(value) =>
-                    patchAgent(editIndex, { mascot: { ...editing.mascot, species: value } })
+                    patchAgent(editIndex, { mascot: { ...editingAgent.mascot, species: value } })
                   }
                 />
                 <MascotRow
                   label="Carnagione"
                   options={SKIN_OPTIONS}
-                  value={editing.mascot.skin ?? resolveLook(editing.mascot, editIndex).skin}
+                  value={editingAgent.mascot.skin ?? resolveLook(editingAgent.mascot, editIndex).skin}
                   onChange={(value) =>
-                    patchAgent(editIndex, { mascot: { ...editing.mascot, skin: value } })
+                    patchAgent(editIndex, { mascot: { ...editingAgent.mascot, skin: value } })
                   }
                 />
                 <MascotRow
                   label="Capelli"
                   options={HAIR_STYLE_OPTIONS}
                   value={
-                    editing.mascot.hairStyle ?? resolveLook(editing.mascot, editIndex).hairStyle
+                    editingAgent.mascot.hairStyle ?? resolveLook(editingAgent.mascot, editIndex).hairStyle
                   }
                   onChange={(value) =>
-                    patchAgent(editIndex, { mascot: { ...editing.mascot, hairStyle: value } })
+                    patchAgent(editIndex, { mascot: { ...editingAgent.mascot, hairStyle: value } })
                   }
                 />
                 <MascotRow
                   label="Colore"
                   options={HAIR_OPTIONS}
-                  value={editing.mascot.hair ?? resolveLook(editing.mascot, editIndex).hair}
+                  value={editingAgent.mascot.hair ?? resolveLook(editingAgent.mascot, editIndex).hair}
                   onChange={(value) =>
-                    patchAgent(editIndex, { mascot: { ...editing.mascot, hair: value } })
+                    patchAgent(editIndex, { mascot: { ...editingAgent.mascot, hair: value } })
                   }
                 />
                 <MascotRow
                   label="Accessorio"
                   options={ACCESSORY_OPTIONS}
-                  value={editing.mascot.accessory ?? resolveLook(editing.mascot, editIndex).accessory}
+                  value={
+                    editingAgent.mascot.accessory ??
+                    resolveLook(editingAgent.mascot, editIndex).accessory
+                  }
                   onChange={(value) =>
-                    patchAgent(editIndex, { mascot: { ...editing.mascot, accessory: value } })
+                    patchAgent(editIndex, { mascot: { ...editingAgent.mascot, accessory: value } })
                   }
                 />
                 <MascotRow
                   label="Maglia"
                   options={SHIRT_OPTIONS}
-                  value={editing.mascot.shirt ?? resolveLook(editing.mascot, editIndex).shirt}
+                  value={editingAgent.mascot.shirt ?? resolveLook(editingAgent.mascot, editIndex).shirt}
                   onChange={(value) =>
-                    patchAgent(editIndex, { mascot: { ...editing.mascot, shirt: value } })
+                    patchAgent(editIndex, { mascot: { ...editingAgent.mascot, shirt: value } })
                   }
                 />
               </div>
@@ -655,7 +883,7 @@ export function TeamWizard({ onClose }: { onClose: () => void }): React.JSX.Elem
                   <span>Nome</span>
                   <input
                     className="tw-input"
-                    value={editing.name}
+                    value={editingAgent.name}
                     placeholder="es. Analista"
                     maxLength={80}
                     onChange={(event) => patchAgent(editIndex, { name: event.target.value })}
@@ -665,7 +893,7 @@ export function TeamWizard({ onClose }: { onClose: () => void }): React.JSX.Elem
                   <span>Id per il modello</span>
                   <input
                     className="tw-input"
-                    value={editing.id}
+                    value={editingAgent.id}
                     placeholder="es. analista"
                     maxLength={48}
                     onChange={(event) =>
@@ -684,8 +912,8 @@ export function TeamWizard({ onClose }: { onClose: () => void }): React.JSX.Elem
                       <button
                         key={role}
                         type="button"
-                        className={`tw-role-option ${editing.role === role ? 'active' : ''}`}
-                        aria-pressed={editing.role === role}
+                        className={`tw-role-option ${editingAgent.role === role ? 'active' : ''}`}
+                        aria-pressed={editingAgent.role === role}
                         onClick={() => patchAgent(editIndex, { role })}
                       >
                         <strong>
@@ -703,18 +931,20 @@ export function TeamWizard({ onClose }: { onClose: () => void }): React.JSX.Elem
                   <span>Modello</span>
                   <ModelPicker
                     options={memberModelOptions}
-                    value={editing.modelKey}
+                    value={editingAgent.modelKey}
                     onChange={(key) => patchAgent(editIndex, { modelKey: key })}
-                    title={editing.modelKey || 'eredita'}
+                    title={editingAgent.modelKey || 'eredita'}
                   />
                 </label>
                 <label className="tw-field">
                   <span>Ragionamento</span>
                   <select
                     className="select tw-input"
-                    value={editing.effort}
+                    value={editingAgent.effort}
                     onChange={(event) =>
-                      patchAgent(editIndex, { effort: event.target.value as EffortLevel | '' })
+                      patchAgent(editIndex, {
+                        effort: event.target.value as EffortLevel | ''
+                      })
                     }
                   >
                     <option value="">eredita</option>
@@ -738,7 +968,7 @@ export function TeamWizard({ onClose }: { onClose: () => void }): React.JSX.Elem
                   <>
                     <div className="tw-skill-chips">
                       {skills.map((skill) => {
-                        const active = editing.skills.includes(skill.id)
+                        const active = editingAgent.skills.includes(skill.id)
                         return (
                           <button
                             key={skill.id}
@@ -755,7 +985,7 @@ export function TeamWizard({ onClose }: { onClose: () => void }): React.JSX.Elem
                       })}
                     </div>
                     <p className="muted small">
-                      {editing.skills.length === 0
+                      {editingAgent.skills.length === 0
                         ? 'Nessuna scelta: l’agente vede tutte le skill installate.'
                         : 'L’agente vede e carica solo le skill selezionate.'}
                     </p>
@@ -767,12 +997,12 @@ export function TeamWizard({ onClose }: { onClose: () => void }): React.JSX.Elem
                 <span>
                   Istruzioni (file markdown){' '}
                   <code className="tw-path">
-                    .charliecode/agents/{slug(editing.id || editing.name) || 'agente'}.md
+                    .charliecode/agents/{slug(editingAgent.id || editingAgent.name) || 'agente'}.md
                   </code>
                 </span>
                 <textarea
                   className="tw-textarea"
-                  value={editing.instructions}
+                  value={editingAgent.instructions}
                   rows={9}
                   spellCheck={false}
                   placeholder={'# Ruolo\n\nCosa sa, come lavora, cosa deve riportare.'}
@@ -785,40 +1015,162 @@ export function TeamWizard({ onClose }: { onClose: () => void }): React.JSX.Elem
           </div>
         ) : (
           <div className="tw-body tw-loading">
-            <p className="muted small">Questo agente non esiste più.</p>
-            <button className="ghost" onClick={() => setStep('team')}>
-              Torna alla squadra
+            <p className="muted small">Questa squadra non esiste più.</p>
+            <button
+              className="ghost"
+              onClick={() => {
+                setEditingTeam(null)
+                setView('library')
+              }}
+            >
+              Torna alle squadre
             </button>
           </div>
         )}
 
         <footer className="tw-foot">
-          {step === 'edit' ? (
+          {view === 'edit' ? (
             <button
               className="ghost"
-              onClick={() => setStep('team')}
+              onClick={() => setView('team')}
               disabled={saving}
-              title="Torna all’elenco della squadra"
+              title="Torna alla squadra"
             >
               ← Squadra
             </button>
+          ) : view === 'team' ? (
+            <div className="tw-foot-left">
+              <button
+                className="ghost"
+                onClick={() => {
+                  setEditingTeam(null)
+                  setEditIndex(null)
+                  setView('library')
+                }}
+                disabled={saving}
+                title="Torna all’elenco delle squadre"
+              >
+                ← Squadre
+              </button>
+              {editingTeam?.key && (
+                <button
+                  className="ghost danger-text"
+                  onClick={() => {
+                    if (!editingTeam) return
+                    void removeTeam({
+                      id: editingTeam.id,
+                      name: editingTeam.name,
+                      scope: editingTeam.scope
+                    })
+                  }}
+                  disabled={saving}
+                  title="Elimina questa squadra"
+                >
+                  Elimina squadra
+                </button>
+              )}
+            </div>
           ) : (
             <span className="muted small tw-foot-hint">
-              Verrà scritto in <code>{targetLabel}</code>
-              {agents.length === 0 ? ' · senza membri la squadra resta spenta' : ''}.
+              Ogni squadra resta nel file del suo ambito. Puoi modificarla o eliminarla anche da
+              Impostazioni → Progetto.
             </span>
           )}
           <div className="tw-foot-actions">
-            <button className="ghost" onClick={onClose} disabled={saving}>
-              Annulla
-            </button>
-            <button className="primary" onClick={() => void save()} disabled={saving || loading}>
-              {saving ? 'Salvo…' : 'Salva squadra'}
-            </button>
+            {view === 'library' ? (
+              <button className="ghost" onClick={onClose} disabled={saving}>
+                Chiudi
+              </button>
+            ) : (
+              <>
+                <button className="ghost" onClick={onClose} disabled={saving}>
+                  Annulla
+                </button>
+                <button
+                  className="primary"
+                  onClick={() => void save()}
+                  disabled={saving || loading || !editingTeam}
+                >
+                  {saving ? 'Salvo…' : 'Salva squadra'}
+                </button>
+              </>
+            )}
           </div>
         </footer>
       </div>
     </div>
+  )
+}
+
+function TeamGroup({
+  title,
+  hint,
+  teams,
+  empty,
+  onEdit,
+  onDelete
+}: {
+  title: string
+  hint: string
+  teams: TeamStatus[]
+  empty: string
+  onEdit: (team: TeamStatus) => void
+  onDelete: (team: TeamStatus) => void
+}): React.JSX.Element {
+  return (
+    <section className="tw-group">
+      <div className="tw-group-head">
+        <div>
+          <h3>{title}</h3>
+          <p className="muted small">{hint}</p>
+        </div>
+        <span className="tw-group-count">{teams.length}</span>
+      </div>
+      {teams.length === 0 ? (
+        <p className="tw-group-empty muted small">{empty}</p>
+      ) : (
+        <div className="tw-team-grid">
+          {teams.map((team) => (
+            <article key={team.key} className={`tw-team-card ${team.enabled ? '' : 'off'}`}>
+              <div className="tw-team-card-head">
+                <div className="tw-team-avatars" aria-hidden="true">
+                  {team.agents.slice(0, 4).map((agent, index) => (
+                    <MascotAvatar
+                      key={`${agent.id}-${index}`}
+                      look={resolveLook(agent.mascot, index)}
+                      size={36}
+                    />
+                  ))}
+                  {team.agents.length === 0 && <span className="tw-team-empty-art">＋</span>}
+                </div>
+                <span className={`scope-badge ${team.scope}`}>{SCOPE_LABEL[team.scope]}</span>
+              </div>
+              <h4>{team.name}</h4>
+              <p className="muted small">
+                {team.agents.length === 0
+                  ? 'Nessun agente'
+                  : `${team.agents.length} agente${team.agents.length === 1 ? '' : 'i'} · ${team.agents
+                      .map((agent) => agent.name)
+                      .join(' · ')}`}
+                {!team.enabled && ' · spenta'}
+              </p>
+              <div className="tw-team-card-actions">
+                <button className="primary small" onClick={() => onEdit(team)}>
+                  Modifica
+                </button>
+                <button
+                  className="ghost small danger-text"
+                  onClick={() => onDelete(team)}
+                  title="Elimina questa squadra"
+                >
+                  Elimina
+                </button>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+    </section>
   )
 }
 

@@ -202,6 +202,8 @@ export interface UseChatOptions {
   mode: 'plan' | 'build'
   /** "Squadra" is on for this turn. */
   teamActive: boolean
+  /** Selected team key (`scope:id`), omitted = automatic. */
+  teamId?: string
   /** A saved chat can belong to another project: opening it moves the app. */
   setWorkspace: (path: string) => void
   setInfo: (info: AppInfo) => void
@@ -219,6 +221,7 @@ export function useChat(options: UseChatOptions) {
     effort,
     mode,
     teamActive,
+    teamId,
     setWorkspace,
     setInfo,
     setModelKey,
@@ -565,6 +568,7 @@ export function useChat(options: UseChatOptions) {
           effort,
           mode: activeMode,
           team: teamActive,
+          ...(teamId ? { teamId } : {}),
           workspacePath: workspace,
           // Always an array: the main process rejects a missing list, and a
           // message without files is the normal case.
@@ -612,6 +616,7 @@ export function useChat(options: UseChatOptions) {
       sessionId,
       streamingId,
       teamActive,
+      teamId,
       workspace,
       setFatal
     ]

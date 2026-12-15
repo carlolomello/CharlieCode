@@ -73,6 +73,8 @@ export interface ChatStartPayload {
   effort?: EffortLevel
   /** Split this turn across parallel `task` subagents. */
   team?: boolean
+  /** Team to delegate to (`scope:id` from `routing().teams`); omitted = auto. */
+  teamId?: string
   maxOutputTokens?: number
   workspacePath?: string
   /** `plan` explores read-only; `build` can write. Defaults to build. */
@@ -290,6 +292,8 @@ export interface CharlieCodeApi {
   openRouting(): Promise<RoutingStatus>
   /** Saves the team built by the wizard (yaml + agent .md files). */
   saveTeam(payload: TeamSavePayload): Promise<RoutingStatus>
+  /** Deletes one team and the `.md` files only it used. */
+  deleteTeam(payload: { scope: TeamScope; id: string }): Promise<RoutingStatus>
   /** Finds commands on this machine while the user types a name. */
   searchCliCommands(query: string): Promise<CliCommandMatch[]>
   /** Reads the CLI's own `--help` and proposes a profile for it. */
@@ -353,15 +357,31 @@ export interface CliProfilesStatus {
   worker?: ExternalWorkerConfig
 }
 
+export type TeamScope = 'global' | 'project'
+
 export interface RoutingStatus {
   enabled: boolean
   roles: { role: string; modelKey: string; effort?: EffortLevel }[]
-  /** Free team built with the wizard. */
+  /** Agents of the active/effective team, kept for previews and badges. */
   agents: TeamAgentStatus[]
+  /** Global teams plus this project's teams; no other project's team here. */
+  teams: TeamStatus[]
   /** File that was read, when it exists. */
   source?: string
   /** Parse or validation problem; routing stays off. */
   error?: string
+}
+
+export interface TeamStatus {
+  /** Stable selection key: `global:<id>` or `project:<id>`. */
+  key: string
+  id: string
+  name: string
+  scope: TeamScope
+  enabled: boolean
+  agents: TeamAgentStatus[]
+  source?: string
+  workspace?: string
 }
 
 export interface TeamAgentStatus {
@@ -379,6 +399,12 @@ export interface TeamAgentStatus {
 export interface TeamSavePayload {
   enabled: boolean
   agents: TeamAgentDraft[]
+  /** Existing team id to update; omitted = create a new team. */
+  teamId?: string
+  /** Display name of the team. */
+  name?: string
+  /** Target file; omitted = the project when one is open, else global. */
+  scope?: TeamScope
   /**
    * Model of the main agent (the one the user talks to), saved as the app
    * default for new chats. Omitted = leave it as is; null/empty = clear it.
