@@ -7,6 +7,7 @@ import type {
   SkillInfo
 } from '../../../shared/ipc'
 import { Markdown } from './Markdown'
+import { GuideBox } from './GuideBox'
 import type { SetupPath } from './SetupWizard'
 
 /**
@@ -103,7 +104,7 @@ export interface SettingsDrawerProps {
   onProviders: (providers: ProviderStatus[]) => void
   /** Keys and endpoints changed the catalog: re-read the models. */
   onCatalogChanged: () => void
-  onOpenWizard: (path: SetupPath) => void
+  onOpenWizard: (path?: SetupPath) => void
   onOpenProjectWizard: (workspace: string) => void
   /** Opens the visual team builder (agents, models, skills, mascot). */
   onOpenTeamWizard: () => void
@@ -426,18 +427,37 @@ export function SettingsDrawer({
 
             {tab === 'models' && (
               <>
-                <h3 id="set-models">Modelli</h3>
-                <p className="muted small">
-                  Le chiavi finiscono in{' '}
-                  <code>{info?.credentialsPath ?? '~/.charliecode/credentials.json'}</code>{' '}
-                  con permessi 600. Vengono usate solo verso il provider a cui appartengono.
-                </p>
-
-                <p className="muted small">
-                  CharlieCode conosce la propria architettura: in chat puoi chiedere «configura
-                  CharlieCode per …» e l’agente legge la configurazione, propone la modifica e
-                  mostra il diff prima di applicarla. Le chiavi API restano fuori: le imposti solo
-                  tu, qui.
+                <h3 id="set-models">Modelli e chiavi</h3>
+                <GuideBox title="In parole semplici: provider, chiave, modello" glyph="✧">
+                  <p>
+                    Un <strong>provider</strong> è il servizio che ti dà il «cervello» di Charlie
+                    (per esempio OpenRouter o FreeLLMAPI). La <strong>chiave</strong> (o API key) è
+                    la password che ti identifica presso quel servizio: sembra una riga lunga di
+                    lettere e numeri, non è codice e non va condivisa. Il <strong>modello</strong>{' '}
+                    è il tipo di cervello che scegli nella barra in alto della chat.
+                  </p>
+                  <p>
+                    Se è la tua prima volta, non serve compilare questi riquadri a mano: premi il
+                    pulsante qui sotto e ti spiego passo passo come collegare un modello gratuito.
+                    Le chiavi restano solo sul tuo computer e vengono usate solo verso il provider
+                    a cui appartengono.
+                  </p>
+                  <div className="guide-actions">
+                    <button
+                      type="button"
+                      className="primary"
+                      onClick={() => onOpenWizard()}
+                    >
+                      ✦ Procedura guidata: collega un modello
+                    </button>
+                  </div>
+                </GuideBox>
+                <p className="wizard-help-inline">
+                  Le chiavi sono salvate in{' '}
+                  <code>{info?.credentialsPath ?? '~/.charliecode/credentials.json'}</code> con
+                  permessi 600. In chat puoi anche chiedere «configura CharlieCode per …»: l’agente
+                  propone la modifica e ti mostra il diff prima di applicarla, ma le chiavi le
+                  imposti sempre e solo tu qui.
                 </p>
 
                 <div className="provider-list">
@@ -711,6 +731,15 @@ export function SettingsDrawer({
             {tab === 'project' && (
               <>
                 <h3 id="set-project">Progetto</h3>
+                <GuideBox title="A cosa serve questa sezione" glyph="▤">
+                  <p>
+                    Un progetto è una cartella del tuo computer. Qui puoi far rileggere a Charlie la
+                    cartella con il wizard (ti spiega cosa sono AGENTS.md e le skill e ti propone
+                    cosa creare), vedere i consigli di configurazione, aprire la memoria del
+                    progetto e gestire le squadre di aiutanti. Se non sai da dove partire, premi{' '}
+                    <strong>Configura progetto</strong>: ti guido io in quattro passi.
+                  </p>
+                </GuideBox>
                 <div className="setup-actions">
                   <button
                     className="ghost"
@@ -754,15 +783,14 @@ export function SettingsDrawer({
                   </div>
                 )}
 
-                <h3 id="set-routing">Squadre di agenti e routing</h3>
+                <h3 id="set-routing">Squadre di aiutanti</h3>
                 <p className="muted small">
-                  Ogni squadra raccoglie agenti con nome, modello (nativo o CLI), skill, file di
-                  istruzioni e mascotte. Le squadre <strong>globali</strong> valgono in tutti i
-                  progetti; quelle <strong>di progetto</strong> vivono in{' '}
-                  <code>.charliecode/routing.yaml</code> e compaiono solo qui. Il caposquadra
-                  delega con <code>task</code>. In più, i ruoli <code>explorer</code>,{' '}
-                  <code>reviewer</code> e <code>implementer</code> possono avere un modello
-                  diverso.
+                  Una squadra è un gruppo di aiutanti a cui Charlie può passare un pezzo di lavoro.
+                  Ogni aiutante ha nome, mestiere, istruzioni, faccia e, se vuoi, un modello suo.
+                  Le squadre <strong>di progetto</strong> compaiono solo in questa cartella; quelle{' '}
+                  <strong>globali</strong> valgono in tutti i tuoi progetti. Non sai cosa mettere?
+                  Premi <strong>Costruisci squadra</strong>: ti spiego tutto passo passo e parti da
+                  un’idea pronta.
                 </p>
                 {routing?.error && <div className="banner warn">{routing.error}</div>}
                 {routing && routing.teams.length > 0 ? (
@@ -854,13 +882,36 @@ export function SettingsDrawer({
             {tab === 'skills' && (
               <>
                 <h3 id="set-skills">Skill</h3>
-                <p className="muted small">
-                  Procedure riutilizzabili in <code>SKILL.md</code>, come negli altri strumenti.
-                  Stanno in <code>.charliecode/skills</code> del progetto o in{' '}
-                  <code>~/.charliecode/skills</code>. L’agente vede solo nome e descrizione e
-                  carica il testo con il tool <code>skill</code> quando serve, quindi non consumano
-                  contesto.
-                </p>
+                <GuideBox title="Che cos’è una skill e come si crea" glyph="✦">
+                  <p>
+                    Una skill è una piccola procedura riutilizzabile, come una ricetta: per esempio
+                    «come preparare un preventivo» o «come controllare che una pagina funzioni».
+                    Charlie legge solo il nome e la descrizione; apre il testo intero solo quando
+                    gli serve, quindi non è mai un peso.
+                  </p>
+                  <p>
+                    <strong>Come si crea a mano:</strong> nella cartella del progetto crea{' '}
+                    <code>.charliecode/skills/nome-skill/SKILL.md</code> (per tutti i progetti:{' '}
+                    <code>~/.charliecode/skills/nome-skill/SKILL.md</code>). Il file è un normale
+                    appunto di testo con questa forma:
+                  </p>
+                  <pre className="guide-code">{`---
+name: prepara-preventivo
+description: Come preparare un preventivo per un cliente
+---
+
+# Preparare un preventivo
+
+1. Chiedi nome del cliente e servizi.
+2. Prepara una tabella con voci e prezzi.
+3. Salva il file nella cartella preventivi.`}</pre>
+                  <p>
+                    Le prime righe tra i trattini si chiamano intestazione: dicono il nome e a cosa
+                    serve la skill. Dopo puoi scrivere i passi come faresti in un appunto. Puoi
+                    anche installarne una da un link git qui sotto, oppure crearla con Charlie in
+                    chat.
+                  </p>
+                </GuideBox>
                 <div className="skills">
                   {skills.map((skill) => (
                     <div key={skill.dir} className="skill">

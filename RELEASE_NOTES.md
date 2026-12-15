@@ -20,6 +20,15 @@ No Apple Developer ID and no code signing certificate, so both platforms warn on
 3. A router collapses to a single entry — **Automatico (il router sceglie il modello)** — and picks per request. Tick *mostra tutti i modelli del router* to choose by hand.
 4. Open a project, then ask. **Plan** explores and reports; **Build** writes, always with a diff and a permission prompt.
 
+## Changes in 0.3.0
+
+- **Wizard del progetto spiegato a tutti:** quattro passi guidati con parole semplici, pensati anche per chi non è sviluppatore e vuole usare CharlieCode per documenti, testi, siti o altro. Ogni domanda spiega perché viene fatta; «AGENTS.md», le skill e i permessi automatici sono spiegati con esempi e con le istruzioni per crearli anche a mano.
+- **Tag liberi al posto delle tecnologie a scelta fissa:** nel primo passo descrivi il progetto con parole tue e aggiungi i tag che vuoi (scrivili e premi Invio, oppure togli quelli che non servono). Restano solo come suggerimenti facoltativi; nessuna categoria obbligatoria.
+- **Wizard della squadra guidato passo per passo:** prima di creare una squadra, cosa sia una squadra e come si usa in chat; nella libreria, come scegliere tra progetto e globale; nella scheda dell’aiutante, cosa sono nome, mestiere, id, modello «eredita», skill, file `.md` di istruzioni e mascotte, con esempi di testo.
+- **Collegare un modello senza sapere cosa sia una API:** la procedura guidata spiega in parole semplici OpenRouter, FreeLLMAPI, Ollama/container, API personalizzata e CLI esterna, con «Adatto se», passi numerati, esempi e stato della connessione. Anche il pannello delle CLI esterne ora parte da «che cos’è una CLI».
+- **Guida rapida in tutta l’app:** nuovo pulsante «Guida rapida» nella sidebar e nella schermata iniziale, che apre «CharlieCode spiegato semplice»: otto schede (progetto, modello, chat, Piano/Build, squadra, skill e AGENTS.md, permessi, impostazioni) con «A cosa serve» e «Come si fa».
+- **Schermata iniziale e impostazioni più accoglienti:** la chat vuota propone tre passi di benvenuto, esempi di richieste e spiegazioni per chi non programma; Impostazioni spiega provider, chiavi, modelli, squadre e come si crea una skill con un esempio di `SKILL.md`. Testi e anteprime seguono lo stile dell’app su ogni finestra.
+
 ## Changes in 0.2.1
 
 - **Icona senza angoli bianchi:** il PNG dell’icona viene rasterizzato con il canvas di Electron, che conserva la trasparenza; gli angoli arrotondati non diventano più quadrati bianchi nel Dock, nel Finder e in Applicazioni. Rigenerate tutte le taglie `.icns`, `.ico` e `.png`.

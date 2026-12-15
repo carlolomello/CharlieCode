@@ -477,7 +477,7 @@ export interface OnboardingFacts {
 export interface OnboardingAnswers {
   /** Free text: what the project is about, in the user's own words. */
   summary: string
-  /** Coarse buckets picked in the wizard. */
+  /** Free-form tags typed by the user (legacy ids such as `web` still map to labels). */
   kinds: string[]
 }
 

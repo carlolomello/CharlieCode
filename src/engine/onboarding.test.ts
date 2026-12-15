@@ -62,6 +62,17 @@ describe('onboarding', () => {
     expect(draft).not.toContain('pnpm lint')
   })
 
+  it('accepts free-form project tags and keeps them in the instructions', async () => {
+    const scan = await scanProject(workspace)
+    const draft = draftAgentsMd(scan, {
+      summary: 'La cartella dei preventivi del mio studio.',
+      kinds: ['preventivi', 'grafica', '  preventivi  ', '', 'sito del negozio']
+    })
+
+    expect(draft).toContain('Tipo: preventivi, grafica, sito del negozio.')
+    expect(draft).not.toContain('Tipo: ,')
+  })
+
   it('never invents a test command when the project has none', async () => {
     const scan = await scanProject(workspace)
     const draft = draftAgentsMd(scan, { summary: '', kinds: [] })

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ModelOption } from './ModelPicker'
 import { ModelPicker } from './ModelPicker'
+import { GuideBox } from './GuideBox'
 import { MascotAvatar, MascotDesk, MascotTeam, TEAM_LOOKS, resolveLook } from './Mascot'
 import type {
   SkillInfo,
@@ -561,8 +562,10 @@ export function TeamWizard({
             <div>
               <h2>Squadre di agenti</h2>
               <p className="muted small">
-                Crea squadre valide per tutti i progetti o solo per questo. Ogni agente ha il suo
-                modello, le sue skill, il suo file di istruzioni e la sua mascotte.
+                Una squadra è un gruppo di aiutanti a cui Charlie può passare un pezzo di lavoro.
+                Ti guido in tre passi: crea la squadra, aggiungi gli aiutanti, dai a ciascuno il
+                suo mestiere. Non serve sapere cos’è un «subagente»: pensa a chi vorresti
+                affiancare.
               </p>
             </div>
           </div>
@@ -593,14 +596,43 @@ export function TeamWizard({
           </div>
         ) : view === 'library' ? (
           <div className="tw-body tw-library">
+            <GuideBox title="Come funziona una squadra (in parole semplici)" glyph="✦">
+              <p>
+                Quando il lavoro è grande, Charlie può chiamare altri aiutanti e dare a ciascuno
+                un compito: uno cerca informazioni, uno scrive, uno controlla. Ogni aiutante è un
+                «agente» con un nome, un mestiere, le sue istruzioni e la sua faccia. Tu decidi
+                chi c’è nella squadra; Charlie lo chiamerà quando serve.
+              </p>
+              <ol className="guide-steps">
+                <li>
+                  <strong>1. Crea la squadra</strong> qui sotto: scegli un nome e decidi se vale
+                  solo per questo progetto o per tutti i tuoi progetti.
+                </li>
+                <li>
+                  <strong>2. Aggiungi gli aiutanti</strong> partendo da un’idea pronta (Analista,
+                  Sviluppatore, Revisore…) oppure creandone uno nuovo.
+                </li>
+                <li>
+                  <strong>3. Compila la scheda di ogni aiutante</strong>: cosa fa, quale modello
+                  usa, quali skill vede e quali istruzioni scritte seguire. Ti spiego ogni campo
+                  nella schermata successiva.
+                </li>
+              </ol>
+              <p>
+                <strong>Come si usa poi?</strong> In alto nella chat scegli la squadra dal selettore
+                e premi «Squadra» quando vuoi che Charlie divida il lavoro; oppure in chat chiedi
+                di usare un certo aiutante. La squadra «Automatica» usa la prima attiva.
+              </p>
+            </GuideBox>
             <section className="tw-new">
               <div className="tw-new-copy">
-                <span className="tw-eyebrow">Nuova squadra</span>
-                <h3>Da dove parte?</h3>
+                <span className="tw-eyebrow">Nuova squadra · passo 1</span>
+                <h3>Dai un nome alla squadra</h3>
                 <p className="muted small">
-                  Una squadra globale vale ovunque. Una squadra di progetto vive in{' '}
-                  <code>.charliecode/routing.yaml</code> e compare solo quando apri questo
-                  progetto.
+                  Un nome semplice che ti ricordi, per esempio «Squadra del negozio» o «Studio». Poi
+                  scegli <strong>Progetto</strong> se vale solo per la cartella aperta (la scelta
+                  giusta per un lavoro specifico) oppure <strong>Globale</strong> se vuoi
+                  ritrovarla in tutte le tue cartelle. Puoi cambiare tutto dopo.
                 </p>
               </div>
               <div className="tw-new-form">
@@ -639,8 +671,13 @@ export function TeamWizard({
                   </button>
                 </div>
                 <button className="primary" onClick={createTeam} disabled={!newName.trim()}>
-                  + Crea squadra
+                  {newScope === 'project' ? '+ Crea squadra nel progetto' : '+ Crea squadra globale'}
                 </button>
+                <span className="tw-new-hint muted small">
+                  {newScope === 'project'
+                    ? 'Progetto: la squadra compare solo quando apri questa cartella.'
+                    : 'Globale: la squadra compare in ogni progetto.'}
+                </span>
               </div>
             </section>
 
@@ -698,7 +735,10 @@ export function TeamWizard({
                   </span>
                 </div>
                 <p className="muted small">
-                  Charlie delega con <code>task</code> chiamando ogni membro per id o nome.
+                  Qui sotto scegli chi aiuta Charlie in questa squadra. Quando Charlie deve
+                  delegare qualcosa, chiama ogni aiutante con il suo nome o con l’«id» (una sigla
+                  corta che scegli nella scheda). Non devi fare niente di speciale in chat: basta
+                  chiedere un lavoro.
                 </p>
                 <label className="tw-field">
                   <span>Modello di Charlie (predefinito per le nuove chat)</span>
@@ -715,6 +755,16 @@ export function TeamWizard({
                 </p>
               </div>
             </section>
+
+            <GuideBox title="Passo 2: chi sono i tuoi aiutanti?" glyph="✎" tone="tip">
+              <p>
+                Non devi riempire tutto. Per ogni aiutante bastano un nome e un mestiere: le altre
+                cose sono facoltative e hanno valori sensati già pronti. Se non sai da dove
+                partire, tocca una delle <strong>idee pronte</strong> in fondo alla pagina (Analista,
+                Sviluppatore, Revisore, Documentatore…): creo io la scheda e poi la modifichi
+                cliccandoci sopra.
+              </p>
+            </GuideBox>
 
             <section className="tw-roster">
               <div className="tw-roster-head">
@@ -787,7 +837,7 @@ export function TeamWizard({
               )}
 
               <div className="tw-presets">
-                <span className="tw-eyebrow">Parti da un’idea</span>
+                <span className="tw-eyebrow">Parti da un’idea (tocca per aggiungere)</span>
                 <div className="tw-preset-row">
                   {PRESETS.map((preset) => (
                     <button
@@ -878,9 +928,41 @@ export function TeamWizard({
             </aside>
 
             <section className="tw-form">
+              <GuideBox title="Passo 3: come descrivere questo aiutante" glyph="✦">
+                <ol className="guide-steps">
+                  <li>
+                    <strong>Nome e mestiere.</strong> Scegli un nome che capisci («Redattore»,
+                    «Ricercatore») e la cosa che sa fare meglio. L’«id» è una sigla corta senza
+                    spazi che serve a Charlie per chiamarlo: se lo lasci vuoto lo ricavo dal nome.
+                  </li>
+                  <li>
+                    <strong>Modello e ragionamento (facoltativi).</strong> Puoi lasciare
+                    «eredita»: l’aiutante userà lo stesso modello di Charlie e non devi scegliere
+                    niente. Scegli un modello diverso solo se ne hai uno più adatto per quel
+                    mestiere.
+                  </li>
+                  <li>
+                    <strong>Skill.</strong> Le skill sono piccole istruzioni riutilizzabili (per
+                    esempio «come preparare un preventivo»). Se non spunti niente, l’aiutante vede
+                    tutte le skill installate: va benissimo per iniziare. Le skill si creano come
+                    file <code>SKILL.md</code> in <code>.charliecode/skills/nome/</code> oppure da{' '}
+                    <strong>Impostazioni → Skill</strong>.
+                  </li>
+                  <li>
+                    <strong>Istruzioni (file .md).</strong> È un semplice appunto di testo su come
+                    deve lavorare questo aiutante. Lo salvo in{' '}
+                    <code>.charliecode/agents/&lt;id&gt;.md</code>: puoi scriverlo qui o aprirlo e
+                    modificarlo con qualsiasi editor di testo (Blocco note, TextEdit…).
+                  </li>
+                </ol>
+                <p>
+                  A sinistra scegli la <strong>faccia</strong> dell’aiutante: è solo per rendere la
+                  squadra più facile da riconoscere mentre lavora. Puoi cambiarla quando vuoi.
+                </p>
+              </GuideBox>
               <div className="tw-row">
                 <label className="tw-field">
-                  <span>Nome</span>
+                  <span>Nome (come lo chiami tu)</span>
                   <input
                     className="tw-input"
                     value={editingAgent.name}
@@ -890,7 +972,7 @@ export function TeamWizard({
                   />
                 </label>
                 <label className="tw-field">
-                  <span>Id per il modello</span>
+                  <span>Id per Charlie (facoltativo)</span>
                   <input
                     className="tw-input"
                     value={editingAgent.id}
@@ -900,6 +982,10 @@ export function TeamWizard({
                       patchAgent(editIndex, { id: slug(event.target.value) })
                     }
                   />
+                  <small className="wizard-help-inline">
+                    Sigla corta senza spazi: serve a Charlie per chiamare l’aiutante. Vuoto = lo
+                    ricavo dal nome.
+                  </small>
                 </label>
               </div>
 
@@ -928,7 +1014,7 @@ export function TeamWizard({
 
               <div className="tw-row">
                 <label className="tw-field tw-field-wide">
-                  <span>Modello</span>
+                  <span>Modello (facoltativo — «eredita» usa quello di Charlie)</span>
                   <ModelPicker
                     options={memberModelOptions}
                     value={editingAgent.modelKey}
@@ -937,7 +1023,7 @@ export function TeamWizard({
                   />
                 </label>
                 <label className="tw-field">
-                  <span>Ragionamento</span>
+                  <span>Quanto ragionare (facoltativo)</span>
                   <select
                     className="select tw-input"
                     value={editingAgent.effort}
@@ -995,17 +1081,22 @@ export function TeamWizard({
 
               <label className="tw-field">
                 <span>
-                  Istruzioni (file markdown){' '}
+                  Istruzioni (un semplice file di testo .md){' '}
                   <code className="tw-path">
                     .charliecode/agents/{slug(editingAgent.id || editingAgent.name) || 'agente'}.md
                   </code>
                 </span>
+                <p className="wizard-help">
+                  Scrivi qui come deve lavorare: cosa sa fare, come parla, cosa deve riportarti.
+                  Sono frasi normali, non codice. Il testo viene salvato nel file qui sopra: puoi
+                  aprirlo e modificarlo anche con il Blocco note o TextEdit.
+                </p>
                 <textarea
                   className="tw-textarea"
                   value={editingAgent.instructions}
                   rows={9}
                   spellCheck={false}
-                  placeholder={'# Ruolo\n\nCosa sa, come lavora, cosa deve riportare.'}
+                  placeholder={'# Ruolo\n\nCosa sa, come lavora, cosa deve riportare.\n\nEsempio:\n- Rispondi in italiano, in modo breve.\n- Prima di proporre una modifica, spiega perché.\n- Alla fine elenca i file che hai toccato.'}
                   onChange={(event) =>
                     patchAgent(editIndex, { instructions: event.target.value })
                   }

@@ -28,6 +28,7 @@ import { ProjectWizard } from './components/ProjectWizard'
 import { SettingsDrawer } from './components/SettingsDrawer'
 import { TeamWizard } from './components/TeamWizard'
 import { TeamPicker } from './components/TeamPicker'
+import { GuideModal } from './components/GuideModal'
 import { ChangesPanel } from './components/ChangesPanel'
 import { WorkbenchPanel } from './components/WorkbenchPanel'
 import { ToolActivity } from './components/ToolActivity'
@@ -141,6 +142,8 @@ export default function App() {
   /** The workshop scene, shown on demand from the sidebar mascot. */
   const [teamPreview, setTeamPreview] = useState(false)
   const [teamWizardOpen, setTeamWizardOpen] = useState(false)
+  /** Plain-language tour of the whole app, opened from the sidebar or empty chat. */
+  const [guideOpen, setGuideOpen] = useState(false)
   /** Team the wizard opens on; undefined = the team library. */
   const [teamWizardTarget, setTeamWizardTarget] = useState<string | undefined>()
   const [teamAgents, setTeamAgents] = useState<TeamAgentStatus[]>([])
@@ -438,6 +441,10 @@ export default function App() {
         setTeamWizardTarget(undefined)
         return
       }
+      if (guideOpen) {
+        setGuideOpen(false)
+        return
+      }
       if (projectWizard) {
         setProjectWizard(null)
         return
@@ -458,7 +465,7 @@ export default function App() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [permission, teamPreview, teamWizardOpen, projectWizard, wizardOpen, settingsOpen, changesOpen, workbenchOpen])
+  }, [permission, teamPreview, teamWizardOpen, guideOpen, projectWizard, wizardOpen, settingsOpen, changesOpen, workbenchOpen])
 
   // Give the keyboard back as soon as a turn ends.
   useEffect(() => {
@@ -774,6 +781,7 @@ export default function App() {
         onRenameSession={(id, title) => void renameSession(id, title)}
         onRemoveSession={(id) => void removeSession(id)}
         onOpenSettings={() => setSettingsOpen(true)}
+        onOpenGuide={() => setGuideOpen(true)}
       />
 
       <div className="main">
@@ -999,10 +1007,13 @@ export default function App() {
           {needsSetup ? (
             <section className="setup">
               <Mascot size={120} mood="worried" className="setup-mascot" />
-              <h1>Nessun modello disponibile</h1>
+              <span className="tw-eyebrow">Primo passo</span>
+              <h1>Colleghiamo un modello: ti guido io</h1>
               <p>
-                CharlieCode parla con qualsiasi endpoint OpenAI-compatible. Apri la procedura
-                guidata: ti collega a un modello gratuito in meno di un minuto.
+                Un «modello» è il cervello che permette a Charlie di rispondere e lavorare. Non
+                devi capire come funziona né scegliere tra mille opzioni: apri la procedura
+                guidata, ti spiego ogni passaggio con parole semplici e in meno di due minuti
+                colleghi un modello gratuito.
               </p>
               <div className="setup-actions">
                 <button
@@ -1012,10 +1023,13 @@ export default function App() {
                     setWizardOpen(true)
                   }}
                 >
-                  ✦ Collega un modello
+                  ✦ Colleghiamo un modello
                 </button>
                 <button className="ghost" onClick={() => setSettingsOpen(true)}>
                   Preferisco inserire la key a mano
+                </button>
+                <button className="ghost" onClick={() => setGuideOpen(true)}>
+                  ✧ Cosa può fare CharlieCode?
                 </button>
               </div>
               {freeWithoutKey.length > 0 && (
@@ -1052,35 +1066,57 @@ export default function App() {
               <Mascot size={140} mood={mood} className="empty-mascot" />
               <h1>{workspace ? baseName(workspace) : 'Ciao, sono Charlie.'}</h1>
               <p className="muted">
-                {models.length} modelli · {sessions.length} chat salvate
-                {workspace ? '' : ' · nessun progetto selezionato'}
+                {models.length} modelli disponibili · {sessions.length} chat salvate
+                {workspace ? '' : ' · nessuna cartella aperta'}
               </p>
               <p className="empty-lead">
-                Posso leggere, cercare, modificare ed eseguire comandi nel progetto — e mostrarti
-                ogni diff prima di applicarlo. Per lavori grandi lancio subagenti in parallelo.
+                Ti accompagno io, un passo alla volta. Non serve saper programmare: posso leggere
+                file, riordinare documenti, preparare testi, modificare un sito o lavorare nel
+                codice. Dimmi solo cosa vuoi ottenere, con le tue parole — e ti mostro sempre
+                cosa cambierebbe prima di farlo.
               </p>
+              <div className="welcome-steps">
+                <article>
+                  <span className="welcome-step-num">1</span>
+                  <strong>Apri una cartella</strong>
+                  <p>Scegli il progetto su cui lavorare. Se è la prima volta, ti guido con un wizard che spiega tutto.</p>
+                </article>
+                <article>
+                  <span className="welcome-step-num">2</span>
+                  <strong>Scrivi cosa vuoi fare</strong>
+                  <p>Parla come faresti con una persona. In alto tieni «Piano» per farti proporre un piano, «Build» per farlo davvero.</p>
+                </article>
+                <article>
+                  <span className="welcome-step-num">3</span>
+                  <strong>Approva o chiedi aiuto</strong>
+                  <p>Charlie chiede il permesso prima di toccare qualcosa. Se ti perdi, apri la Guida rapida.</p>
+                </article>
+              </div>
               <div className="hints">
                 <button onClick={() => void pickWorkspace()}>
-                  {workspace ? 'Apri un’altra cartella' : 'Scegli un progetto'}
+                  {workspace ? 'Apri un’altra cartella' : 'Scegli una cartella (progetto)'}
                 </button>
+                {workspace && (
+                  <button
+                    onClick={() =>
+                      void send(
+                        'Esplora questo progetto: guarda cosa c’è nella cartella, leggi AGENTS.md se c’è, e spiegami in parole semplici com’è organizzato e a cosa posso usarlo.'
+                      )
+                    }
+                  >
+                    Raccontami cosa c’è nella cartella
+                  </button>
+                )}
                 <button
                   onClick={() =>
                     void send(
-                      'Esplora questo progetto: leggi AGENTS.md e il package.json, poi spiegami com’è organizzato.'
+                      'Aiutami a capire da dove partire con questo progetto: fammi tre esempi di cose che possiamo fare insieme.'
                     )
                   }
                 >
-                  Esplora il progetto
+                  Dammi tre idee per iniziare
                 </button>
-                <button
-                  onClick={() =>
-                    void send(
-                      'Usa un subagente explorer per trovare dove viene gestita l’autenticazione.'
-                    )
-                  }
-                >
-                  Prova un subagente
-                </button>
+                <button onClick={() => setGuideOpen(true)}>✧ Guida rapida all’app</button>
               </div>
             </section>
           ) : (
@@ -1280,8 +1316,8 @@ export default function App() {
             }}
             placeholder={
               modelKey
-                ? 'Scrivi un messaggio…  (Enter invia, Shift+Enter va a capo, trascina file o incolla immagini)'
-                : 'Seleziona un modello…'
+                ? 'Scrivi cosa vuoi ottenere, con le tue parole…  (Invio invia, Shift+Invio va a capo, trascina file o incolla immagini)'
+                : 'Prima scegli un modello nella barra in alto…'
             }
             rows={3}
             disabled={!modelKey || loadingSession}
@@ -1492,6 +1528,14 @@ export default function App() {
             setTeamWizardTarget(undefined)
             void refreshTeam()
           }}
+        />
+      )}
+
+      {guideOpen && (
+        <GuideModal
+          onClose={() => setGuideOpen(false)}
+          hasWorkspace={Boolean(workspace)}
+          hasModel={models.length > 0}
         />
       )}
     </div>

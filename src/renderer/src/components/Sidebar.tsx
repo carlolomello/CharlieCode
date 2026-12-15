@@ -29,6 +29,7 @@ export interface SidebarProps {
   onRenameSession: (id: string, title: string) => void
   onRemoveSession: (id: string) => void
   onOpenSettings: () => void
+  onOpenGuide: () => void
 }
 
 const DAY_GROUPS = ['Oggi', 'Ieri', 'Ultimi 7 giorni', 'Più vecchie'] as const
@@ -209,7 +210,8 @@ export function Sidebar({
   onOpenSession,
   onRenameSession,
   onRemoveSession,
-  onOpenSettings
+  onOpenSettings,
+  onOpenGuide
 }: SidebarProps): React.JSX.Element {
   const [query, setQuery] = useState('')
   const needle = query.trim().toLowerCase()
@@ -241,7 +243,7 @@ export function Sidebar({
         <button
           className="new-project"
           onClick={onNewProject}
-          title="Scegli o crea la cartella di un progetto"
+          title="Scegli una cartella del computer: poi ti guido io a configurare il progetto"
         >
           <span className="project-icon">＋</span>
           <span>Nuovo progetto</span>
@@ -356,6 +358,9 @@ export function Sidebar({
       <div className="sidebar-bottom">
         {/* One entry point: with no model the main area already offers the
             guided setup as its only action, so the sidebar does not repeat it. */}
+        <button className="ghost wide guide-open-button" onClick={onOpenGuide} title="Guida passo passo per usare CharlieCode">
+          ✧ Guida rapida
+        </button>
         <button className="primary wide" onClick={onOpenSettings}>
           ⚙ Impostazioni
         </button>

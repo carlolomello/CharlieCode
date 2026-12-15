@@ -542,10 +542,11 @@ export function ExternalCliPanel({ onClose }: { onClose: () => void }): React.JS
     <div className="cli-panel">
       <h3>CLI esterne</h3>
       <p className="muted small">
-        CharlieCode non conosce marche: una CLI è un comando con i suoi argomenti. Scrivi il comando
-        con cui la avvii e il profilo si compila da solo; i suoi modelli entrano nel selettore. Le
-        chiamate restano dentro la CLI, con la sua autenticazione e la sua quota: qui non si copiano
-        chiavi.
+        Una CLI è un programma che di solito si usa da terminale, come <code>opencode</code> o{' '}
+        <code>Claude Code</code>. Se ne hai già uno installato e funzionante sul computer, puoi
+        collegarlo qui: Charlie lo userà come un collaboratore in più. Non servono chiavi né
+        password, perché usa l’accesso che hai già fatto in quel programma. Scrivi semplicemente il
+        comando con cui lo avvii: leggo le sue istruzioni e compilo il collegamento per te.
       </p>
 
       <div className="cli-connect">

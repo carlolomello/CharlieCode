@@ -11,6 +11,7 @@ No terminal, no account, no subscription, no lock-in. Models are free by default
 
 - **A real agent team, not just parallel calls.** Build named agents in a visual wizard: each one gets its own model, effort, skills, Markdown instructions and mascot. Save teams that work in every project or teams that belong to a single repository.
 - **Bring your own backend — including the CLI you already pay for.** Native OpenAI-compatible models and agent CLIs (`opencode`, Codex, Claude Code, custom wrappers) live in the same picker, in the same thread, with the same project context.
+- **Guided for everyone, not only developers.** The project wizard, the team builder and the model setup explain each step in plain language, with examples and free-form tags instead of fixed technology lists.
 - **Safe by design.** Plan mode is read-only, every change is a diff first, and destructive actions pass a permission gate with *allow once*, *allow always* and *deny*.
 - **Fast on large repositories.** A local BM25 index powers `find` and `outline`; context is budgeted instead of truncated. No embedding service or extra key needed.
 - **Local-first and private.** Keys stay in a local `600` file or env vars, there is no CharlieCode cloud, and the renderer is sandboxed behind a typed bridge.
@@ -24,9 +25,9 @@ Grab the installer from the [latest release](https://github.com/carlolomello/Cha
 
 | Platform | File | Notes |
 | --- | --- | --- |
-| macOS · Apple Silicon | [`CharlieCode-0.2.1-arm64.dmg`](https://github.com/carlolomello/CharlieCode/releases/download/v0.2.1/CharlieCode-0.2.1-arm64.dmg) | M1/M2/M3/M4 |
-| macOS · Intel | [`CharlieCode-0.2.1.dmg`](https://github.com/carlolomello/CharlieCode/releases/download/v0.2.1/CharlieCode-0.2.1.dmg) | x64 |
-| Windows · x64 | [`CharlieCode-Setup-0.2.1.exe`](https://github.com/carlolomello/CharlieCode/releases/download/v0.2.1/CharlieCode-Setup-0.2.1.exe) | NSIS installer, choose the folder |
+| macOS · Apple Silicon | [`CharlieCode-0.3.0-arm64.dmg`](https://github.com/carlolomello/CharlieCode/releases/download/v0.3.0/CharlieCode-0.3.0-arm64.dmg) | M1/M2/M3/M4 |
+| macOS · Intel | [`CharlieCode-0.3.0.dmg`](https://github.com/carlolomello/CharlieCode/releases/download/v0.3.0/CharlieCode-0.3.0.dmg) | x64 |
+| Windows · x64 | [`CharlieCode-Setup-0.3.0.exe`](https://github.com/carlolomello/CharlieCode/releases/download/v0.3.0/CharlieCode-Setup-0.3.0.exe) | NSIS installer, choose the folder |
 
 macOS builds are **ad-hoc signed, not notarized**, so Gatekeeper blocks the first launch. Right-click the app → **Open** → **Open**, or:
 
@@ -722,14 +723,14 @@ No test touches your real configuration: `CHARLIECODE_CONFIG_DIR` points at a te
 
 Releases are built by `.github/workflows/release.yml` on real macOS and Windows runners. The `publish` job downloads both artifacts and attaches them to the tag's release, so the ~120 MB installers never pass through a manual upload.
 
-The version is **0.2.1**. A build whose installers are not on the release page yet is published with the workflow, which names the release after `package.json`; replacing the assets of an existing tag is a normal move here too, since the updater also compares the asset's upload time. `RELEASE_NOTES.md` carries the per-version changelog the update dialog quotes.
+The version is **0.3.0**. A build whose installers are not on the release page yet is published with the workflow, which names the release after `package.json`; replacing the assets of an existing tag is a normal move here too, since the updater also compares the asset's upload time. `RELEASE_NOTES.md` carries the per-version changelog the update dialog quotes.
 
 ```bash
-git tag -f v0.2.1 <commit>
-git push -f origin v0.2.1     # builds and publishes the 0.2.1 assets
+git tag -f v0.3.0 <commit>
+git push -f origin v0.3.0     # builds and publishes the 0.3.0 assets
 ```
 
-Or, without touching a tag: **Actions → release → Run workflow**, leaving `tag` empty to publish to `v<version>` from `package.json` (the branch head is built), or filling `v0.2.1` to attach the fresh build to that release.
+Or, without touching a tag: **Actions → release → Run workflow**, leaving `tag` empty to publish to `v<version>` from `package.json` (the branch head is built), or filling `v0.3.0` to attach the fresh build to that release.
 
 ---
 

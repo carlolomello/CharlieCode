@@ -74,8 +74,22 @@ export async function inspectProject(
   }
 }
 
+const LEGACY_KINDS = new Map(KINDS.map((kind) => [kind.id, kind.label]))
+
+/** Known ids keep their readable legacy label; any other tag is the user's own word. */
 function kindLabels(kinds: string[]): string[] {
-  return KINDS.filter((kind) => kinds.includes(kind.id)).map((kind) => kind.label)
+  const labels: string[] = []
+  const seen = new Set<string>()
+  for (const raw of kinds) {
+    const value = raw.trim().slice(0, 60)
+    if (!value) continue
+    const label = LEGACY_KINDS.get(value.toLowerCase()) ?? value
+    const key = label.toLowerCase()
+    if (seen.has(key)) continue
+    seen.add(key)
+    labels.push(label)
+  }
+  return labels
 }
 
 /**
@@ -86,6 +100,7 @@ export function draftAgentsMd(scan: ProjectScan, answers: OnboardingAnswers): st
   const name = basename(scan.root) || 'progetto'
   const summary = answers.summary.trim()
   const kinds = kindLabels(answers.kinds)
+  const kindText = `${answers.kinds.join(' ')} ${summary}`.toLowerCase()
 
   const lines: string[] = [`# ${name}`, '']
   if (summary) lines.push(summary, '')
@@ -119,7 +134,7 @@ export function draftAgentsMd(scan: ProjectScan, answers: OnboardingAnswers): st
   lines.push('## Come lavorare', '')
   lines.push('- Cambi piccoli e verificabili, un problema per volta.')
   lines.push('- Se una richiesta è ambigua, fai una domanda invece di indovinare.')
-  if (kinds.includes('Web app') || kinds.includes('API / backend')) {
+  if (/web|sito|frontend|api|backend|server|app\b|mobile/.test(kindText)) {
     lines.push('- Rispetta le convenzioni già presenti nel codice invece di introdurne di nuove.')
   }
 
@@ -173,10 +188,10 @@ function skillFromCommand(command: string): SkillDraft | undefined {
  */
 function catalogSkills(scan: ProjectScan, answers: OnboardingAnswers): SkillDraft[] {
   const drafts: SkillDraft[] = []
-  const kinds = answers.kinds
+  const kindText = `${answers.kinds.join(' ')} ${answers.summary}`.toLowerCase()
   const hasTests = scan.commands.some((command) => command.includes('test'))
 
-  if (hasTests || kinds.includes('library') || kinds.includes('api')) {
+  if (hasTests || /library|libreria|api|backend|server|servizio/.test(kindText)) {
     const commands = scan.commands.filter((command) =>
       /(test|typecheck|lint)/.test(command)
     )
@@ -226,7 +241,7 @@ function catalogSkills(scan: ProjectScan, answers: OnboardingAnswers): SkillDraf
     })
   }
 
-  if (kinds.includes('web') || kinds.includes('mobile')) {
+  if (/web|sito|frontend|mobile|app\b|interfaccia/.test(kindText)) {
     const body = [
       '# Interfaccia: cosa controllare',
       '',
