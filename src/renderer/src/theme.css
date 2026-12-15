@@ -4170,3 +4170,327 @@ select:focus,
     transition: none;
   }
 }
+
+/* ============================================================================
+   Rifiniture grafiche e responsive (0.2.1)
+   Correzioni mirate dopo la revisione visiva: topbar che va a capo in ordine,
+   menu in alto a destra sempre dentro la finestra, banner e testi che non si
+   tagliano, pannelli laterali usabili anche su finestre strette.
+   ========================================================================== */
+
+/* Topbar: un solo flusso che va a capo, con le azioni progetto a destra. */
+.topbar {
+  padding: 10px 16px;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: nowrap;
+}
+
+.controls {
+  width: 100%;
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 6px 8px;
+  align-items: center;
+}
+
+.controls > .model-picker {
+  flex: 0 1 230px;
+  min-width: 150px;
+  max-width: 300px;
+}
+
+.controls > .cli-model-field {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 320px;
+}
+
+.controls > .cli-model-field .model-picker {
+  flex: 1 1 190px;
+  min-width: 140px;
+  max-width: 240px;
+}
+
+.controls > .tp {
+  flex: 0 1 220px;
+  min-width: 168px;
+  max-width: 250px;
+}
+
+.topbar-right {
+  flex: 0 1 auto;
+  margin-left: auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.topbar-right > button.small {
+  max-width: 180px;
+}
+
+.effort-select {
+  min-width: 0;
+  max-width: 190px;
+}
+
+/* Menu a comparsa: coordinate fisse, sempre dentro la finestra. */
+.tp-pop,
+.model-picker-pop {
+  position: fixed;
+  z-index: 90;
+}
+
+.tp-pop {
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+}
+
+.tp-option-body small {
+  line-height: 1.35;
+}
+
+.model-picker-pop {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.model-picker-pop .model-picker-search {
+  flex: none;
+}
+
+.model-picker-pop .model-picker-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: 340px;
+  overflow-y: auto;
+}
+
+/* Banner: testo a capo, niente sovrapposizione con la ✕, niente URL tagliate. */
+.banner {
+  padding: 10px 42px 10px 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.banner-close {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  transform: translateY(-50%);
+  float: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+/* Guscio: colonna e riga non spingono mai il footer fuori dalla finestra. */
+.sidebar {
+  min-height: 0;
+}
+
+.sidebar-top,
+.sidebar-bottom {
+  flex: none;
+}
+
+.project-tree {
+  min-height: 0;
+}
+
+.sidebar-bottom {
+  gap: 4px;
+  padding-bottom: max(14px, env(safe-area-inset-bottom));
+}
+
+.sidebar-foot {
+  margin-top: 4px;
+  line-height: 1.5;
+}
+
+.main {
+  overflow: hidden;
+}
+
+.scroll {
+  min-height: 0;
+}
+
+/* Composer: si adatta in larghezza e non cresce oltre la finestra. */
+.composer {
+  flex: none;
+  padding: 12px 18px 14px;
+}
+
+.composer textarea {
+  width: 100%;
+  min-height: 82px;
+  max-height: 36vh;
+  overflow-y: auto;
+}
+
+.composer-context {
+  flex-wrap: wrap;
+}
+
+.ctx-notice {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.composer-actions {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+
+.composer-actions .muted {
+  flex: 1 1 160px;
+  min-width: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+/* Campi e textarea del wizard: mai più larghi del contenitore. */
+.tw-field > span {
+  overflow-wrap: anywhere;
+}
+
+.tw-path {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.tw-input,
+.tw-textarea {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.tw-field .model-picker,
+.tw-field .select {
+  flex: none;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.tw-textarea {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow-y: auto;
+}
+
+/* Pannelli laterali: su finestre medie si restringono, su strette coprono l'app. */
+@media (max-width: 1080px) {
+  .changes-panel {
+    width: min(380px, 38vw);
+    min-width: 320px;
+  }
+
+  .workbench {
+    width: min(440px, 44vw);
+    min-width: 320px;
+  }
+}
+
+@media (max-width: 860px) {
+  .changes-panel,
+  .workbench {
+    position: fixed;
+    inset: 0;
+    z-index: 35;
+    width: 100%;
+    min-width: 0;
+    border-left: none;
+  }
+
+  .topbar {
+    padding: 10px 12px;
+  }
+
+  .composer {
+    padding: 10px 12px 12px;
+  }
+}
+
+@media (max-width: 760px) {
+  .tp-pop {
+    inset: auto 12px 12px 12px;
+    width: auto;
+    max-height: 62vh;
+    border-radius: var(--radius-lg);
+  }
+
+  .controls > .model-picker,
+  .controls > .cli-model-field,
+  .controls > .tp {
+    flex: 1 1 160px;
+    max-width: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .model-picker-pop {
+    inset: auto 12px 12px 12px;
+    width: auto;
+    max-height: 60vh;
+    border-radius: var(--radius-lg);
+  }
+
+  .controls > .model-picker,
+  .controls > .cli-model-field,
+  .controls > .tp {
+    flex: 1 1 100%;
+  }
+
+  .composer-actions .muted {
+    flex-basis: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .banner-close {
+    transition: none;
+  }
+}
+
+/* Mascotte e anteprime: mai più larghe della finestra. */
+.team-preview {
+  max-width: 100%;
+  max-height: 100%;
+  overflow-y: auto;
+}
+
+.team-preview-head,
+.team-preview-foot {
+  flex-wrap: wrap;
+}
+
+.team svg,
+.working-badge svg {
+  max-width: 100%;
+  height: auto;
+}
+
+.working-badge {
+  max-width: 100%;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+@media (max-width: 760px) {
+  .tw-edit-aside {
+    max-width: 420px;
+    width: 100%;
+    margin: 0 auto;
+  }
+}

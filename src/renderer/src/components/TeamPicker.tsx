@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
+import { createPortal } from 'react-dom'
 import type { TeamStatus } from '../../../shared/ipc'
 import { MascotAvatar, resolveLook } from './Mascot'
 
@@ -22,23 +23,64 @@ export function TeamPicker({
 }): React.JSX.Element {
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const popRef = useRef<HTMLDivElement>(null)
+  const [popStyle, setPopStyle] = useState<CSSProperties | undefined>(undefined)
   const selected = teams.find((team) => team.key === value)
+
+  // The picker sits at the right end of the topbar: anchoring the popover to
+  // its left edge pushed the right half of the menu past the window edge.
+  const placePop = useCallback(() => {
+    const rect = triggerRef.current?.getBoundingClientRect()
+    if (!rect || window.innerWidth <= 760) {
+      setPopStyle(undefined)
+      return
+    }
+    const margin = 12
+    const gap = 8
+    const width = Math.min(360, window.innerWidth - margin * 2)
+    const left = Math.min(Math.max(rect.left, margin), window.innerWidth - margin - width)
+    const below = window.innerHeight - rect.bottom - gap - margin
+    const above = rect.top - gap - margin
+    if (below < 220 && above > below) {
+      const height = Math.min(440, above)
+      setPopStyle({
+        left,
+        width,
+        top: Math.max(margin, rect.top - gap - height),
+        maxHeight: height
+      })
+    } else {
+      setPopStyle({
+        left,
+        width,
+        top: rect.bottom + gap,
+        maxHeight: Math.max(160, Math.min(460, below))
+      })
+    }
+  }, [])
 
   useEffect(() => {
     if (!open) return
+    placePop()
     const onDown = (event: MouseEvent): void => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false)
+      const target = event.target as Node
+      if (!rootRef.current?.contains(target) && !popRef.current?.contains(target)) setOpen(false)
     }
     const onKey = (event: KeyboardEvent): void => {
       if (event.key === 'Escape') setOpen(false)
     }
     document.addEventListener('mousedown', onDown)
     document.addEventListener('keydown', onKey)
+    window.addEventListener('resize', placePop)
+    window.addEventListener('scroll', placePop, true)
     return () => {
       document.removeEventListener('mousedown', onDown)
       document.removeEventListener('keydown', onKey)
+      window.removeEventListener('resize', placePop)
+      window.removeEventListener('scroll', placePop, true)
     }
-  }, [open])
+  }, [open, placePop])
 
   const project = teams.filter((team) => team.scope === 'project')
   const global = teams.filter((team) => team.scope === 'global')
@@ -46,6 +88,7 @@ export function TeamPicker({
   return (
     <div className="tp" ref={rootRef}>
       <button
+        ref={triggerRef}
         type="button"
         className={`tp-trigger ${selected ? 'has-team' : ''}`}
         onClick={() => setOpen((current) => !current)}
@@ -74,8 +117,15 @@ export function TeamPicker({
         </span>
       </button>
 
-      {open && (
-        <div className="tp-pop" role="listbox" aria-label="Scegli la squadra">
+      {open &&
+        createPortal(
+        <div
+          ref={popRef}
+          className="tp-pop"
+          role="listbox"
+          aria-label="Scegli la squadra"
+          style={popStyle}
+        >
           <button
             type="button"
             className={`tp-option ${!value ? 'active' : ''}`}
@@ -148,8 +198,9 @@ export function TeamPicker({
               Gestisci squadre…
             </button>
           </div>
-        </div>
-      )}
+        </div>,
+          document.body
+        )}
     </div>
   )
 }

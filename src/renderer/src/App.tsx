@@ -898,7 +898,6 @@ export default function App() {
                 Build
               </button>
             </div>
-          </div>
 
           <div className="topbar-right">
             {workspace && (
@@ -937,6 +936,7 @@ export default function App() {
               </button>
             )}
           </div>
+          </div>
         </header>
 
         {errors.length > 0 && (
@@ -951,7 +951,13 @@ export default function App() {
             </button>
             {errors.map((error) => (
               <div key={error.providerId}>
-                <strong>{error.providerLabel}</strong>: {error.message}
+                {error.message.startsWith(error.providerLabel) ? (
+                  error.message
+                ) : (
+                  <>
+                    <strong>{error.providerLabel}</strong>: {error.message}
+                  </>
+                )}
               </div>
             ))}
           </div>

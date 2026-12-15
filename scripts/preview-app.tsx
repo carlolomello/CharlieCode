@@ -239,6 +239,12 @@ const sessions: SessionSummary[] = [
   }
 ]
 
+const previewAgents = [
+  { id: 'esplora', name: 'esplora', role: 'explorer', skills: [] },
+  { id: 'implementa', name: 'implementa', role: 'implementer', skills: [] },
+  { id: 'verifica', name: 'verifica', role: 'reviewer', skills: [] }
+] as unknown as import('../src/shared/ipc').TeamAgentStatus[]
+
 const context: ContextStats = {
   tokens: 8420,
   totalTokens: 61200,
@@ -299,7 +305,29 @@ const bridge = {
   providers: async () => providers,
   listSessions: async () => (view === 'chat' ? sessions : []),
   routers: async () => routers,
-  routing: async () => ({ enabled: false, roles: [] }),
+  routing: async () => ({
+    enabled: true,
+    roles: [],
+    agents: previewAgents,
+    teams: [
+      {
+        key: 'project:sfdc-core',
+        id: 'sfdc-core',
+        name: 'Squadra SFDC Atlas',
+        scope: 'project',
+        enabled: true,
+        agents: previewAgents
+      },
+      {
+        key: 'global:general',
+        id: 'general',
+        name: 'Squadra generale',
+        scope: 'global',
+        enabled: true,
+        agents: previewAgents.slice(0, 2)
+      }
+    ]
+  }),
   autoApprove: async () => ({ tools: ['read', 'ls', 'glob', 'grep'], commands: ['git status'] }),
   plugins: async () => plugins,
   skills: async () => skills,

@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { createPortal } from 'react-dom'
 
 export interface ModelOption {
   key: string
@@ -43,8 +44,11 @@ export function ModelPicker({
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
   const rootRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const popRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
+  const [popStyle, setPopStyle] = useState<CSSProperties | undefined>(undefined)
 
   const selected = options.find((option) => option.key === value)
   const favoriteSet = useMemo(() => new Set(favorites), [favorites])
@@ -92,14 +96,55 @@ export function ModelPicker({
   // The highlighted row must stay inside the filtered list when it shrinks.
   const current = filtered.length === 0 ? -1 : Math.min(active, filtered.length - 1)
 
+  // Fixed coordinates keep the drop-down inside the window when the picker
+  // sits near an edge, and let it escape scrolling containers that would clip
+  // it (the team wizard body, the settings drawer).
+  const placePop = useCallback(() => {
+    const rect = triggerRef.current?.getBoundingClientRect()
+    if (!rect || window.innerWidth <= 560) {
+      setPopStyle(undefined)
+      return
+    }
+    const margin = 12
+    const gap = 8
+    const width = Math.min(Math.max(rect.width, 300), window.innerWidth - margin * 2)
+    const left = Math.min(Math.max(rect.left, margin), window.innerWidth - margin - width)
+    const below = window.innerHeight - rect.bottom - gap - margin
+    const above = rect.top - gap - margin
+    if (below < 220 && above > below) {
+      const height = Math.min(380, above)
+      setPopStyle({
+        left,
+        width,
+        top: Math.max(margin, rect.top - gap - height),
+        maxHeight: height
+      })
+    } else {
+      setPopStyle({
+        left,
+        width,
+        top: rect.bottom + gap,
+        maxHeight: Math.max(160, Math.min(420, below))
+      })
+    }
+  }, [])
+
   useEffect(() => {
     if (!open) return
+    placePop()
     const onPointerDown = (event: MouseEvent): void => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false)
+      const target = event.target as Node
+      if (!rootRef.current?.contains(target) && !popRef.current?.contains(target)) setOpen(false)
     }
     document.addEventListener('mousedown', onPointerDown)
-    return () => document.removeEventListener('mousedown', onPointerDown)
-  }, [open])
+    window.addEventListener('resize', placePop)
+    window.addEventListener('scroll', placePop, true)
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown)
+      window.removeEventListener('resize', placePop)
+      window.removeEventListener('scroll', placePop, true)
+    }
+  }, [open, placePop])
 
   useEffect(() => {
     if (!open) return
@@ -190,6 +235,7 @@ export function ModelPicker({
   return (
     <div className={`model-picker ${open ? 'open' : ''}`} ref={rootRef}>
       <button
+        ref={triggerRef}
         type="button"
         className="select model-select model-picker-trigger"
         onClick={() => (open ? setOpen(false) : show())}
@@ -207,8 +253,9 @@ export function ModelPicker({
         </span>
       </button>
 
-      {open && (
-        <div className="model-picker-pop">
+      {open &&
+        createPortal(
+        <div ref={popRef} className="model-picker-pop" style={popStyle}>
           <input
             ref={inputRef}
             className="model-picker-search"
@@ -241,8 +288,9 @@ export function ModelPicker({
               </div>
             ))}
           </div>
-        </div>
-      )}
+        </div>,
+          document.body
+        )}
     </div>
   )
 }

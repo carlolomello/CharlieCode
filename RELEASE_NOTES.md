@@ -4,9 +4,9 @@ CharlieCode is a desktop coding agent with a multi-agent engine: it reads your p
 
 | Platform | File |
 | --- | --- |
-| macOS · Apple Silicon (M1–M4) | `CharlieCode-0.2.0-arm64.dmg` |
-| macOS · Intel | `CharlieCode-0.2.0.dmg` |
-| Windows · x64 | `CharlieCode-Setup-0.2.0.exe` |
+| macOS · Apple Silicon (M1–M4) | `CharlieCode-0.2.1-arm64.dmg` |
+| macOS · Intel | `CharlieCode-0.2.1.dmg` |
+| Windows · x64 | `CharlieCode-Setup-0.2.1.exe` |
 
 No Apple Developer ID and no code signing certificate, so both platforms warn on first launch:
 
@@ -19,6 +19,14 @@ No Apple Developer ID and no code signing certificate, so both platforms warn on
 2. **⚙ Provider e chiavi** → add a provider. A local router (FreeLLMAPI, LM Studio, any OpenAI-compatible `…/v1`) needs only its URL; a hosted one needs a key.
 3. A router collapses to a single entry — **Automatico (il router sceglie il modello)** — and picks per request. Tick *mostra tutti i modelli del router* to choose by hand.
 4. Open a project, then ask. **Plan** explores and reports; **Build** writes, always with a diff and a permission prompt.
+
+## Changes in 0.2.1
+
+- **Icona senza angoli bianchi:** il PNG dell’icona viene rasterizzato con il canvas di Electron, che conserva la trasparenza; gli angoli arrotondati non diventano più quadrati bianchi nel Dock, nel Finder e in Applicazioni. Rigenerate tutte le taglie `.icns`, `.ico` e `.png`.
+- **Menu in alto a destra sempre dentro la finestra:** il selettore squadra e il selettore modello aprono ora il proprio pannello con coordinate calcolate e limitate alla finestra, fuori dai contenitori che li tagliavano. Il menu della squadra si allinea al bordo destro, quello del modello resta dentro lo schermo anche nel wizard e nelle impostazioni.
+- **Topbar ordinata e responsive:** i controlli vanno a capo in sequenza e le azioni del progetto restano allineate a destra; i selettori si restringono senza tagliare i testi. Sotto i 760px il selettore squadra diventa un pannello in basso a tutta larghezza, e sotto i 560px anche il selettore modello.
+- **Niente più testi tagliati:** i banner vanno a capo (comprese le URL lunghe) e la ✕ non copre più il testo; il messaggio del provider non ripete più due volte il nome; il footer della sidebar resta sempre visibile; la textarea del messaggio non cresce oltre la finestra.
+- **Wizard squadra, impostazioni e pannelli laterali su finestre strette:** campi, textarea e selettori restano dentro il contenitore; sotto gli 860px i pannelli Modifiche e Pannello occupano l’intera finestra; anteprime e mascotte si ridimensionano senza uscire dallo schermo.
 
 ## Changes in 0.2.0
 

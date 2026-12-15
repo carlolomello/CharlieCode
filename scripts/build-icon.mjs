@@ -9,6 +9,7 @@
  */
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -17,8 +18,13 @@ const svg = join(root, 'build', 'icon.svg')
 const scratch = join(tmpdir(), `charliecode-icon-${Date.now()}`)
 mkdirSync(scratch, { recursive: true })
 
-execFileSync('qlmanage', ['-t', '-s', '1024', '-o', scratch, svg], { stdio: 'ignore' })
-const source = join(scratch, 'icon.svg.png')
+// Electron's canvas keeps transparency; QuickLook's thumbnail paints white
+// corners over the rounded icon shape.
+const electron = createRequire(import.meta.url)('electron')
+execFileSync(electron, [join(root, 'scripts', 'render-svg.cjs'), svg, join(scratch, 'icon.png'), '1024'], {
+  stdio: 'pipe'
+})
+const source = join(scratch, 'icon.png')
 
 const iconset = join(root, 'build', 'icons.iconset')
 rmSync(iconset, { recursive: true, force: true })
