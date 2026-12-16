@@ -35,6 +35,9 @@ import { ToolActivity } from './components/ToolActivity'
 import { UpdateBanner } from './components/UpdateBanner'
 import { ThinkingBlock } from './components/ThinkingBlock'
 import { ModelPicker, type ModelOption } from './components/ModelPicker'
+import type { Language } from '../../shared/i18n'
+import { applyLanguage } from './i18n'
+import { t } from './i18n'
 import {
   readSelection,
   withCliModel,
@@ -205,7 +208,7 @@ export default function App() {
     if (selectedModel?.providerId !== 'cli') return []
     const group = selectedModel.label
     return [
-      { key: '', label: 'modello della CLI (predefinito)', group },
+      { key: '', label: t("modello della CLI (predefinito)"), group },
       ...cliChoices.map((model) => ({
         key: cliModelKey(selectedModel.id, model),
         label: model,
@@ -292,7 +295,7 @@ export default function App() {
       const next = await window.charliecode.compactContext(sessionId, modelKey || undefined)
       setContext(next)
       setContextNotice(
-        `Contesto compattato: ${formatTokens(before)} → ${formatTokens(next.tokens)} token. La chat resta completa.`
+        t("Contesto compattato: {0} → {1} token. La chat resta completa.", [formatTokens(before), formatTokens(next.tokens)])
       )
       window.setTimeout(() => setContextNotice(null), 7000)
     } catch (cause) {
@@ -362,11 +365,33 @@ export default function App() {
     }
   }, [teamKey])
 
+  const changeLanguage = useCallback(async (language: Language): Promise<void> => {
+    const next = await window.charliecode.setLanguage(language)
+    applyLanguage(language)
+    setInfo(next)
+    // Module-level copy lists (presets, guides) are rebuilt on reload, so the
+    // whole window switches language instead of only part of the tree.
+    const reopen = sessionStorage.getItem('charliecode.reopen')
+    sessionStorage.removeItem('charliecode.reopen')
+    if (reopen === 'wizard') sessionStorage.setItem('charliecode.reopenWizard', '1')
+    if (reopen === 'settings') sessionStorage.setItem('charliecode.reopenSettings', '1')
+    window.location.reload()
+  }, [])
+
   useEffect(() => {
     void window.charliecode.info().then((value) => {
+      applyLanguage(value.language)
       setInfo(value)
       setWorkspace(value.workspacePath)
       setEffort(value.effort)
+      if (sessionStorage.getItem('charliecode.reopenWizard')) {
+        sessionStorage.removeItem('charliecode.reopenWizard')
+        setWizardOpen(true)
+      }
+      if (sessionStorage.getItem('charliecode.reopenSettings')) {
+        sessionStorage.removeItem('charliecode.reopenSettings')
+        setSettingsOpen(true)
+      }
     })
     void refreshModels()
     void refreshProviders()
@@ -808,7 +833,7 @@ export default function App() {
                     value={cliModel ? cliModelKey(selectedModel.id, cliModel) : ''}
                     onChange={(key) => chooseCliModel(parseCliModelKey(key)?.model ?? '')}
                     disabled={cliModelsBusy}
-                    title="Modello passato alla CLI scelta"
+                    title={t("Modello passato alla CLI scelta")}
                     favorites={favorites}
                     onToggleFavorite={starModel}
                   />
@@ -819,9 +844,9 @@ export default function App() {
                     className="select cli-model-input"
                     value={cliModel}
                     onChange={(event) => chooseCliModel(event.target.value)}
-                    placeholder={cliModelsBusy ? 'carico modelli…' : 'modello (vuoto = predefinito)'}
-                    title="Modello passato alla CLI: scrivilo se la CLI non elenca i suoi modelli"
-                    aria-label="Modello della CLI"
+                    placeholder={cliModelsBusy ? t("carico modelli…") : t("modello (vuoto = predefinito)")}
+                    title={t("Modello passato alla CLI: scrivilo se la CLI non elenca i suoi modelli")}
+                    aria-label={t("Modello della CLI")}
                     readOnly={cliModelsBusy}
                   />
                 )}
@@ -832,8 +857,8 @@ export default function App() {
                     setCliModelsNonce((value) => value + 1)
                   }}
                   disabled={cliModelsBusy}
-                  title="Rileggi i modelli dalla CLI"
-                  aria-label="Rileggi i modelli dalla CLI"
+                  title={t("Rileggi i modelli dalla CLI")}
+                  aria-label={t("Rileggi i modelli dalla CLI")}
                 >
                   {cliModelsBusy ? '…' : '↻'}
                 </button>
@@ -844,7 +869,7 @@ export default function App() {
               className="select effort-select"
               value={effort}
               onChange={(event) => setEffort(event.target.value as EffortLevel)}
-              title="Livello di effort (reasoning) passato al provider"
+              title={t("Livello di effort (reasoning) passato al provider")}
               disabled={effortOptions.length <= 1}
             >
               {effortOptions.map((level) => (
@@ -858,8 +883,8 @@ export default function App() {
               className="ghost"
               onClick={() => void refreshModels()}
               disabled={loadingModels}
-              title="Ricarica l’elenco dei modelli"
-              aria-label="Ricarica l’elenco dei modelli"
+              title={t("Ricarica l’elenco dei modelli")}
+              aria-label={t("Ricarica l’elenco dei modelli")}
             >
               {loadingModels ? '…' : '↻'}
             </button>
@@ -882,26 +907,26 @@ export default function App() {
               }}
               title={
                 cliBackend
-                  ? 'Squadra: la CLI pianifica, i lavori indipendenti girano in parallelo e lei integra. Se il lavoro è uno solo resta un agente.'
-                  : 'Divide il turno tra subagenti in parallelo: Charlie supervisiona, loro lavorano'
+                  ? t("Squadra: la CLI pianifica, i lavori indipendenti girano in parallelo e lei integra. Se il lavoro è uno solo resta un agente.")
+                  : t("Divide il turno tra subagenti in parallelo: Charlie supervisiona, loro lavorano")
               }
               aria-pressed={teamActive}
             >
-              {cliBackend ? 'Squadra auto' : 'Squadra'}
+              {cliBackend ? t("Squadra auto") : t("Squadra")}
             </button>
 
-            <div className="mode-switch" role="group" aria-label="Modalità dell'agente">
+            <div className="mode-switch" role="group" aria-label={t("Modalità dell'agente")}>
               <button
                 className={`mode-option ${mode === 'plan' ? 'active' : ''}`}
                 onClick={() => setMode('plan')}
-                title="Sola lettura: esplora e propone un piano, senza modificare file"
+                title={t("Sola lettura: esplora e propone un piano, senza modificare file")}
               >
                 Piano
               </button>
               <button
                 className={`mode-option ${mode === 'build' ? 'active' : ''}`}
                 onClick={() => setMode('build')}
-                title="L'agente può scrivere file ed eseguire comandi"
+                title={t("L'agente può scrivere file ed eseguire comandi")}
               >
                 Build
               </button>
@@ -915,7 +940,7 @@ export default function App() {
                   setWorkbenchOpen((open) => !open)
                   setChangesOpen(false)
                 }}
-                title="Anteprima, codice e browser, accanto alla chat"
+                title={t("Anteprima, codice e browser, accanto alla chat")}
                 aria-pressed={workbenchOpen}
               >
                 ◫ Pannello
@@ -928,7 +953,7 @@ export default function App() {
                   setChangesOpen((open) => !open)
                   setWorkbenchOpen(false)
                 }}
-                title="Cosa è cambiato nel progetto (git)"
+                title={t("Cosa è cambiato nel progetto (git)")}
               >
                 Modifiche
                 {changesCount > 0 && <span className="changes-count">{changesCount}</span>}
@@ -952,8 +977,8 @@ export default function App() {
             <button
               className="banner-close"
               onClick={() => setErrors([])}
-              title="Chiudi avvisi"
-              aria-label="Chiudi avvisi"
+              title={t("Chiudi avvisi")}
+              aria-label={t("Chiudi avvisi")}
             >
               ✕
             </button>
@@ -978,8 +1003,8 @@ export default function App() {
             <button
               className="banner-close"
               onClick={() => setFatal(null)}
-              title="Chiudi"
-              aria-label="Chiudi l’errore"
+              title={t("Chiudi")}
+              aria-label={t("Chiudi l’errore")}
             >
               ✕
             </button>
@@ -989,9 +1014,7 @@ export default function App() {
 
         {info?.configRecovered && (
           <div className="banner warn">
-            Config non valida: ho salvato un backup in <code>{info.configRecovered}</code> e sono
-            ripartito dai default.
-          </div>
+            {t("Config non valida: ho salvato un backup in")}{' '}<code>{info.configRecovered}</code> {t("e sono ripartito dai default.")}</div>
         )}
 
         <main
@@ -1007,14 +1030,10 @@ export default function App() {
           {needsSetup ? (
             <section className="setup">
               <Mascot size={120} mood="worried" className="setup-mascot" />
-              <span className="tw-eyebrow">Primo passo</span>
-              <h1>Colleghiamo un modello: ti guido io</h1>
+              <span className="tw-eyebrow">{t("Primo passo")}</span>
+              <h1>{t("Colleghiamo un modello: ti guido io")}</h1>
               <p>
-                Un «modello» è il cervello che permette a Charlie di rispondere e lavorare. Non
-                devi capire come funziona né scegliere tra mille opzioni: apri la procedura
-                guidata, ti spiego ogni passaggio con parole semplici e in meno di due minuti
-                colleghi un modello gratuito.
-              </p>
+                {t("Un «modello» è il cervello che permette a Charlie di rispondere e lavorare. Non devi capire come funziona né scegliere tra mille opzioni: apri la procedura guidata, ti spiego ogni passaggio con parole semplici e in meno di due minuti colleghi un modello gratuito.")}</p>
               <div className="setup-actions">
                 <button
                   className="primary"
@@ -1023,18 +1042,15 @@ export default function App() {
                     setWizardOpen(true)
                   }}
                 >
-                  ✦ Colleghiamo un modello
-                </button>
+                  {t("✦ Colleghiamo un modello")}</button>
                 <button className="ghost" onClick={() => setSettingsOpen(true)}>
-                  Preferisco inserire la key a mano
-                </button>
+                  {t("Preferisco inserire la key a mano")}</button>
                 <button className="ghost" onClick={() => setGuideOpen(true)}>
-                  ✧ Cosa può fare CharlieCode?
-                </button>
+                  {t("✧ Cosa può fare CharlieCode?")}</button>
               </div>
               {freeWithoutKey.length > 0 && (
                 <div className="free-hint">
-                  <span className="muted small">Tier gratuiti, senza carta di credito:</span>
+                  <span className="muted small">{t("Tier gratuiti, senza carta di credito:")}</span>
                   <div className="free-hint-list">
                     {freeWithoutKey.slice(0, 5).map((provider) => (
                       <button
@@ -1046,7 +1062,7 @@ export default function App() {
                         onClick={() => setSettingsOpen(true)}
                         title={
                           provider.docs
-                            ? `${provider.label} · la key si crea su ${provider.docs}`
+                            ? t("{0} · la key si crea su {1}", [provider.label, provider.docs])
                             : provider.baseUrl
                         }
                       >
@@ -1055,7 +1071,7 @@ export default function App() {
                     ))}
                   </div>
                   <span className="muted small">
-                    Ogni provider si accende con il suo interruttore, e la key resta in{' '}
+                    {t("Ogni provider si accende con il suo interruttore, e la key resta in")}{' '}
                     <code>~/.charliecode/credentials.json</code>.
                   </span>
                 </div>
@@ -1064,59 +1080,52 @@ export default function App() {
           ) : items.length === 0 ? (
             <section className="empty">
               <Mascot size={140} mood={mood} className="empty-mascot" />
-              <h1>{workspace ? baseName(workspace) : 'Ciao, sono Charlie.'}</h1>
+              <h1>{workspace ? baseName(workspace) : t("Ciao, sono Charlie.")}</h1>
               <p className="muted">
-                {models.length} modelli disponibili · {sessions.length} chat salvate
-                {workspace ? '' : ' · nessuna cartella aperta'}
+                {models.length} {t("modelli disponibili ·")}{' '}{sessions.length} {t("chat salvate")}{workspace ? '' : t(" · nessuna cartella aperta")}
               </p>
               <p className="empty-lead">
-                Ti accompagno io, un passo alla volta. Non serve saper programmare: posso leggere
-                file, riordinare documenti, preparare testi, modificare un sito o lavorare nel
-                codice. Dimmi solo cosa vuoi ottenere, con le tue parole — e ti mostro sempre
-                cosa cambierebbe prima di farlo.
-              </p>
+                {t("Ti accompagno io, un passo alla volta. Non serve saper programmare: posso leggere file, riordinare documenti, preparare testi, modificare un sito o lavorare nel codice. Dimmi solo cosa vuoi ottenere, con le tue parole — e ti mostro sempre cosa cambierebbe prima di farlo.")}</p>
               <div className="welcome-steps">
                 <article>
                   <span className="welcome-step-num">1</span>
-                  <strong>Apri una cartella</strong>
-                  <p>Scegli il progetto su cui lavorare. Se è la prima volta, ti guido con un wizard che spiega tutto.</p>
+                  <strong>{t("Apri una cartella")}</strong>
+                  <p>{t("Scegli il progetto su cui lavorare. Se è la prima volta, ti guido con un wizard che spiega tutto.")}</p>
                 </article>
                 <article>
                   <span className="welcome-step-num">2</span>
-                  <strong>Scrivi cosa vuoi fare</strong>
-                  <p>Parla come faresti con una persona. In alto tieni «Piano» per farti proporre un piano, «Build» per farlo davvero.</p>
+                  <strong>{t("Scrivi cosa vuoi fare")}</strong>
+                  <p>{t("Parla come faresti con una persona. In alto tieni «Piano» per farti proporre un piano, «Build» per farlo davvero.")}</p>
                 </article>
                 <article>
                   <span className="welcome-step-num">3</span>
                   <strong>Approva o chiedi aiuto</strong>
-                  <p>Charlie chiede il permesso prima di toccare qualcosa. Se ti perdi, apri la Guida rapida.</p>
+                  <p>{t("Charlie chiede il permesso prima di toccare qualcosa. Se ti perdi, apri la Guida rapida.")}</p>
                 </article>
               </div>
               <div className="hints">
                 <button onClick={() => void pickWorkspace()}>
-                  {workspace ? 'Apri un’altra cartella' : 'Scegli una cartella (progetto)'}
+                  {workspace ? t("Apri un’altra cartella") : t("Scegli una cartella (progetto)")}
                 </button>
                 {workspace && (
                   <button
                     onClick={() =>
                       void send(
-                        'Esplora questo progetto: guarda cosa c’è nella cartella, leggi AGENTS.md se c’è, e spiegami in parole semplici com’è organizzato e a cosa posso usarlo.'
+                        t("Esplora questo progetto: guarda cosa c’è nella cartella, leggi AGENTS.md se c’è, e spiegami in parole semplici com’è organizzato e a cosa posso usarlo.")
                       )
                     }
                   >
-                    Raccontami cosa c’è nella cartella
-                  </button>
+                    {t("Raccontami cosa c’è nella cartella")}</button>
                 )}
                 <button
                   onClick={() =>
                     void send(
-                      'Aiutami a capire da dove partire con questo progetto: fammi tre esempi di cose che possiamo fare insieme.'
+                      t("Aiutami a capire da dove partire con questo progetto: fammi tre esempi di cose che possiamo fare insieme.")
                     )
                   }
                 >
-                  Dammi tre idee per iniziare
-                </button>
-                <button onClick={() => setGuideOpen(true)}>✧ Guida rapida all’app</button>
+                  {t("Dammi tre idee per iniziare")}</button>
+                <button onClick={() => setGuideOpen(true)}>{t("✧ Guida rapida all’app")}</button>
               </div>
             </section>
           ) : (
@@ -1132,7 +1141,7 @@ export default function App() {
                     {handoffIds.has(item.id) && (
                       <span
                         className="handoff-chip"
-                        title="Hai cambiato backend: la conversazione e il progetto sono gli stessi"
+                        title={t("Hai cambiato backend: la conversazione e il progetto sono gli stessi")}
                       >
                         ↪ contesto condiviso
                       </span>
@@ -1188,14 +1197,13 @@ export default function App() {
                           onClick={() => {
                             setMode('build')
                             void send(
-                              'Il piano qui sopra va bene: implementalo ora. Applica le modifiche una alla volta e verifica con test/build quando possibile.',
+                              t("Il piano qui sopra va bene: implementalo ora. Applica le modifiche una alla volta e verifica con test/build quando possibile."),
                               'build'
                             )
                           }}
                         >
-                          ▶ Esegui il piano
-                        </button>
-                        <span className="muted small">passa in Build e applica le modifiche</span>
+                          {t("▶ Esegui il piano")}</button>
+                        <span className="muted small">{t("passa in Build e applica le modifiche")}</span>
                       </div>
                     )}
                   {item.error && <div className="message-error">{item.error}</div>}
@@ -1251,8 +1259,8 @@ export default function App() {
               setShowJump(false)
               scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' })
             }}
-            title="Torna all'ultimo messaggio"
-            aria-label="Torna all'ultimo messaggio"
+            title={t("Torna all'ultimo messaggio")}
+            aria-label={t("Torna all'ultimo messaggio")}
           >
             ↓
           </button>
@@ -1290,7 +1298,7 @@ export default function App() {
                   </span>
                   <button
                     className="chip-remove"
-                    title="Rimuovi allegato"
+                    title={t("Rimuovi allegato")}
                     onClick={() => removeAttachment(item.localId)}
                   >
                     ✕
@@ -1316,8 +1324,8 @@ export default function App() {
             }}
             placeholder={
               modelKey
-                ? 'Scrivi cosa vuoi ottenere, con le tue parole…  (Invio invia, Shift+Invio va a capo, trascina file o incolla immagini)'
-                : 'Prima scegli un modello nella barra in alto…'
+                ? t("Scrivi cosa vuoi ottenere, con le tue parole…  (Invio invia, Shift+Invio va a capo, trascina file o incolla immagini)")
+                : t("Prima scegli un modello nella barra in alto…")
             }
             rows={3}
             disabled={!modelKey || loadingSession}
@@ -1327,7 +1335,7 @@ export default function App() {
               {context && (
                 <span
                   className={`ctx-badge ${context.compacted ? 'compacted' : ''}`}
-                  title={`Il prossimo turno invia ${context.tokens} token su un budget di ${context.budget}. Contesto salvato: ${context.totalTokens} token in ${context.messages} messaggi.`}
+                  title={t("Il prossimo turno invia {0} token su un budget di {1}. Contesto salvato: {2} token in {3} messaggi.", [context.tokens, context.budget, context.totalTokens, context.messages])}
                 >
                   contesto {formatTokens(context.tokens)} / {formatTokens(context.budget)}
                   {context.compacted ? ` · da ${formatTokens(context.totalTokens)}` : ''}
@@ -1338,7 +1346,7 @@ export default function App() {
                   className="ghost small"
                   onClick={() => void compactContext()}
                   disabled={contextBusy}
-                  title="Sostituisce il contesto salvato con un riepilogo dei turni più vecchi. La chat e i file restano completi."
+                  title={t("Sostituisce il contesto salvato con un riepilogo dei turni più vecchi. La chat e i file restano completi.")}
                 >
                   {contextBusy ? 'Compatto…' : 'Compatta'}
                 </button>
@@ -1349,7 +1357,7 @@ export default function App() {
           <div className="composer-actions">
             <input
               ref={fileInputRef}
-              type="file"
+              type={t("file")}
               multiple
               hidden
               onChange={(event) => {
@@ -1368,9 +1376,9 @@ export default function App() {
             <span className="muted small">
               {selectedModel
                 ? `${selectedModel.caps.tools ? 'strumenti' : 'senza strumenti'} · ${
-                    selectedModel.caps.vision ? 'immagini' : 'solo testo'
+                    selectedModel.caps.vision ? 'immagini' : t("solo testo")
                   } · ${Math.round(selectedModel.caps.contextWindow / 1024)}k contesto`
-                : 'nessun modello'}
+                : t("nessun modello")}
             </span>
             {streamingId ? (
               <button className="danger" onClick={() => void stop()}>
@@ -1396,6 +1404,8 @@ export default function App() {
       {wizardOpen && (
         <SetupWizard
           providers={providers}
+          language={info?.language ?? 'en'}
+          onChangeLanguage={changeLanguage}
           onSetKey={wizardSetKey}
           onToggleProvider={wizardToggle}
           onAddProvider={wizardAddProvider}
@@ -1413,12 +1423,9 @@ export default function App() {
           <div className="team-preview" onClick={(event) => event.stopPropagation()}>
             <div className="team-preview-head">
               <div>
-                <h2>La squadra di Charlie</h2>
+                <h2>{t("La squadra di Charlie")}</h2>
                 <p className="muted small">
-                  Compare quando l’agente delega con <code>task</code>: Charlie in piedi
-                  supervisiona, i subagenti scrivono al computer. Con «Squadra» attivo lo chiedi a
-                  ogni turno.
-                </p>
+                  {t("Compare quando l’agente delega con")}{' '}<code>task</code>{t(": Charlie in piedi supervisiona, i subagenti scrivono al computer. Con «Squadra» attivo lo chiedi a ogni turno.")}</p>
               </div>
               <button className="ghost small" onClick={() => setTeamPreview(false)}>
                 ✕
@@ -1444,10 +1451,10 @@ export default function App() {
             <div className="team-preview-foot">
               <span className="muted small">
                 {selectedTeam
-                  ? `Squadra attiva: ${selectedTeam.name} · ${selectedTeam.scope === 'project' ? 'questo progetto' : 'tutti i progetti'}`
+                  ? t("Squadra attiva: {0} · {1}", [selectedTeam.name, selectedTeam.scope === 'project' ? 'questo progetto' : 'tutti i progetti'])
                   : shownTeamAgents.length > 0
-                    ? `La tua squadra: ${shownTeamAgents.map((agent) => agent.name).join(' · ')}`
-                    : 'Un subagente = un contesto separato: legge, lavora e riporta. Charlie integra.'}
+                    ? t("La tua squadra: {0}", [shownTeamAgents.map((agent) => agent.name).join(' · ')])
+                    : t("Un subagente = un contesto separato: legge, lavora e riporta. Charlie integra.")}
               </span>
               <div className="tw-foot-actions">
                 <button
@@ -1458,8 +1465,7 @@ export default function App() {
                     setTeamWizardOpen(true)
                   }}
                 >
-                  Costruisci squadra
-                </button>
+                  {t("Costruisci squadra")}</button>
                 <button
                   className="primary"
                   onClick={() => {
@@ -1467,8 +1473,7 @@ export default function App() {
                     setTeamPreview(false)
                   }}
                 >
-                  Attiva Squadra
-                </button>
+                  {t("Attiva Squadra")}</button>
               </div>
             </div>
           </div>
@@ -1491,6 +1496,8 @@ export default function App() {
         <SettingsDrawer
           onClose={() => setSettingsOpen(false)}
           info={info}
+          language={info?.language ?? 'en'}
+          onChangeLanguage={changeLanguage}
           {...(workspace ? { workspace } : {})}
           providers={providers}
           onProviders={setProviders}

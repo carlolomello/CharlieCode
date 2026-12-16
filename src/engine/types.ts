@@ -8,6 +8,9 @@
 
 export type EffortLevel = 'none' | 'low' | 'high' | 'max'
 
+/** Interface and assistant reply language. English is the default. */
+export type Language = 'en' | 'it'
+
 /** Behaviour of a `task` subagent: explorer/reviewer read, implementer writes. */
 export type SubagentRole = 'explorer' | 'reviewer' | 'implementer'
 
@@ -118,6 +121,8 @@ export interface AgentSettings {
 
 export interface CharlieCodeConfig {
   version: 1
+  /** UI and reply language; missing means English. */
+  language?: Language
   providers: ProviderConfig[]
   /** Keyed by `providerId::modelId` (or bare `modelId`). */
   modelOverrides: Record<string, ModelOverride>

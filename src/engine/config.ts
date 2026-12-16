@@ -3,16 +3,18 @@ import { mkdir, readFile, rename } from 'node:fs/promises'
 import { writeFileAtomic } from './atomic-write'
 import type { Platform } from './platform'
 import type { CharlieCodeConfig, ProviderConfig } from './types'
+import { tr } from './i18n'
 
 export const CONFIG_FILE = 'config.json'
 export const CREDENTIALS_FILE = 'credentials.json'
 
 export const DEFAULT_CONFIG: CharlieCodeConfig = {
   version: 1,
+  language: 'en',
   providers: [
     {
       id: 'freellmapi',
-      label: 'FreeLLMAPI (locale)',
+      label: 'FreeLLMAPI (local)',
       baseUrl: 'http://localhost:31415/v1',
       kind: 'router',
       enabled: false,
@@ -84,7 +86,7 @@ export const DEFAULT_CONFIG: CharlieCodeConfig = {
     },
     {
       id: 'ollama',
-      label: 'Ollama (locale)',
+      label: 'Ollama (local)',
       baseUrl: 'http://localhost:11434/v1',
       kind: 'direct',
       enabled: false,
@@ -136,6 +138,7 @@ function mergeConfig(partial: Partial<CharlieCodeConfig>): CharlieCodeConfig {
 
   return {
     version: 1,
+    language: partial.language === 'it' ? 'it' : 'en',
     providers,
     modelOverrides: partial.modelOverrides ?? {},
     defaultModel: partial.defaultModel ?? base.defaultModel,
@@ -181,7 +184,7 @@ export async function loadConfig(platform: Platform): Promise<LoadConfigResult> 
     const reason = error instanceof Error ? error.message : String(error)
     const backup = `${path}.corrupt-${Date.now()}`
     await rename(path, backup).catch(() => undefined)
-    console.error(`[charliecode] config non valida in ${path}: ${reason}. Backup: ${backup}`)
+    console.error(tr("[charliecode] config non valida in {0}: {1}. Backup: {2}", [path, reason, backup]))
     const config = applyEnvOverrides(defaultConfig())
     await writeFileAtomic(path, `${JSON.stringify(config, null, 2)}\n`)
     return { config, path, created: true, recovered: backup }
@@ -236,9 +239,7 @@ async function readCredentials(platform: Platform): Promise<CredentialsFile> {
     const backup = `${path}.corrupt-${Date.now()}`
     await rename(path, backup).catch(() => undefined)
     console.error(
-      `[charliecode] credentials.json non valido: ${
-        error instanceof Error ? error.message : String(error)
-      }. Backup: ${backup}`
+      tr("[charliecode] credentials.json non valido: {0}. Backup: {1}", [error instanceof Error ? error.message : String(error), backup])
     )
     return {}
   }
@@ -250,13 +251,13 @@ export async function resolveApiKey(
 ): Promise<ApiKeyResolution> {
   const globalOverride = process.env.CHARLIECODE_API_KEY
   if (globalOverride) {
-    return { apiKey: globalOverride, source: 'env', hint: 'da CHARLIECODE_API_KEY' }
+    return { apiKey: globalOverride, source: 'env', hint: 'from CHARLIECODE_API_KEY' }
   }
 
   if (provider.apiKeyEnv) {
     const fromEnv = process.env[provider.apiKeyEnv]
     if (fromEnv) {
-      return { apiKey: fromEnv, source: 'env', hint: `da $${provider.apiKeyEnv}` }
+      return { apiKey: fromEnv, source: 'env', hint: `from $${provider.apiKeyEnv}` }
     }
   }
 
@@ -273,13 +274,13 @@ export async function resolveApiKey(
     return {
       apiKey,
       source: 'credentials',
-      hint: `da ${platform.configPath(CREDENTIALS_FILE)}`
+      hint: `from ${platform.configPath(CREDENTIALS_FILE)}`
     }
   }
 
   return {
     source: 'none',
-    hint: `imposta ${provider.apiKeyEnv ?? 'CHARLIECODE_API_KEY'} oppure ${platform.configPath(CREDENTIALS_FILE)}`
+    hint: `set ${provider.apiKeyEnv ?? 'CHARLIECODE_API_KEY'} or ${platform.configPath(CREDENTIALS_FILE)}`
   }
 }
 
@@ -309,7 +310,7 @@ export async function deleteCredential(
 }
 
 export function maskKey(key: string | undefined): string {
-  if (!key) return '(assente)'
+  if (!key) return '(missing)'
   if (key.length <= 8) return '****'
   return `${key.slice(0, 4)}…${key.slice(-4)}`
 }

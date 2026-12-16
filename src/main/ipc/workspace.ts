@@ -20,6 +20,7 @@ import type {
 import { forgetWorkspace, rememberWorkspace } from '../config-edit'
 import { assertDirectory, assertWorkspace } from '../guards'
 import { platform } from '../platform'
+import { tr } from '../../engine/i18n'
 
 /**
  * The handlers that own "which folder we are working in": choosing it, opening
@@ -34,8 +35,8 @@ export function registerWorkspaceIpc(): void {
   ipcMain.handle('charliecode:workspace:pick', async (event): Promise<{ path?: string }> => {
     const window = BrowserWindow.fromWebContents(event.sender)
     const options: Electron.OpenDialogOptions = {
-      title: 'Scegli il progetto',
-      buttonLabel: 'Apri progetto',
+      title: tr("Scegli il progetto"),
+      buttonLabel: tr("Apri progetto"),
       properties: ['openDirectory', 'createDirectory', 'promptToCreate']
     }
     const result = window
@@ -88,7 +89,7 @@ export function registerWorkspaceIpc(): void {
   )
 
   ipcMain.handle(
-    'charliecode:workspace:file',
+    tr("charliecode:workspace:file"),
     async (_event, workspace: string, path: string): Promise<WorkspaceFile> => {
       const root = await assertDirectory(workspace)
       return readWorkspaceFile(root, path)
@@ -100,15 +101,7 @@ export function registerWorkspaceIpc(): void {
     if (!existsSync(path)) {
       await writeFile(
         path,
-        `# Istruzioni globali per CharlieCode
-
-Valgono per ogni progetto aperto. Le istruzioni nel \`AGENTS.md\` del progetto
-hanno priorità su queste.
-
-- Rispondi in italiano.
-- Preferisci soluzioni semplici e leggibili.
-- Prima di modificare un file, spiega cosa stai cambiando.
-`,
+        tr("# Istruzioni globali per CharlieCode\n\nValgono per ogni progetto aperto. Le istruzioni nel `AGENTS.md` del progetto\nhanno priorità su queste.\n\n- Rispondi in italiano.\n- Preferisci soluzioni semplici e leggibili.\n- Prima di modificare un file, spiega cosa stai cambiando.\n"),
         'utf8'
       )
     }
@@ -152,7 +145,7 @@ hanno priorità su queste.
   )
 
   ipcMain.handle(
-    'charliecode:file:open',
+    tr("charliecode:file:open"),
     async (_event, payload: { workspace: string; path: string }): Promise<void> => {
       const valid = await assertWorkspace(payload.workspace)
       const target = workspacePath(valid, payload.path)

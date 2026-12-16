@@ -3,6 +3,7 @@ import { Mascot, type MascotMood } from './Mascot'
 import { baseName, relativeTime } from '../format'
 import type { AppInfo, ProviderStatus, RoutersStatus } from '../../../shared/ipc'
 import type { SessionSummary } from '../../../engine/session-types'
+import { t } from '../i18n'
 
 /**
  * The left column: one project at a time, with its own chats inside it.
@@ -32,7 +33,7 @@ export interface SidebarProps {
   onOpenGuide: () => void
 }
 
-const DAY_GROUPS = ['Oggi', 'Ieri', 'Ultimi 7 giorni', 'Più vecchie'] as const
+const DAY_GROUPS = ['Oggi', 'Ieri', 'Ultimi 7 giorni', t("Più vecchie")] as const
 
 /** Midnight, `daysAgo` days back: DST-safe, unlike subtracting 24h. */
 function startOfDay(daysAgo: number): number {
@@ -56,7 +57,7 @@ function groupByDay(sessions: SessionSummary[]): { label: string; sessions: Sess
     const time = new Date(session.updatedAt).getTime()
     const label =
       !Number.isFinite(time) || time < week
-        ? 'Più vecchie'
+        ? t("Più vecchie")
         : time >= today
           ? 'Oggi'
           : time >= yesterday
@@ -124,7 +125,7 @@ function SessionRow({
               }
             }}
             onBlur={commit}
-            aria-label="Nuovo titolo della chat"
+            aria-label={t("Nuovo titolo della chat")}
           />
         ) : (
           <div className="session-title">{session.title}</div>
@@ -139,8 +140,8 @@ function SessionRow({
           <>
             <button
               className="icon danger-text"
-              title="Conferma eliminazione"
-              aria-label="Conferma eliminazione"
+              title={t("Conferma eliminazione")}
+              aria-label={t("Conferma eliminazione")}
               onClick={(event) => {
                 event.stopPropagation()
                 setConfirming(false)
@@ -151,8 +152,8 @@ function SessionRow({
             </button>
             <button
               className="icon"
-              title="Annulla"
-              aria-label="Annulla eliminazione"
+              title={t("Annulla")}
+              aria-label={t("Annulla eliminazione")}
               onClick={(event) => {
                 event.stopPropagation()
                 setConfirming(false)
@@ -166,7 +167,7 @@ function SessionRow({
             <button
               className="icon"
               title="Rinomina"
-              aria-label="Rinomina la chat"
+              aria-label={t("Rinomina la chat")}
               onClick={(event) => {
                 event.stopPropagation()
                 setDraft(session.title)
@@ -177,8 +178,8 @@ function SessionRow({
             </button>
             <button
               className="icon danger-text"
-              title="Elimina"
-              aria-label="Elimina la chat"
+              title={t("Elimina")}
+              aria-label={t("Elimina la chat")}
               onClick={(event) => {
                 event.stopPropagation()
                 setConfirming(true)
@@ -229,8 +230,8 @@ export function Sidebar({
           <button
             className="brand-mascot"
             onClick={onTeamPreview}
-            title="Vedi la squadra al lavoro"
-            aria-label="Vedi la squadra al lavoro"
+            title={t("Vedi la squadra al lavoro")}
+            aria-label={t("Vedi la squadra al lavoro")}
           >
             <Mascot size={38} mood={mood} />
           </button>
@@ -243,10 +244,10 @@ export function Sidebar({
         <button
           className="new-project"
           onClick={onNewProject}
-          title="Scegli una cartella del computer: poi ti guido io a configurare il progetto"
+          title={t("Scegli una cartella del computer: poi ti guido io a configurare il progetto")}
         >
           <span className="project-icon">＋</span>
-          <span>Nuovo progetto</span>
+          <span>{t("Nuovo progetto")}</span>
         </button>
 
         <input
@@ -254,8 +255,8 @@ export function Sidebar({
           className="sidebar-search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Cerca nelle chat…"
-          aria-label="Cerca nelle chat"
+          placeholder={t("Cerca nelle chat…")}
+          aria-label={t("Cerca nelle chat")}
           onKeyDown={(event) => {
             if (event.key === 'Escape') setQuery('')
           }}
@@ -265,7 +266,7 @@ export function Sidebar({
       <div className="project-tree">
         {needle ? (
           matches.length === 0 ? (
-            <div className="session-empty">Nessuna chat trovata</div>
+            <div className="session-empty">{t("Nessuna chat trovata")}</div>
           ) : (
             groupByDay(matches).map((group) => (
               <div key={group.label} className="session-group">
@@ -286,7 +287,7 @@ export function Sidebar({
           )
         ) : (
           <>
-            {projects.length === 0 && <div className="session-empty">Nessun progetto aperto</div>}
+            {projects.length === 0 && <div className="session-empty">{t("Nessun progetto aperto")}</div>}
             {projects.map((project) => {
               const active = project === workspace
               // Sessions are per project: one without a workspace belongs to
@@ -313,8 +314,8 @@ export function Sidebar({
                       <div className="project-actions">
                         <button
                           className="icon danger-text"
-                          title="Rimuovi dalla lista"
-                          aria-label="Rimuovi il progetto dalla lista"
+                          title={t("Rimuovi dalla lista")}
+                          aria-label={t("Rimuovi il progetto dalla lista")}
                           onClick={() => onRemoveProject(project)}
                         >
                           ✕
@@ -326,7 +327,7 @@ export function Sidebar({
                   {active && (
                     <div className="project-children">
                       {projectSessions.length === 0 && (
-                        <div className="session-empty">Nessuna chat in questo progetto</div>
+                        <div className="session-empty">{t("Nessuna chat in questo progetto")}</div>
                       )}
                       {groupByDay(projectSessions).map((group) => (
                         <div key={group.label} className="session-group">
@@ -343,9 +344,8 @@ export function Sidebar({
                           ))}
                         </div>
                       ))}
-                      <button className="new-chat nested" onClick={onNewChat}>
-                        + Nuova chat
-                      </button>
+                      <button className={t("new-chat nested")} onClick={onNewChat}>
+                        {t("+ Nuova chat")}</button>
                     </div>
                   )}
                 </div>
@@ -358,9 +358,8 @@ export function Sidebar({
       <div className="sidebar-bottom">
         {/* One entry point: with no model the main area already offers the
             guided setup as its only action, so the sidebar does not repeat it. */}
-        <button className="ghost wide guide-open-button" onClick={onOpenGuide} title="Guida passo passo per usare CharlieCode">
-          ✧ Guida rapida
-        </button>
+        <button className="ghost wide guide-open-button" onClick={onOpenGuide} title={t("Guida passo passo per usare CharlieCode")}>
+          {t("✧ Guida rapida")}</button>
         <button className="primary wide" onClick={onOpenSettings}>
           ⚙ Impostazioni
         </button>
@@ -370,9 +369,8 @@ export function Sidebar({
           {routers?.freellmapi.running ? ' · router ✓' : ''}
         </div>
         <div className="sidebar-foot">
-          {info?.platform === 'darwin' ? '⌘N' : 'Ctrl+N'} nuova chat ·{' '}
-          {info?.platform === 'darwin' ? '⌘K' : 'Ctrl+K'} cerca
-        </div>
+          {info?.platform === 'darwin' ? '⌘N' : 'Ctrl+N'} {t("nuova chat ·")}{' '}
+          {info?.platform === 'darwin' ? '⌘K' : 'Ctrl+K'} {t("cerca")}</div>
       </div>
     </aside>
   )

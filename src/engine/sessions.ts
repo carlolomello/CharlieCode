@@ -12,6 +12,7 @@ import type {
   StoredMessage
 } from './session-types'
 import type { ChatMessage } from './types'
+import { tr } from './i18n'
 
 export type {
   NewSessionInput,
@@ -111,7 +112,7 @@ export function deriveTitle(text: string): string {
     text
       .split('\n')
       .map((line) => line.trim())
-      .find((line) => line.length > 0) ?? 'Nuova chat'
+      .find((line) => line.length > 0) ?? tr("Nuova chat")
   return firstLine.length > 64 ? `${firstLine.slice(0, 63)}…` : firstLine
 }
 
@@ -144,7 +145,7 @@ export async function createSession(
   const createdAt = now()
   const session: Session = {
     id: input.id ?? randomUUID(),
-    title: input.title ?? 'Nuova chat',
+    title: input.title ?? tr("Nuova chat"),
     createdAt,
     updatedAt: createdAt,
     workspacePath: input.workspacePath,
@@ -253,7 +254,7 @@ async function appendMessageUnlocked(
   session.updatedAt = message.createdAt || now()
 
   // The first user message names the conversation, like every chat app does.
-  if (session.title === 'Nuova chat' && message.role === 'user' && message.content.trim()) {
+  if (session.title === tr("Nuova chat") && message.role === 'user' && message.content.trim()) {
     session.title = deriveTitle(message.content)
   }
 
@@ -287,7 +288,7 @@ async function upsertMessageUnlocked(
     session.messages[index] = message
   } else {
     session.messages.push(message)
-    if (session.title === 'Nuova chat' && message.role === 'user' && message.content.trim()) {
+    if (session.title === tr("Nuova chat") && message.role === 'user' && message.content.trim()) {
       session.title = deriveTitle(message.content)
     }
   }

@@ -7,6 +7,8 @@ import type {
   SkillInfo
 } from '../../../shared/ipc'
 import { ConfirmDialog } from './ConfirmDialog'
+import { LANGUAGES, type Language } from '../../../shared/i18n'
+import { t } from '../i18n'
 import { Markdown } from './Markdown'
 import { GuideBox } from './GuideBox'
 import type { SetupPath } from './SetupWizard'
@@ -26,7 +28,7 @@ import type { SetupPath } from './SetupWizard'
  * extensions, security. A grouped navigation says what each section is for,
  * and the pane shows one section at a time.
  */
-type DrawerSection = 'models' | 'plugins' | 'project' | 'skills' | 'permissions' | 'instructions'
+type DrawerSection = 'language' | 'models' | 'plugins' | 'project' | 'skills' | 'permissions' | 'instructions'
 
 interface DrawerGroup {
   label: string
@@ -35,23 +37,34 @@ interface DrawerGroup {
 
 const DRAWER_GROUPS: DrawerGroup[] = [
   {
+    label: 'App',
+    sections: [
+      {
+        id: 'language',
+        label: 'Lingua',
+        hint: 'Lingua dell’interfaccia e delle risposte.',
+        glyph: '◎'
+      }
+    ]
+  },
+  {
     label: 'Connessioni',
     sections: [
       {
         id: 'models',
-        label: 'Modelli e chiavi',
-        hint: 'Provider, chiavi, catalogo e endpoint raggiungibili.',
+        label: t("Modelli e chiavi"),
+        hint: t("Provider, chiavi, catalogo e endpoint raggiungibili."),
         glyph: '◈'
       }
     ]
   },
   {
-    label: 'Progetto',
+    label: t("Progetto"),
     sections: [
       {
         id: 'project',
-        label: 'Progetto',
-        hint: 'Cartella aperta, memoria e routing dei subagenti.',
+        label: t("Progetto"),
+        hint: t("Cartella aperta, memoria e routing dei subagenti."),
         glyph: '▤'
       },
       {
@@ -68,13 +81,13 @@ const DRAWER_GROUPS: DrawerGroup[] = [
       {
         id: 'plugins',
         label: 'Plugin',
-        hint: 'Memoria, consigliere di setup e lettura del web.',
+        hint: t("Memoria, consigliere di setup e lettura del web."),
         glyph: '❖'
       },
       {
         id: 'skills',
         label: 'Skill',
-        hint: 'Procedure riutilizzabili, globali o del progetto.',
+        hint: t("Procedure riutilizzabili, globali o del progetto."),
         glyph: '✦'
       }
     ]
@@ -85,7 +98,7 @@ const DRAWER_GROUPS: DrawerGroup[] = [
       {
         id: 'permissions',
         label: 'Permessi',
-        hint: 'Cosa può fare l’agente senza chiedere.',
+        hint: t("Cosa può fare l’agente senza chiedere."),
         glyph: '⛨'
       }
     ]
@@ -111,6 +124,8 @@ export interface SettingsDrawerProps {
   onOpenTeamWizard: () => void
   /** Opens the team builder directly on an existing team. */
   onEditTeam: (teamKey: string) => void
+  language: Language
+  onChangeLanguage: (language: Language) => Promise<void> | void
   onCheckUpdates: () => void
   updateCheck: UpdateCheck
   onError: (message: string) => void
@@ -127,11 +142,13 @@ export function SettingsDrawer({
   onOpenProjectWizard,
   onOpenTeamWizard,
   onEditTeam,
+  language,
+  onChangeLanguage,
   onCheckUpdates,
   updateCheck,
   onError
 }: SettingsDrawerProps): React.JSX.Element {
-  const [tab, setTab] = useState<DrawerSection>('models')
+  const [tab, setTab] = useState<DrawerSection>('language')
   const [keyDrafts, setKeyDrafts] = useState<Record<string, string>>({})
   const [newProvider, setNewProvider] = useState({ id: '', label: '', baseUrl: '' })
   const [plugins, setPlugins] = useState<PluginStatus[]>([])
@@ -303,7 +320,7 @@ export function SettingsDrawer({
 
   const uninstallPlugin = useCallback(async (plugin: PluginStatus): Promise<void> => {
     if (!plugin.dir || plugin.source === 'builtin') return
-    if (!window.confirm(`Rimuovere il plugin «${plugin.name}»? La cartella viene cancellata.`)) return
+    if (!window.confirm(t("Rimuovere il plugin «{0}»? La cartella viene cancellata.", [plugin.name]))) return
     setPluginError(null)
     try {
       setPlugins(
@@ -341,7 +358,7 @@ export function SettingsDrawer({
   }, [skillTarget, skillUrl])
 
   const uninstallSkill = useCallback(async (skill: SkillInfo): Promise<void> => {
-    if (!window.confirm(`Rimuovere la skill "${skill.name}"?`)) return
+    if (!window.confirm(t("Rimuovere la skill \"{0}\"?", [skill.name]))) return
     try {
       setSkills(await window.charliecode.removeSkill({ dir: skill.dir, source: skill.source }))
     } catch (error) {
@@ -378,21 +395,20 @@ export function SettingsDrawer({
           <div>
             <h2>Impostazioni</h2>
             <p className="drawer-sub">
-              Connessioni, comportamento, estensioni e sicurezza in un posto solo.
-            </p>
+              {t("Connessioni, comportamento, estensioni e sicurezza in un posto solo.")}</p>
           </div>
           <button
             className="ghost icon"
             onClick={onClose}
-            title="Chiudi le impostazioni"
-            aria-label="Chiudi le impostazioni"
+            title={t("Chiudi le impostazioni")}
+            aria-label={t("Chiudi le impostazioni")}
           >
             ✕
           </button>
         </div>
 
         <div className="drawer-body">
-          <nav className="settings-nav" role="tablist" aria-label="Sezioni delle impostazioni">
+          <nav className="settings-nav" role="tablist" aria-label={t("Sezioni delle impostazioni")}>
             {DRAWER_GROUPS.map((group) => (
               <div key={group.label} className="settings-group">
                 <div className="settings-group-label" aria-hidden="true">
@@ -427,38 +443,25 @@ export function SettingsDrawer({
 
             {tab === 'models' && (
               <>
-                <h3 id="set-models">Modelli e chiavi</h3>
-                <GuideBox title="In parole semplici: provider, chiave, modello" glyph="✧">
+                <h3 id="set-models">{t("Modelli e chiavi")}</h3>
+                <GuideBox title={t("In parole semplici: provider, chiave, modello")} glyph="✧">
                   <p>
-                    Un <strong>provider</strong> è il servizio che ti dà il «cervello» di Charlie
-                    (per esempio OpenRouter o FreeLLMAPI). La <strong>chiave</strong> (o API key) è
-                    la password che ti identifica presso quel servizio: sembra una riga lunga di
-                    lettere e numeri, non è codice e non va condivisa. Il <strong>modello</strong>{' '}
-                    è il tipo di cervello che scegli nella barra in alto della chat.
-                  </p>
+                    {t("Un")}{' '}<strong>provider</strong> {t("è il servizio che ti dà il «cervello» di Charlie (per esempio OpenRouter o FreeLLMAPI). La")}<strong>{t("chiave")}</strong> {t("(o API key) è la password che ti identifica presso quel servizio: sembra una riga lunga di lettere e numeri, non è codice e non va condivisa. Il")}<strong>{t("modello")}</strong>{' '}
+                    {t("è il tipo di cervello che scegli nella barra in alto della chat.")}</p>
                   <p>
-                    Se è la tua prima volta, non serve compilare questi riquadri a mano: premi il
-                    pulsante qui sotto e ti spiego passo passo come collegare un modello gratuito.
-                    Le chiavi restano solo sul tuo computer e vengono usate solo verso il provider
-                    a cui appartengono.
-                  </p>
+                    {t("Se è la tua prima volta, non serve compilare questi riquadri a mano: premi il pulsante qui sotto e ti spiego passo passo come collegare un modello gratuito. Le chiavi restano solo sul tuo computer e vengono usate solo verso il provider a cui appartengono.")}</p>
                   <div className="guide-actions">
                     <button
                       type="button"
                       className="primary"
                       onClick={() => onOpenWizard()}
                     >
-                      ✦ Procedura guidata: collega un modello
-                    </button>
+                      {t("✦ Procedura guidata: collega un modello")}</button>
                   </div>
                 </GuideBox>
                 <p className="wizard-help-inline">
-                  Le chiavi sono salvate in{' '}
-                  <code>{info?.credentialsPath ?? '~/.charliecode/credentials.json'}</code> con
-                  permessi 600. In chat puoi anche chiedere «configura CharlieCode per …»: l’agente
-                  propone la modifica e ti mostra il diff prima di applicarla, ma le chiavi le
-                  imposti sempre e solo tu qui.
-                </p>
+                  {t("Le chiavi sono salvate in")}{' '}
+                  <code>{info?.credentialsPath ?? '~/.charliecode/credentials.json'}</code> {t("con permessi 600. In chat puoi anche chiedere «configura CharlieCode per …»: l’agente propone la modifica e ti mostra il diff prima di applicarla, ma le chiavi le imposti sempre e solo tu qui.")}</p>
 
                 <div className="provider-list">
                   {providers.map((provider) => (
@@ -476,7 +479,7 @@ export function SettingsDrawer({
                           {provider.free && <span className="provider-badge">gratis</span>}
                         </label>
                         <span className={`key-state ${provider.hasKey ? 'ok' : 'warn'}`}>
-                          {provider.hasKey ? `key ${provider.keyHint}` : 'nessuna key'}
+                          {provider.hasKey ? `key ${provider.keyHint}` : t("nessuna key")}
                         </span>
                       </div>
                       <div className="provider-url">
@@ -486,8 +489,7 @@ export function SettingsDrawer({
                             className="link-button"
                             onClick={() => void window.charliecode.openExternal(provider.docs as string)}
                           >
-                            come ottenere la key
-                          </button>
+                            {t("come ottenere la key")}</button>
                         )}
                       </div>
                       {provider.kind === 'router' && (
@@ -499,13 +501,13 @@ export function SettingsDrawer({
                               void toggleShowAllModels(provider.id, event.target.checked)
                             }
                           />
-                          <span>mostra tutti i modelli del router (di default ne basta uno)</span>
+                          <span>{t("mostra tutti i modelli del router (di default ne basta uno)")}</span>
                         </label>
                       )}
                       <div className="provider-key">
                         <input
                           type="password"
-                          placeholder={provider.hasKey ? 'sostituisci la key…' : 'incolla la API key…'}
+                          placeholder={provider.hasKey ? t("sostituisci la key…") : t("incolla la API key…")}
                           value={keyDrafts[provider.id] ?? ''}
                           onChange={(event) =>
                             setKeyDrafts((previous) => ({
@@ -522,12 +524,11 @@ export function SettingsDrawer({
                           onClick={() => void saveKey(provider.id)}
                           disabled={!keyDrafts[provider.id]?.trim()}
                         >
-                          Salva
-                        </button>
+                          {t("Salva")}</button>
                         {provider.hasKey && (
                           <button
                             className="ghost danger-text"
-                            title="Rimuovi la key salvata"
+                            title={t("Rimuovi la key salvata")}
                             onClick={() => {
                               setKeyDrafts((previous) => ({ ...previous, [provider.id]: '' }))
                               void window.charliecode
@@ -536,19 +537,16 @@ export function SettingsDrawer({
                                 .then(() => onCatalogChanged())
                             }}
                           >
-                            Rimuovi
-                          </button>
+                            {t("Rimuovi")}</button>
                         )}
                       </div>
                     </div>
                   ))}
                 </div>
 
-                <h3>Aggiungi un provider</h3>
+                <h3>{t("Aggiungi un provider")}</h3>
                 <p className="muted small">
-                  Qualsiasi endpoint OpenAI-compatible: LM Studio, Ollama, vLLM, un gateway
-                  aziendale, OpenRouter, OpenAI…
-                </p>
+                  {t("Qualsiasi endpoint OpenAI-compatible: LM Studio, Ollama, vLLM, un gateway aziendale, OpenRouter, OpenAI…")}</p>
                 <div className="add-provider">
                   <input
                     placeholder="id (es. lmstudio)"
@@ -574,21 +572,15 @@ export function SettingsDrawer({
                     onClick={() => void addProvider()}
                     disabled={!newProvider.id.trim() || !newProvider.baseUrl.trim()}
                   >
-                    Aggiungi
-                  </button>
+                    {t("Aggiungi")}</button>
                 </div>
 
                 <h3 id="set-cli">CLI esterne</h3>
                 <p className="muted small">
-                  Una CLI già installata è un backend come gli altri. Scrivi il comando con cui la
-                  avvii — <code>opencode</code>, <code>axet-code</code>, il tuo script — e
-                  CharlieCode legge il suo aiuto, trova i modelli e la mette nel selettore: nessuna
-                  chiave da incollare.
-                </p>
+                  {t("Una CLI già installata è un backend come gli altri. Scrivi il comando con cui la avvii —")}<code>opencode</code>, <code>axet-code</code>{t(", il tuo script — e CharlieCode legge il suo aiuto, trova i modelli e la mette nel selettore: nessuna chiave da incollare.")}</p>
                 <div className="setup-actions">
                   <button className="ghost" onClick={() => onOpenWizard('cli')}>
-                    Collega una CLI
-                  </button>
+                    {t("Collega una CLI")}</button>
                 </div>
               </>
             )}
@@ -597,22 +589,17 @@ export function SettingsDrawer({
               <>
                 <h3 id="set-plugins">Plugin</h3>
                 <p className="muted small">
-                  I tre plugin di base arrivano con l’app. Gli altri li scrivi tu: una cartella con
-                  un <code>plugin.json</code>, nel progetto (<code>.charliecode/plugins</code>) o per
-                  tutti i progetti (<code>~/.charliecode/plugins</code>). Un plugin aggiunge
-                  istruzioni al prompt e comandi che l’agente esegue con lo stesso permesso di{' '}
-                  <code>bash</code>. Non esegue codice all’avvio: quello che può fare è scritto nel
-                  manifest e lo vedi prima di approvarlo.
-                </p>
+                  {t("I tre plugin di base arrivano con l’app. Gli altri li scrivi tu: una cartella con un")}<code>plugin.json</code>{t(", nel progetto (")}<code>.charliecode/plugins</code>{t(") o per tutti i progetti (")}<code>~/.charliecode/plugins</code>{t("). Un plugin aggiunge istruzioni al prompt e comandi che l’agente esegue con lo stesso permesso di")}{' '}
+                  <code>bash</code>{t(". Non esegue codice all’avvio: quello che può fare è scritto nel manifest e lo vedi prima di approvarlo.")}</p>
                 <div className="plugins">
                   {plugins.map((plugin) => (
                     <div key={plugin.id} className={`plugin ${plugin.enabled ? 'on' : 'off'}`}>
                       <div className="plugin-head">
                         <div className="plugin-title">
-                          <div className="plugin-name">{plugin.name}</div>
-                          <div className="plugin-tagline">{plugin.tagline}</div>
+                          <div className="plugin-name">{t(plugin.name)}</div>
+                          <div className="plugin-tagline">{t(plugin.tagline)}</div>
                         </div>
-                        <label className="switch" title={plugin.enabled ? 'Attivo' : 'Spento'}>
+                        <label className="switch" title={plugin.enabled ? t("Attivo") : t("Spento")}>
                           <input
                             type="checkbox"
                             checked={plugin.enabled}
@@ -623,12 +610,12 @@ export function SettingsDrawer({
                           </span>
                         </label>
                       </div>
-                      {plugin.error && <div className="message-error">{plugin.error}</div>}
-                      <p className="plugin-desc">{plugin.description}</p>
+                      {plugin.error && <div className="message-error">{t(plugin.error)}</div>}
+                      <p className="plugin-desc">{t(plugin.description)}</p>
                       <div className="plugin-tools">
                         {plugin.source !== 'builtin' && (
                           <span className={`skill-source ${plugin.source}`}>
-                            {plugin.source === 'project' ? 'progetto' : 'globale'}
+                            {plugin.source === 'project' ? t("progetto") : t("globale")}
                           </span>
                         )}
                         {plugin.tools.map((tool) => (
@@ -638,27 +625,24 @@ export function SettingsDrawer({
                           <button
                             className="ghost small"
                             onClick={() => void uninstallPlugin(plugin)}
-                            title="Rimuove la cartella del plugin"
+                            title={t("Rimuove la cartella del plugin")}
                           >
-                            rimuovi
-                          </button>
+                            {t("rimuovi")}</button>
                         )}
                       </div>
                     </div>
                   ))}
-                  {plugins.length === 0 && <p className="muted small">Nessun plugin disponibile.</p>}
+                  {plugins.length === 0 && <p className="muted small">{t("Nessun plugin disponibile.")}</p>}
                 </div>
                 {pluginError && <div className="message-error">{pluginError}</div>}
 
-                <h3 id="set-plugin-create">Scrivi un plugin</h3>
+                <h3 id="set-plugin-create">{t("Scrivi un plugin")}</h3>
                 <p className="muted small">
-                  Crea <code>plugin.json</code> e <code>PLUGIN.md</code>, poi aprilo e scrivi le
-                  istruzioni. Il comando è opzionale: diventa un tool che chiede permesso come un
-                  comando <code>bash</code>.
+                  {t("Crea")}{' '}<code>plugin.json</code> e <code>PLUGIN.md</code>{t(", poi aprilo e scrivi le istruzioni. Il comando è opzionale: diventa un tool che chiede permesso come un comando")}<code>bash</code>.
                 </p>
                 <div className="skill-install">
                   <input
-                    placeholder="nome (es. Deploy del progetto)"
+                    placeholder={t("nome (es. Deploy del progetto)")}
                     value={pluginName}
                     onChange={(event) => setPluginName(event.target.value)}
                   />
@@ -671,27 +655,24 @@ export function SettingsDrawer({
                     value={pluginTarget}
                     onChange={(event) => setPluginTarget(event.target.value as 'global' | 'project')}
                   >
-                    <option value="global">tutti i progetti</option>
-                    <option value="project">solo questo progetto</option>
+                    <option value="global">{t("tutti i progetti")}</option>
+                    <option value="project">{t("solo questo progetto")}</option>
                   </select>
                   <button
                     className="primary"
                     onClick={() => void createPlugin()}
                     disabled={pluginBusy || !pluginName.trim()}
                   >
-                    {pluginBusy ? 'Creo…' : 'Crea'}
+                    {pluginBusy ? 'Creo…' : t("Crea")}
                   </button>
                 </div>
 
-                <h3 id="set-plugin-install">Installa da un repository</h3>
+                <h3 id="set-plugin-install">{t("Installa da un repository")}</h3>
                 <p className="muted small">
-                  Il repository deve avere un <code>plugin.json</code> nella radice. Viene clonato
-                  nella cartella scelta e acceso; nessuna chiave e nessuna installazione di
-                  dipendenze.
-                </p>
+                  {t("Il repository deve avere un")}{' '}<code>plugin.json</code> {t("nella radice. Viene clonato nella cartella scelta e acceso; nessuna chiave e nessuna installazione di dipendenze.")}</p>
                 <div className="skill-install">
                   <input
-                    placeholder="URL git (https://github.com/utente/plugin)"
+                    placeholder={t("URL git (https://github.com/utente/plugin)")}
                     value={pluginUrl}
                     onChange={(event) => setPluginUrl(event.target.value)}
                   />
@@ -699,15 +680,15 @@ export function SettingsDrawer({
                     value={pluginTarget}
                     onChange={(event) => setPluginTarget(event.target.value as 'global' | 'project')}
                   >
-                    <option value="global">tutti i progetti</option>
-                    <option value="project">solo questo progetto</option>
+                    <option value="global">{t("tutti i progetti")}</option>
+                    <option value="project">{t("solo questo progetto")}</option>
                   </select>
                   <button
                     className="primary"
                     onClick={() => void installPlugin()}
                     disabled={pluginBusy || !pluginUrl.trim()}
                   >
-                    {pluginBusy ? 'Installo…' : 'Installa'}
+                    {pluginBusy ? 'Installo…' : t("Installa")}
                   </button>
                 </div>
                 <div className="setup-actions">
@@ -715,46 +696,39 @@ export function SettingsDrawer({
                     className="ghost"
                     onClick={() => void window.charliecode.openPluginsDir('global')}
                   >
-                    Apri cartella plugin
-                  </button>
+                    {t("Apri cartella plugin")}</button>
                   <button
                     className="ghost"
                     onClick={() => void window.charliecode.openPluginsDir('project')}
                     disabled={!workspace}
                   >
-                    Plugin del progetto
-                  </button>
+                    {t("Plugin del progetto")}</button>
                 </div>
               </>
             )}
 
             {tab === 'project' && (
               <>
-                <h3 id="set-project">Progetto</h3>
-                <GuideBox title="A cosa serve questa sezione" glyph="▤">
+                <h3 id="set-project">{t("Progetto")}</h3>
+                <GuideBox title={t("A cosa serve questa sezione")} glyph="▤">
                   <p>
-                    Un progetto è una cartella del tuo computer. Qui puoi far rileggere a Charlie la
-                    cartella con il wizard (ti spiega cosa sono AGENTS.md e le skill e ti propone
-                    cosa creare), vedere i consigli di configurazione, aprire la memoria del
-                    progetto e gestire le squadre di aiutanti. Se non sai da dove partire, premi{' '}
-                    <strong>Configura progetto</strong>: ti guido io in quattro passi.
-                  </p>
+                    {t("Un progetto è una cartella del tuo computer. Qui puoi far rileggere a Charlie la cartella con il wizard (ti spiega cosa sono AGENTS.md e le skill e ti propone cosa creare), vedere i consigli di configurazione, aprire la memoria del progetto e gestire le squadre di aiutanti. Se non sai da dove partire, premi")}{' '}
+                    <strong>{t("Configura progetto")}</strong>{t(": ti guido io in quattro passi.")}</p>
                 </GuideBox>
                 <div className="setup-actions">
                   <button
                     className="ghost"
                     onClick={() => void window.charliecode.openProjectMemory()}
                     disabled={!workspace}
-                    title={workspace ? 'Apre .charliecode/memory.md' : 'Apri prima un progetto'}
+                    title={workspace ? 'Apre .charliecode/memory.md' : t("Apri prima un progetto")}
                   >
-                    Apri memoria del progetto
-                  </button>
+                    {t("Apri memoria del progetto")}</button>
                   <button
                     className="ghost"
                     onClick={() => void runSetupAdvisor()}
                     disabled={setupBusy || !workspace}
                   >
-                    {setupBusy ? 'Analizzo…' : 'Consigli di setup'}
+                    {setupBusy ? 'Analizzo…' : t("Consigli di setup")}
                   </button>
                   <button
                     className="ghost"
@@ -764,34 +738,27 @@ export function SettingsDrawer({
                     disabled={!workspace}
                     title={
                       workspace
-                        ? 'Riapre il wizard: AGENTS.md e skill del progetto'
-                        : 'Apri prima un progetto'
+                        ? t("Riapre il wizard: AGENTS.md e skill del progetto")
+                        : t("Apri prima un progetto")
                     }
                   >
-                    Configura progetto
-                  </button>
+                    {t("Configura progetto")}</button>
                 </div>
                 {setupReport && (
                   <div className="setup-report">
                     <div className="setup-report-head">
-                      <span>Analisi del progetto</span>
+                      <span>{t("Analisi del progetto")}</span>
                       <button className="ghost small" onClick={() => setSetupReport(null)}>
-                        chiudi
-                      </button>
+                        {t("chiudi")}</button>
                     </div>
                     <Markdown text={setupReport} />
                   </div>
                 )}
 
-                <h3 id="set-routing">Squadre di aiutanti</h3>
+                <h3 id="set-routing">{t("Squadre di aiutanti")}</h3>
                 <p className="muted small">
-                  Una squadra è un gruppo di aiutanti a cui Charlie può passare un pezzo di lavoro.
-                  Ogni aiutante ha nome, mestiere, istruzioni, faccia e, se vuoi, un modello suo.
-                  Le squadre <strong>di progetto</strong> compaiono solo in questa cartella; quelle{' '}
-                  <strong>globali</strong> valgono in tutti i tuoi progetti. Non sai cosa mettere?
-                  Premi <strong>Costruisci squadra</strong>: ti spiego tutto passo passo e parti da
-                  un’idea pronta.
-                </p>
+                  {t("Una squadra è un gruppo di aiutanti a cui Charlie può passare un pezzo di lavoro. Ogni aiutante ha nome, mestiere, istruzioni, faccia e, se vuoi, un modello suo. Le squadre")}<strong>{t("di progetto")}</strong> {t("compaiono solo in questa cartella; quelle")}{' '}
+                  <strong>globali</strong> {t("valgono in tutti i tuoi progetti. Non sai cosa mettere? Premi")}<strong>{t("Costruisci squadra")}</strong>{t(": ti spiego tutto passo passo e parti da un’idea pronta.")}</p>
                 {routing?.error && <div className="banner warn">{routing.error}</div>}
                 {routing && routing.teams.length > 0 ? (
                   <div className="settings-teams">
@@ -803,13 +770,13 @@ export function SettingsDrawer({
                         <div className="settings-team-head">
                           <strong>{team.name}</strong>
                           <span className={`scope-badge ${team.scope}`}>
-                            {team.scope === 'project' ? 'Questo progetto' : 'Tutti i progetti'}
+                            {team.scope === 'project' ? t("Questo progetto") : t("Tutti i progetti")}
                           </span>
-                          {!team.enabled && <span className="muted small">spenta</span>}
+                          {!team.enabled && <span className="muted small">{t("spenta")}</span>}
                         </div>
                         <p className="muted small">
                           {team.agents.length === 0
-                            ? 'Nessun agente'
+                            ? t("Nessun agente")
                             : team.agents
                                 .map(
                                   (agent) =>
@@ -823,25 +790,23 @@ export function SettingsDrawer({
                           <button
                             className="ghost small"
                             onClick={() => onEditTeam(team.key)}
-                            title="Apri questa squadra nel wizard e modificala"
+                            title={t("Apri questa squadra nel wizard e modificala")}
                           >
-                            Modifica
-                          </button>
+                            {t("Modifica")}</button>
                           <button
                             className="ghost small danger-text"
                             onClick={() =>
                               setConfirmTeam({ scope: team.scope, id: team.id, name: team.name })
                             }
-                            title="Elimina questa squadra"
+                            title={t("Elimina questa squadra")}
                           >
-                            Elimina
-                          </button>
+                            {t("Elimina")}</button>
                         </div>
                       </div>
                     ))}
                   </div>
                 ) : (
-                  <p className="muted small">Nessuna squadra salvata.</p>
+                  <p className="muted small">{t("Nessuna squadra salvata.")}</p>
                 )}
                 {routing && routing.roles.length > 0 && (
                   <div className="routing-roles">
@@ -860,10 +825,9 @@ export function SettingsDrawer({
                   <button
                     className="primary"
                     onClick={onOpenTeamWizard}
-                    title="Wizard visuale: squadre, agenti, modelli, skill, istruzioni e mascotte"
+                    title={t("Wizard visuale: squadre, agenti, modelli, skill, istruzioni e mascotte")}
                   >
-                    Costruisci squadra
-                  </button>
+                    {t("Costruisci squadra")}</button>
                   <button
                     className="ghost"
                     onClick={() =>
@@ -873,7 +837,7 @@ export function SettingsDrawer({
                         .catch((cause) => onError(cause instanceof Error ? cause.message : String(cause)))
                     }
                   >
-                    {routing?.source ? 'Apri routing.yaml' : 'Crea routing.yaml'}
+                    {routing?.source ? t("Apri routing.yaml") : t("Crea routing.yaml")}
                   </button>
                 </div>
               </>
@@ -882,35 +846,16 @@ export function SettingsDrawer({
             {tab === 'skills' && (
               <>
                 <h3 id="set-skills">Skill</h3>
-                <GuideBox title="Che cos’è una skill e come si crea" glyph="✦">
+                <GuideBox title={t("Che cos’è una skill e come si crea")} glyph="✦">
                   <p>
-                    Una skill è una piccola procedura riutilizzabile, come una ricetta: per esempio
-                    «come preparare un preventivo» o «come controllare che una pagina funzioni».
-                    Charlie legge solo il nome e la descrizione; apre il testo intero solo quando
-                    gli serve, quindi non è mai un peso.
-                  </p>
+                    {t("Una skill è una piccola procedura riutilizzabile, come una ricetta: per esempio «come preparare un preventivo» o «come controllare che una pagina funzioni». Charlie legge solo il nome e la descrizione; apre il testo intero solo quando gli serve, quindi non è mai un peso.")}</p>
                   <p>
-                    <strong>Come si crea a mano:</strong> nella cartella del progetto crea{' '}
-                    <code>.charliecode/skills/nome-skill/SKILL.md</code> (per tutti i progetti:{' '}
-                    <code>~/.charliecode/skills/nome-skill/SKILL.md</code>). Il file è un normale
-                    appunto di testo con questa forma:
-                  </p>
-                  <pre className="guide-code">{`---
-name: prepara-preventivo
-description: Come preparare un preventivo per un cliente
----
-
-# Preparare un preventivo
-
-1. Chiedi nome del cliente e servizi.
-2. Prepara una tabella con voci e prezzi.
-3. Salva il file nella cartella preventivi.`}</pre>
+                    <strong>{t("Come si crea a mano:")}</strong> {t("nella cartella del progetto crea")}{' '}
+                    <code>.charliecode/skills/nome-skill/SKILL.md</code> {t("(per tutti i progetti:")}{' '}
+                    <code>~/.charliecode/skills/nome-skill/SKILL.md</code>{t("). Il file è un normale appunto di testo con questa forma:")}</p>
+                  <pre className="guide-code">{t("---\nname: prepara-preventivo\ndescription: Come preparare un preventivo per un cliente\n---\n\n# Preparare un preventivo\n\n1. Chiedi nome del cliente e servizi.\n2. Prepara una tabella con voci e prezzi.\n3. Salva il file nella cartella preventivi.")}</pre>
                   <p>
-                    Le prime righe tra i trattini si chiamano intestazione: dicono il nome e a cosa
-                    serve la skill. Dopo puoi scrivere i passi come faresti in un appunto. Puoi
-                    anche installarne una da un link git qui sotto, oppure crearla con Charlie in
-                    chat.
-                  </p>
+                    {t("Le prime righe tra i trattini si chiamano intestazione: dicono il nome e a cosa serve la skill. Dopo puoi scrivere i passi come faresti in un appunto. Puoi anche installarne una da un link git qui sotto, oppure crearla con Charlie in chat.")}</p>
                 </GuideBox>
                 <div className="skills">
                   {skills.map((skill) => (
@@ -922,30 +867,27 @@ description: Come preparare un preventivo per un cliente
                         </div>
                         <div className="skill-actions">
                           <span className={`skill-source ${skill.source}`}>
-                            {skill.source === 'project' ? 'progetto' : 'globale'}
+                            {skill.source === 'project' ? t("progetto") : t("globale")}
                           </span>
                           <button
                             className="ghost small"
                             onClick={() => void uninstallSkill(skill)}
-                            title="Rimuove la cartella della skill"
+                            title={t("Rimuove la cartella della skill")}
                           >
-                            rimuovi
-                          </button>
+                            {t("rimuovi")}</button>
                         </div>
                       </div>
                     </div>
                   ))}
                   {skills.length === 0 && (
                     <p className="muted small">
-                      Nessuna skill installata. Puoi crearne una a mano o installarne una da un
-                      repository git.
-                    </p>
+                      {t("Nessuna skill installata. Puoi crearne una a mano o installarne una da un repository git.")}</p>
                   )}
                 </div>
                 {skillError && <div className="message-error">{skillError}</div>}
                 <div className="skill-install">
                   <input
-                    placeholder="URL git (https://github.com/utente/repo)"
+                    placeholder={t("URL git (https://github.com/utente/repo)")}
                     value={skillUrl}
                     onChange={(event) => setSkillUrl(event.target.value)}
                   />
@@ -953,15 +895,15 @@ description: Come preparare un preventivo per un cliente
                     value={skillTarget}
                     onChange={(event) => setSkillTarget(event.target.value as 'global' | 'project')}
                   >
-                    <option value="global">tutti i progetti</option>
-                    <option value="project">solo questo progetto</option>
+                    <option value="global">{t("tutti i progetti")}</option>
+                    <option value="project">{t("solo questo progetto")}</option>
                   </select>
                   <button
                     className="primary"
                     onClick={() => void installSkill()}
                     disabled={skillBusy || !skillUrl.trim()}
                   >
-                    {skillBusy ? 'Installo…' : 'Installa'}
+                    {skillBusy ? 'Installo…' : t("Installa")}
                   </button>
                 </div>
                 <div className="setup-actions">
@@ -969,15 +911,39 @@ description: Come preparare un preventivo per un cliente
                     className="ghost"
                     onClick={() => void window.charliecode.openSkillsDir('global')}
                   >
-                    Apri cartella skill
-                  </button>
+                    {t("Apri cartella skill")}</button>
                   <button
                     className="ghost"
                     onClick={() => void window.charliecode.openSkillsDir('project')}
                     disabled={!workspace}
                   >
-                    Skill del progetto
-                  </button>
+                    {t("Skill del progetto")}</button>
+                </div>
+              </>
+            )}
+
+            {tab === 'language' && (
+              <>
+                <h3 id="set-language">{t('Lingua')}</h3>
+                <p className="muted small">
+                  {t('Scegli la lingua dell’interfaccia e delle risposte di Charlie. L’inglese è il predefinito; puoi cambiarla quando vuoi.')}
+                </p>
+                <div className="tw-scope-switch" role="group" aria-label={t('Lingua')}>
+                  {LANGUAGES.map((entry) => (
+                    <button
+                      key={entry.value}
+                      type="button"
+                      className={language === entry.value ? 'active' : ''}
+                      aria-pressed={language === entry.value}
+                      onClick={() => {
+                        if (entry.value === language) return
+                        sessionStorage.setItem('charliecode.reopen', 'settings')
+                        void onChangeLanguage(entry.value)
+                      }}
+                    >
+                      {entry.label}
+                    </button>
+                  ))}
                 </div>
               </>
             )}
@@ -986,9 +952,7 @@ description: Come preparare un preventivo per un cliente
               <>
                 <h3 id="set-permissions">Permessi automatici</h3>
                 <p className="muted small">
-                  Tool e comandi che CharlieCode esegue senza chiedere. I tool di sola lettura
-                  partono già approvati; aggiungi un comando bash per approvare tutti i suoi figli,
-                  es. <code>git status</code>.
+                  {t("Tool e comandi che CharlieCode esegue senza chiedere. I tool di sola lettura partono già approvati; aggiungi un comando bash per approvare tutti i suoi figli, es.")}<code>git status</code>.
                 </p>
                 <div className="auto-approve">
                   <div className="auto-approve-group">
@@ -1014,8 +978,7 @@ description: Come preparare un preventivo per un cliente
                         }}
                       />
                       <button className="ghost" onClick={() => void addAutoApprove()}>
-                        Aggiungi
-                      </button>
+                        {t("Aggiungi")}</button>
                     </div>
                   </div>
                   <div className="auto-approve-group">
@@ -1041,8 +1004,7 @@ description: Come preparare un preventivo per un cliente
                         }}
                       />
                       <button className="ghost" onClick={() => void addAutoApprove(undefined, true)}>
-                        Aggiungi
-                      </button>
+                        {t("Aggiungi")}</button>
                     </div>
                   </div>
                 </div>
@@ -1051,19 +1013,17 @@ description: Come preparare un preventivo per un cliente
 
             {tab === 'instructions' && (
               <>
-                <h3 id="set-instructions">Istruzioni del progetto</h3>
+                <h3 id="set-instructions">{t("Istruzioni del progetto")}</h3>
                 <p className="muted small">
                   CharlieCode legge <code>AGENTS.md</code>, <code>CHARLIECODE.md</code> e{' '}
-                  <code>CLAUDE.md</code> dalla radice del progetto, più un <code>AGENTS.md</code>{' '}
-                  globale in <code>{info?.configDir ?? '~/.charliecode'}</code>.
+                  <code>CLAUDE.md</code> {t("dalla radice del progetto, più un")}{' '}<code>AGENTS.md</code>{' '}
+                  {t("globale in")} <code>{info?.configDir ?? '~/.charliecode'}</code>.
                 </p>
                 <div className="setup-actions">
                   <button className="ghost" onClick={() => void window.charliecode.openGlobalAgents()}>
-                    Apri AGENTS.md globale
-                  </button>
+                    {t("Apri AGENTS.md globale")}</button>
                   <button className="ghost" onClick={() => void window.charliecode.openConfigDir()}>
-                    Apri cartella config
-                  </button>
+                    {t("Apri cartella config")}</button>
                 </div>
               </>
             )}
@@ -1073,9 +1033,9 @@ description: Come preparare un preventivo per un cliente
               <button className="ghost" disabled={updateCheck === 'checking'} onClick={onCheckUpdates}>
                 {updateCheck === 'checking' ? 'Controllo…' : 'Controlla aggiornamenti'}
               </button>
-              {updateCheck === 'current' && <span className="muted small">Sei aggiornato.</span>}
+              {updateCheck === 'current' && <span className="muted small">{t("Sei aggiornato.")}</span>}
               {updateCheck === 'unknown' && (
-                <span className="muted small">Controllo non riuscito: riprova più tardi.</span>
+                <span className="muted small">{t("Controllo non riuscito: riprova più tardi.")}</span>
               )}
             </div>
           </div>
@@ -1083,8 +1043,8 @@ description: Come preparare un preventivo per un cliente
       </div>
       {confirmTeam && (
         <ConfirmDialog
-          title={`Eliminare la squadra «${confirmTeam.name}»?`}
-          message="Gli agenti e i file .md usati solo da questa squadra vengono rimossi. L’operazione non si può annullare."
+          title={t("Eliminare la squadra «{0}»?", [confirmTeam.name])}
+          message={t("Gli agenti e i file .md usati solo da questa squadra vengono rimossi. L’operazione non si può annullare.")}
           onCancel={() => setConfirmTeam(null)}
           onConfirm={() => void removeTeam(confirmTeam)}
         />

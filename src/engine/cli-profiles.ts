@@ -3,6 +3,7 @@ import { mkdir, readFile, readdir, rm } from 'node:fs/promises'
 import { writeFileAtomic } from './atomic-write'
 import type { Platform } from './platform'
 import type { CliOutputFormat, CliProfile } from './types'
+import { tr } from './i18n'
 
 /**
  * User-defined CLI profiles.
@@ -49,15 +50,15 @@ function readStringArray(
 ): string[] {
   const value = record[key]
   if (value === undefined || value === null) return []
-  if (!Array.isArray(value)) throw new Error(`${label} deve essere una lista di stringhe.`)
+  if (!Array.isArray(value)) throw new Error(tr("{0} deve essere una lista di stringhe.", [label]))
   if (value.length > 64) throw new Error(`${label}: massimo 64 voci.`)
 
   return value.map((entry, index) => {
     if (typeof entry !== 'string') {
-      throw new Error(`${label}: la voce ${index + 1} non è testo.`)
+      throw new Error(tr("{0}: la voce {1} non è testo.", [label, index + 1]))
     }
     if (entry.length > 4_000) {
-      throw new Error(`${label}: la voce ${index + 1} è troppo lunga.`)
+      throw new Error(tr("{0}: la voce {1} è troppo lunga.", [label, index + 1]))
     }
     return entry
   })
@@ -70,8 +71,8 @@ function readOptionalString(
 ): string | undefined {
   const value = record[key]
   if (value === undefined || value === null || value === '') return undefined
-  if (typeof value !== 'string') throw new Error(`${key} deve essere testo.`)
-  if (value.length > max) throw new Error(`${key} è troppo lungo (max ${max}).`)
+  if (typeof value !== 'string') throw new Error(tr("{0} deve essere testo.", [key]))
+  if (value.length > max) throw new Error(tr("{0} è troppo lungo (max {1}).", [key, max]))
   return value
 }
 
@@ -115,30 +116,30 @@ function readModelsCache(
  */
 export function validateCliProfile(value: unknown, fallbackId?: string): CliProfile {
   if (typeof value !== 'object' || value === null) {
-    throw new Error('Profilo non valido: atteso un oggetto JSON.')
+    throw new Error(tr("Profilo non valido: atteso un oggetto JSON."))
   }
   const record = value as Record<string, unknown>
 
   const label = typeof record.label === 'string' ? record.label.trim() : ''
-  if (!label) throw new Error('Il nome del profilo è obbligatorio.')
-  if (label.length > 80) throw new Error('Il nome del profilo è troppo lungo (max 80).')
+  if (!label) throw new Error(tr("Il nome del profilo è obbligatorio."))
+  if (label.length > 80) throw new Error(tr("Il nome del profilo è troppo lungo (max 80)."))
 
   const command = typeof record.command === 'string' ? record.command.trim() : ''
-  if (!command) throw new Error('Il comando è obbligatorio.')
-  if (command.length > 500) throw new Error('Il comando è troppo lungo (max 500).')
+  if (!command) throw new Error(tr("Il comando è obbligatorio."))
+  if (command.length > 500) throw new Error(tr("Il comando è troppo lungo (max 500)."))
 
   const rawId = typeof record.id === 'string' && record.id.trim() ? record.id : fallbackId
   const id = slugifyProfileId(rawId ?? label)
-  if (!id) throw new Error('Id del profilo non valido.')
+  if (!id) throw new Error(tr("Id del profilo non valido."))
 
-  const args = readStringArray(record, 'args', 'Gli argomenti')
+  const args = readStringArray(record, 'args', tr("Gli argomenti"))
   const promptMode =
     record.promptMode === undefined
       ? undefined
       : record.promptMode === 'arg' || record.promptMode === 'stdin'
         ? record.promptMode
         : (() => {
-            throw new Error('promptMode deve essere "arg" o "stdin".')
+            throw new Error(tr("promptMode deve essere \"arg\" o \"stdin\"."))
           })()
 
   const output =
@@ -147,7 +148,7 @@ export function validateCliProfile(value: unknown, fallbackId?: string): CliProf
       : OUTPUT_FORMATS.includes(record.output as CliOutputFormat)
         ? (record.output as CliOutputFormat)
         : (() => {
-            throw new Error(`output deve essere uno di: ${OUTPUT_FORMATS.join(', ')}.`)
+            throw new Error(tr("output deve essere uno di: {0}.", [OUTPUT_FORMATS.join(', ')]))
           })()
 
   const modelsFormat =
@@ -156,14 +157,14 @@ export function validateCliProfile(value: unknown, fallbackId?: string): CliProf
       : record.modelsFormat === 'lines' || record.modelsFormat === 'json'
         ? record.modelsFormat
         : (() => {
-            throw new Error('modelsFormat deve essere "lines" o "json".')
+            throw new Error(tr("modelsFormat deve essere \"lines\" o \"json\"."))
           })()
 
   const workersRaw = record.maxWorkers
   let maxWorkers: number | undefined
   if (workersRaw !== undefined && workersRaw !== null) {
     if (typeof workersRaw !== 'number' || !Number.isFinite(workersRaw)) {
-      throw new Error('maxWorkers deve essere un numero.')
+      throw new Error(tr("maxWorkers deve essere un numero."))
     }
     maxWorkers = Math.min(6, Math.max(2, Math.round(workersRaw)))
   }
@@ -174,7 +175,7 @@ export function validateCliProfile(value: unknown, fallbackId?: string): CliProf
   let timeoutSeconds: number | undefined
   if (timeoutRaw !== undefined && timeoutRaw !== null) {
     if (typeof timeoutRaw !== 'number' || !Number.isFinite(timeoutRaw)) {
-      throw new Error('timeoutSeconds deve essere un numero.')
+      throw new Error(tr("timeoutSeconds deve essere un numero."))
     }
     timeoutSeconds = Math.min(3_600, Math.max(5, Math.round(timeoutRaw)))
   }
@@ -186,50 +187,50 @@ export function validateCliProfile(value: unknown, fallbackId?: string): CliProf
     args,
     ...(promptMode ? { promptMode } : {}),
     ...(output ? { output } : {}),
-    ...(readStringArray(record, 'modelArgs', 'Gli argomenti del modello').length
-      ? { modelArgs: readStringArray(record, 'modelArgs', 'Gli argomenti del modello') }
+    ...(readStringArray(record, 'modelArgs', tr("Gli argomenti del modello")).length
+      ? { modelArgs: readStringArray(record, 'modelArgs', tr("Gli argomenti del modello")) }
       : {}),
-    ...(readStringArray(record, 'effortArgs', "Gli argomenti dell'effort").length
-      ? { effortArgs: readStringArray(record, 'effortArgs', "Gli argomenti dell'effort") }
+    ...(readStringArray(record, 'effortArgs', tr("Gli argomenti dell'effort")).length
+      ? { effortArgs: readStringArray(record, 'effortArgs', tr("Gli argomenti dell'effort")) }
       : {}),
     ...(readStringArray(record, 'effortValues', "I valori dell'effort").length
       ? { effortValues: readStringArray(record, 'effortValues', "I valori dell'effort") }
       : {}),
-    ...(readStringArray(record, 'planArgs', 'Gli argomenti di sola lettura').length
-      ? { planArgs: readStringArray(record, 'planArgs', 'Gli argomenti di sola lettura') }
+    ...(readStringArray(record, 'planArgs', tr("Gli argomenti di sola lettura")).length
+      ? { planArgs: readStringArray(record, 'planArgs', tr("Gli argomenti di sola lettura")) }
       : {}),
-    ...(readStringArray(record, 'autoArgs', 'Gli argomenti di scrittura automatica').length
-      ? { autoArgs: readStringArray(record, 'autoArgs', 'Gli argomenti di scrittura automatica') }
+    ...(readStringArray(record, 'autoArgs', tr("Gli argomenti di scrittura automatica")).length
+      ? { autoArgs: readStringArray(record, 'autoArgs', tr("Gli argomenti di scrittura automatica")) }
       : {}),
-    ...(readStringArray(record, 'outputArgs', 'Gli argomenti del formato di output').length
+    ...(readStringArray(record, 'outputArgs', tr("Gli argomenti del formato di output")).length
       ? {
           outputArgs: readStringArray(
             record,
             'outputArgs',
-            'Gli argomenti del formato di output'
+            tr("Gli argomenti del formato di output")
           )
         }
       : {}),
-    ...(readStringArray(record, 'thinkingArgs', 'Gli argomenti del ragionamento').length
+    ...(readStringArray(record, 'thinkingArgs', tr("Gli argomenti del ragionamento")).length
       ? {
           thinkingArgs: readStringArray(
             record,
             'thinkingArgs',
-            'Gli argomenti del ragionamento'
+            tr("Gli argomenti del ragionamento")
           )
         }
       : {}),
-    ...(readStringArray(record, 'continueArgs', 'Gli argomenti per continuare la sessione').length
+    ...(readStringArray(record, 'continueArgs', tr("Gli argomenti per continuare la sessione")).length
       ? {
           continueArgs: readStringArray(
             record,
             'continueArgs',
-            'Gli argomenti per continuare la sessione'
+            tr("Gli argomenti per continuare la sessione")
           )
         }
       : {}),
-    ...(readStringArray(record, 'modelsArgs', 'Il comando modelli').length
-      ? { modelsArgs: readStringArray(record, 'modelsArgs', 'Il comando modelli') }
+    ...(readStringArray(record, 'modelsArgs', tr("Il comando modelli")).length
+      ? { modelsArgs: readStringArray(record, 'modelsArgs', tr("Il comando modelli")) }
       : {}),
     ...(modelsFormat ? { modelsFormat } : {}),
     ...(modelsCache ? { modelsCache } : {}),

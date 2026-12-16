@@ -36,6 +36,7 @@ import type {
 } from '../../shared/ipc'
 import { assertWorkspace } from '../guards'
 import { platform } from '../platform'
+import { tr } from '../../engine/i18n'
 
 /**
  * The knowledge side of the app: what an agent is allowed to do without
@@ -97,8 +98,8 @@ export function registerLibraryIpc(): void {
       ...user.map((plugin) => ({
         id: plugin.key,
         name: plugin.name,
-        tagline: plugin.source === 'project' ? 'Plugin del progetto' : 'Plugin globale',
-        description: plugin.description || 'Nessuna descrizione.',
+        tagline: plugin.source === 'project' ? tr("Plugin del progetto") : 'Plugin globale',
+        description: plugin.description || tr("Nessuna descrizione."),
         tools: plugin.commands.map((command) => pluginToolName(plugin.id, command.id)),
         enabled: config.plugins?.[plugin.key]?.enabled === true,
         source: plugin.source,
@@ -181,7 +182,7 @@ export function registerLibraryIpc(): void {
 
   ipcMain.handle('charliecode:plugins:open-dir', async (_event, target: 'global' | 'project') => {
     const { config } = await loadConfig(platform)
-    if (target === 'project' && !config.workspace) throw new Error('Apri prima un progetto.')
+    if (target === 'project' && !config.workspace) throw new Error(tr("Apri prima un progetto."))
     const dir =
       target === 'project'
         ? projectPluginsDir(config.workspace as string)
@@ -193,7 +194,7 @@ export function registerLibraryIpc(): void {
   /** Runs the setup advisor for the open project, outside the agent loop. */
   ipcMain.handle('charliecode:plugins:suggest-setup', async (): Promise<string> => {
     const { config } = await loadConfig(platform)
-    if (!config.workspace) throw new Error('Apri prima un progetto.')
+    if (!config.workspace) throw new Error(tr("Apri prima un progetto."))
     const report = await suggestSetup(config.workspace)
     return report.markdown
   })
@@ -282,7 +283,7 @@ export function registerLibraryIpc(): void {
 
   ipcMain.handle('charliecode:skills:open-dir', async (_event, target: 'global' | 'project') => {
     const { workspace } = await skillsFor()
-    if (target === 'project' && !workspace) throw new Error('Apri prima un progetto.')
+    if (target === 'project' && !workspace) throw new Error(tr("Apri prima un progetto."))
     const dir =
       target === 'project' ? projectSkillsDir(workspace as string) : globalSkillsDir(platform)
     await mkdir(dir, { recursive: true })

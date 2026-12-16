@@ -1,4 +1,5 @@
 import type { UpdateStatus } from '../../../shared/ipc'
+import { t } from '../i18n'
 
 /**
  * Progress of an update the user accepted.
@@ -28,15 +29,15 @@ export function UpdateBanner({
       <button
         className="banner-close"
         onClick={onDismiss}
-        title="Chiudi"
-        aria-label="Chiudi l’avviso di aggiornamento"
+        title={t("Chiudi")}
+        aria-label={t("Chiudi l’avviso di aggiornamento")}
       >
         ✕
       </button>
 
       {status.state === 'downloading' && (
         <>
-          <strong>Aggiornamento {status.version}</strong>: scarico l’installer…{' '}
+          <strong>Aggiornamento {status.version}</strong>{t(": scarico l’installer…")}{' '}
           {percent !== undefined ? `${percent}%` : `${megabytes} MB`}
           <span
             className="update-bar"
@@ -52,13 +53,12 @@ export function UpdateBanner({
 
       {status.state === 'installing' && (
         <>
-          <strong>Aggiornamento {status.version}</strong>: installo e riavvio l’app…
-        </>
+          <strong>Aggiornamento {status.version}</strong>{t(": installo e riavvio l’app…")}</>
       )}
 
       {status.state === 'error' && (
         <>
-          <strong>Aggiornamento non riuscito</strong>: {status.message}
+          <strong>{t("Aggiornamento non riuscito")}</strong>: {status.message}
           {releaseUrl && (
             <>
               {' '}
@@ -66,8 +66,7 @@ export function UpdateBanner({
                 className="link"
                 onClick={() => void window.charliecode.openExternal(releaseUrl)}
               >
-                Apri la pagina della release
-              </button>
+                {t("Apri la pagina della release")}</button>
             </>
           )}
         </>

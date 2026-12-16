@@ -51,6 +51,7 @@ import type {
 } from '../../shared/ipc'
 import { notifyConfigChanged, notifyModelsChanged } from '../events'
 import { platform } from '../platform'
+import { tr } from '../../engine/i18n'
 
 /**
  * The agent CLIs: profiles, the search for an installed binary, introspection,
@@ -219,7 +220,7 @@ ipcMain.handle(
     payload: { command?: unknown; label?: unknown }
   ): Promise<CliConnectReport> => {
     if (typeof payload?.command !== 'string' || !payload.command.trim()) {
-      throw new Error('Scrivi il comando con cui avvii la CLI.')
+      throw new Error(tr("Scrivi il comando con cui avvii la CLI."))
     }
     const { config } = await loadConfig(platform)
     const report = await connectCli(platform, {
@@ -289,7 +290,7 @@ ipcMain.handle(
     const { config } = await loadConfig(platform)
     const saved = await readCliProfile(platform, payload.id)
     if (!saved) {
-      return { ok: false, error: `Profilo "${payload.id}" non trovato.`, ms: 0 }
+      return { ok: false, error: tr("Profilo \"{0}\" non trovato.", [payload.id]), ms: 0 }
     }
     // The test is the first place a broken profile shows up: repair it before
     // spawning instead of reporting a failure the user cannot act on.
@@ -302,7 +303,7 @@ ipcMain.handle(
         profile,
         {
           prompt:
-            'Rispondi soltanto con la parola ok. Non leggere file e non eseguire comandi.',
+            tr("Rispondi soltanto con la parola ok. Non leggere file e non eseguire comandi."),
           ...(payload.model ? { model: payload.model } : {}),
           plan: true,
           workspace: scratch
@@ -410,7 +411,7 @@ ipcMain.handle(
   async (_event, worker: ExternalWorkerConfig | null): Promise<CliProfilesStatus> => {
     if (worker?.id) {
       const profile = await readCliProfile(platform, worker.id)
-      if (!profile) throw new Error(`Profilo "${worker.id}" non trovato.`)
+      if (!profile) throw new Error(tr("Profilo \"{0}\" non trovato.", [worker.id]))
     }
 
     const { config } = await loadConfig(platform)

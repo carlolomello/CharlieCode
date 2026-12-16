@@ -31,6 +31,7 @@ import { registerWorkspaceIpc } from './ipc/workspace'
 import { notifyConfigChanged, notifyModelsChanged } from './events'
 import { checkForUpdates, cleanupPreviousBundles } from './updater'
 import { appMenuTemplate, REPOSITORY_URL } from './menu'
+import { translate } from '../shared/i18n'
 import { presenceSink, TurnPresence } from './presence'
 import {
   deleteSession,
@@ -41,6 +42,7 @@ import {
   type SessionSummary
 } from '../engine/sessions'
 import { cliModelEntries } from '../engine/backends'
+import { setEngineLanguage, tr } from '../engine/i18n'
 import type {
   CharlieCodeConfig,
 } from '../engine/types'
@@ -107,11 +109,11 @@ async function openExternalWithConsent(rawUrl: string): Promise<boolean> {
 
   const options: Electron.MessageBoxOptions = {
     type: 'question',
-    buttons: ['Apri nel browser', 'Annulla'],
+    buttons: [tr("Apri nel browser"), 'Annulla'],
     defaultId: 1,
     cancelId: 1,
     noLink: true,
-    message: 'Aprire questo link?',
+    message: tr("Aprire questo link?"),
     detail: rawUrl
   }
   const parent = BrowserWindow.getFocusedWindow()
@@ -251,22 +253,44 @@ function registerIpc(): void {
     )
   })
 
+  const appInfo = (config: CharlieCodeConfig, recovered?: string): AppInfo => {
+    setEngineLanguage(config.language)
+    return {
+    version: app.getVersion(),
+    language: config.language ?? 'en',
+    platform: platform.id,
+    configDir: platform.configDir,
+    configPath: platform.configPath(CONFIG_FILE),
+    credentialsPath: platform.configPath(CREDENTIALS_FILE),
+    electron: process.versions.electron,
+    workspacePath: config.workspace,
+    recentWorkspaces: config.recentWorkspaces,
+    defaultModel: config.defaultModel,
+    effort: config.effort,
+    ...(recovered ? { configRecovered: recovered } : {})
+    }
+  }
+
   ipcMain.handle('charliecode:info', async (): Promise<AppInfo> => {
     const { config, recovered } = await loadConfig(platform)
-    return {
-      version: app.getVersion(),
-      platform: platform.id,
-      configDir: platform.configDir,
-      configPath: platform.configPath(CONFIG_FILE),
-      credentialsPath: platform.configPath(CREDENTIALS_FILE),
-      electron: process.versions.electron,
-      workspacePath: config.workspace,
-      recentWorkspaces: config.recentWorkspaces,
-      defaultModel: config.defaultModel,
-      effort: config.effort,
-      ...(recovered ? { configRecovered: recovered } : {})
-    }
+    return appInfo(config, recovered)
   })
+
+  ipcMain.handle(
+    'charliecode:config:set-language',
+    async (_event, language: unknown): Promise<AppInfo> => {
+      const { config } = await loadConfig(platform)
+      const next: CharlieCodeConfig = {
+        ...config,
+        language: language === 'it' ? 'it' : 'en'
+      }
+      await saveConfig(platform, next)
+      setEngineLanguage(next.language)
+      await installMenu()
+      notifyConfigChanged()
+      return appInfo(next)
+    }
+  )
 
   ipcMain.handle('charliecode:models', async (): Promise<ModelsResponse> => {
     const { config } = await loadConfig(platform)
@@ -294,7 +318,7 @@ function registerIpc(): void {
     const { config } = await loadConfig(platform)
     const { models } = await loadCatalog(platform, config)
     const entry = pickDefaultModel(models, config)
-    if (!entry) throw new Error('Nessun modello configurato per leggere la CLI.')
+    if (!entry) throw new Error(tr("Nessun modello configurato per leggere la CLI."))
     const { text } = await complete(
       {
         modelKey: entry.key,
@@ -333,7 +357,7 @@ function registerIpc(): void {
 
   ipcMain.handle('charliecode:open-external', async (_event, url: string): Promise<void> => {
     const opened = await openExternalWithConsent(url)
-    if (!opened && !/^https?:/i.test(url)) throw new Error(`URL non consentito: ${url}`)
+    if (!opened && !/^https?:/i.test(url)) throw new Error(tr("URL non consentito: {0}", [url]))
   })
 
   ipcMain.handle('charliecode:sessions:list', async (): Promise<SessionSummary[]> => {
@@ -402,12 +426,15 @@ const presence = new TurnPresence(
 )
 
 /** The menu is data; this is the only place that turns it into a real one. */
-function installMenu(): void {
+async function installMenu(): Promise<void> {
+  const { config } = await loadConfig(platform)
+  setEngineLanguage(config.language ?? 'en')
   Menu.setApplicationMenu(
     Menu.buildFromTemplate(
       appMenuTemplate({
         platform: process.platform,
         appName: 'CharlieCode',
+        language: config.language ?? 'en',
         onCommand: (command) => {
           const [window] = BrowserWindow.getAllWindows()
           // About is the one item the window does not handle: each platform
@@ -428,17 +455,20 @@ function installMenu(): void {
 
 /** Windows has no about panel: the same content, in a native dialog. */
 async function showAboutDialog(window: BrowserWindow): Promise<void> {
+  const { config } = await loadConfig(platform)
+  const language = config.language ?? 'en'
+  const tr = (text: string, vars?: unknown[]): string => translate(language, text, vars)
   const result = await dialog.showMessageBox(window, {
     type: 'info',
-    title: 'Informazioni su CharlieCode',
+    title: tr('Informazioni su CharlieCode'),
     message: `CharlieCode ${app.getVersion()}`,
     detail: [
-      'Un agente di coding con una GUI vera.',
+      tr('Un agente di coding con una GUI vera.'),
       `Electron ${process.versions.electron} · ${process.platform}/${process.arch}`,
       '',
       REPOSITORY_URL
     ].join('\n'),
-    buttons: ['OK', 'Apri il sito'],
+    buttons: ['OK', tr('Apri il sito')],
     defaultId: 0,
     cancelId: 0,
     noLink: true
@@ -483,7 +513,7 @@ if (!gotSingleInstanceLock) {
   app.whenReady().then(() => {
     registerIpc()
     const window = createWindow()
-    installMenu()
+    void installMenu()
 
     if (process.platform === 'darwin') {
       app.setAboutPanelOptions({
@@ -508,11 +538,14 @@ if (!gotSingleInstanceLock) {
     // is visible looks like a crash. Offline is the normal case, and a failed
     // check stays silent.
     setTimeout(() => {
-      void checkForUpdates({
-        window,
-        configPath: (...segments) => platform.configPath(...segments),
-        send: sendUpdateStatus
-      })
+      void loadConfig(platform).then(({ config }) =>
+        checkForUpdates({
+          window,
+          configPath: (...segments) => platform.configPath(...segments),
+          language: config.language ?? 'en',
+          send: sendUpdateStatus
+        })
+      )
     }, 2_500)
 
     app.on('activate', () => {

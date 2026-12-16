@@ -1,5 +1,6 @@
 import type { MenuItemConstructorOptions } from 'electron'
 import type { AppCommand } from '../shared/ipc'
+import { translate, type Language } from '../shared/i18n'
 
 /**
  * The application menu, as data.
@@ -11,6 +12,8 @@ import type { AppCommand } from '../shared/ipc'
 export interface MenuContext {
   platform: NodeJS.Platform
   appName: string
+  /** Defaults to English, the application default. */
+  language?: Language
   /** Every custom item ends up here: the window decides what to do. */
   onCommand: (command: AppCommand) => void
   onOpenRepository: () => void
@@ -25,6 +28,8 @@ export const REPOSITORY_URL = 'https://github.com/carlolomello/CharlieCode'
 
 export function appMenuTemplate(context: MenuContext): MenuItemConstructorOptions[] {
   const { platform, appName, onCommand, onOpenRepository } = context
+  const language = context.language ?? 'en'
+  const tr = (text: string, vars?: unknown[]): string => translate(language, text, vars)
   const mac = platform === 'darwin'
 
   const item = (
@@ -37,13 +42,13 @@ export function appMenuTemplate(context: MenuContext): MenuItemConstructorOption
     click: () => onCommand(command)
   })
 
-  const preferences = item('Preferenze…', 'settings', menuAccelerator(platform, ','))
-  const updates = item('Controlla aggiornamenti…', 'check-updates')
+  const preferences = item(tr('Preferenze…'), 'settings', menuAccelerator(platform, ','))
+  const updates = item(tr('Controlla aggiornamenti…'), 'check-updates')
   const about = mac
-    ? ({ role: 'about', label: `Informazioni su ${appName}` } as MenuItemConstructorOptions)
-    : item(`Informazioni su ${appName}`, 'about')
+    ? ({ role: 'about', label: tr('Informazioni su {0}', [appName]) } as MenuItemConstructorOptions)
+    : item(tr('Informazioni su {0}', [appName]), 'about')
   const repository: MenuItemConstructorOptions = {
-    label: 'Repository su GitHub',
+    label: tr('Repository su GitHub'),
     click: onOpenRepository
   }
 
@@ -66,7 +71,7 @@ export function appMenuTemplate(context: MenuContext): MenuItemConstructorOption
         { role: 'hideOthers' },
         { role: 'unhide' },
         { type: 'separator' },
-        { role: 'quit', label: `Esci da ${appName}` }
+        { role: 'quit', label: tr('Esci da {0}', [appName]) }
       ]
     })
   }
@@ -74,9 +79,9 @@ export function appMenuTemplate(context: MenuContext): MenuItemConstructorOption
   template.push({
     label: 'File',
     submenu: [
-      item('Nuova chat', 'new-chat', menuAccelerator(platform, 'N')),
-      item('Cerca chat', 'search-chats', menuAccelerator(platform, 'K')),
-      item('Apri progetto…', 'open-project', menuAccelerator(platform, 'O')),
+      item(tr('Nuova chat'), 'new-chat', menuAccelerator(platform, 'N')),
+      item(tr('Cerca chat'), 'search-chats', menuAccelerator(platform, 'K')),
+      item(tr('Apri progetto…'), 'open-project', menuAccelerator(platform, 'O')),
       ...(mac
         ? []
         : [
@@ -86,13 +91,13 @@ export function appMenuTemplate(context: MenuContext): MenuItemConstructorOption
           ]),
       // Closing the window and quitting are different things on macOS.
       mac
-        ? ({ role: 'close', label: 'Chiudi finestra' } as MenuItemConstructorOptions)
-        : ({ role: 'quit', label: 'Esci' } as MenuItemConstructorOptions)
+        ? ({ role: 'close', label: tr('Chiudi finestra') } as MenuItemConstructorOptions)
+        : ({ role: 'quit', label: tr('Esci') } as MenuItemConstructorOptions)
     ]
   })
 
   template.push({
-    label: 'Modifica',
+    label: tr('Modifica'),
     submenu: [
       { role: 'undo' },
       { role: 'redo' },
@@ -107,7 +112,7 @@ export function appMenuTemplate(context: MenuContext): MenuItemConstructorOption
   })
 
   template.push({
-    label: 'Vista',
+    label: tr('Vista'),
     submenu: [
       { role: 'reload' },
       { role: 'forceReload' },
@@ -122,14 +127,14 @@ export function appMenuTemplate(context: MenuContext): MenuItemConstructorOption
   })
 
   template.push({
-    label: 'Finestra',
+    label: tr('Finestra'),
     submenu: mac
       ? [{ role: 'minimize' }, { role: 'zoom' }, { type: 'separator' }, { role: 'front' }]
       : [{ role: 'minimize' }, { role: 'zoom' }, { role: 'close' }]
   })
 
   template.push({
-    label: 'Aiuto',
+    label: tr('Aiuto'),
     submenu: mac ? [repository] : [about, updates, { type: 'separator' }, repository]
   })
 

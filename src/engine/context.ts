@@ -1,6 +1,7 @@
 import type { ModelMessage } from 'ai'
 import type { ContextStats, ModelCaps } from './types'
 import { oneLine } from './util'
+import { tr } from './i18n'
 
 export type { ContextStats } from './types'
 
@@ -210,7 +211,7 @@ export function stripImages(messages: ModelMessage[]): ModelMessage[] {
     if (parts.length === 0) {
       return {
         ...message,
-        content: '[immagine omessa: il modello in uso non supporta le immagini]'
+        content: tr("[immagine omessa: il modello in uso non supporta le immagini]")
       } as ModelMessage
     }
     return { ...message, content: parts } as ModelMessage
@@ -412,7 +413,7 @@ export function buildSummary(messages: ModelMessage[], maxChars = SUMMARY_MAX_CH
   }
 
   const lines = [
-    '[Riepilogo automatico dei turni precedenti, compattati per restare nel limite del modello. Il transcript completo resta nella chat.]'
+    tr("[Riepilogo automatico dei turni precedenti, compattati per restare nel limite del modello. Il transcript completo resta nella chat.]")
   ]
 
   if (previous.length > 0) {
@@ -420,7 +421,7 @@ export function buildSummary(messages: ModelMessage[], maxChars = SUMMARY_MAX_CH
     for (const entry of sample(previous, 3)) lines.push(`- ${entry}`)
   }
   if (requests.length > 0) {
-    lines.push('Richieste dell’utente:')
+    lines.push(tr("Richieste dell’utente:"))
     for (const entry of sample(requests, 6)) lines.push(`- ${entry}`)
   }
   if (work.length > 0) {

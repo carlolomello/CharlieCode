@@ -5,7 +5,7 @@ import './styles.css'
 import './theme.css'
 
 const container = document.getElementById('root')
-if (!container) throw new Error('#root non trovato')
+if (!container) throw new Error('#root not found')
 
 createRoot(container).render(
   <StrictMode>

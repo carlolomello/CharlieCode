@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
+import { t } from '../i18n'
 
 /**
  * In-app confirmation dialog.
@@ -12,8 +13,8 @@ import { createPortal } from 'react-dom'
 export function ConfirmDialog({
   title,
   message,
-  confirmLabel = 'Elimina',
-  cancelLabel = 'Annulla',
+  confirmLabel = t("Elimina"),
+  cancelLabel = t("Annulla"),
   onConfirm,
   onCancel
 }: {

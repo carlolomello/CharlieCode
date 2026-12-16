@@ -13,6 +13,7 @@ import { detectRouterBaseUrl } from './discovery'
 import { formatProbeTable, probeModels } from './probe'
 import { describeNetworkError } from './errors'
 import type { CharlieCodeConfig, EffortLevel, ModelEntry } from './types'
+import { tr } from './i18n'
 
 const useColor = Boolean(process.stdout.isTTY) && !process.env.NO_COLOR
 const paint = (code: number) => (text: string) => (useColor ? `\x1b[${code}m${text}\x1b[0m` : text)
@@ -46,7 +47,7 @@ function resolveModel(config: CharlieCodeConfig, models: ModelEntry[]): ModelEnt
   const explicit = flag('--model')
   if (explicit) {
     const model = findModel(models, explicit)
-    if (!model) fail(`Modello "${explicit}" non trovato. Usa \`pnpm models\` per l'elenco.`)
+    if (!model) fail(tr("Modello \"{0}\" non trovato. Usa `pnpm models` per l'elenco.", [explicit]))
     return model
   }
   if (config.defaultModel) {
@@ -55,7 +56,7 @@ function resolveModel(config: CharlieCodeConfig, models: ModelEntry[]): ModelEnt
   }
   const withTools = models.find((model) => model.caps.tools)
   const fallback = withTools ?? models[0]
-  if (!fallback) fail('Nessun modello disponibile: controlla il router e le API key (pnpm charliecode:doctor).')
+  if (!fallback) fail(tr("Nessun modello disponibile: controlla il router e le API key (pnpm charliecode:doctor)."))
   return fallback
 }
 
@@ -66,7 +67,7 @@ async function commandDoctor(): Promise<void> {
   console.log(bold('\nCharlieCode · doctor'))
   console.log(`${dim('piattaforma')}      ${platform.id}`)
   console.log(`${dim('config dir')}     ${platform.configDir}`)
-  console.log(`${dim('config file')}    ${path}${created ? green(' (creato ora)') : ''}`)
+  console.log(`${dim(tr("config file"))}    ${path}${created ? green(tr(" (creato ora)")) : ''}`)
   console.log(
     `${dim('credentials')}    ${platform.configPath(CREDENTIALS_FILE)}${
       existsSync(platform.configPath(CREDENTIALS_FILE)) ? '' : dim(' (assente)')
@@ -104,7 +105,7 @@ async function commandDoctor(): Promise<void> {
     } catch (error) {
       problems++
       const message = describeNetworkError(error)
-      console.log(`  ${dim('stato')}       ${red('non raggiungibile')}`)
+      console.log(`  ${dim('stato')}       ${red(tr("non raggiungibile"))}`)
       console.log(`  ${dim('dettaglio')}    ${message}`)
       if (provider.kind === 'router') {
         const detected = await detectRouterBaseUrl(provider)
@@ -114,7 +115,7 @@ async function commandDoctor(): Promise<void> {
           )
         } else {
           console.log(
-            `  ${dim('suggerimento')} avvia il router oppure imposta CHARLIECODE_BASE_URL`
+            tr("  {0} avvia il router oppure imposta CHARLIECODE_BASE_URL", [dim('suggerimento')])
           )
         }
       }
@@ -126,14 +127,14 @@ async function commandDoctor(): Promise<void> {
     console.log(yellow(`⚠ ${problems} problema/i da risolvere.`))
     console.log(
       dim(
-        `  1. avvia il router (es. FreeLLMAPI su http://localhost:3001)\n` +
-          `  2. aggiungi la unified key:  export FREELLMAPI_KEY=freellmapi-...\n` +
-          `     oppure scrivila in ${platform.configPath(CREDENTIALS_FILE)}:\n` +
+        tr("  1. avvia il router (es. FreeLLMAPI su http://localhost:3001)\n") +
+          tr("  2. aggiungi la unified key:  export FREELLMAPI_KEY=freellmapi-...\n") +
+          tr("     oppure scrivila in {0}:\n", [platform.configPath(CREDENTIALS_FILE)]) +
           `     { "freellmapi": { "apiKey": "freellmapi-..." } }`
       )
     )
   } else {
-    console.log(green('✔ tutto pronto.'))
+    console.log(green(tr("✔ tutto pronto.")))
   }
 }
 
@@ -156,12 +157,12 @@ async function commandModels(): Promise<void> {
   }
 
   const limit = has('--all') ? models.length : 40
-  console.log(bold(`\n${models.length} modelli chat (mostro ${Math.min(limit, models.length)})\n`))
+  console.log(bold(tr("\n{0} modelli chat (mostro {1})\n", [models.length, Math.min(limit, models.length)])))
   console.log(dim('MODELLO'.padEnd(52) + 'TOOLS  VISION  CONTEXT'))
 
   for (const model of models.slice(0, limit)) {
-    const tools = model.caps.tools ? green('sì   ') : yellow('?    ')
-    const vision = model.caps.vision ? cyan('sì    ') : dim('no    ')
+    const tools = model.caps.tools ? green(tr("sì   ")) : yellow('?    ')
+    const vision = model.caps.vision ? cyan(tr("sì    ")) : dim(tr("no    "))
     const context = `${Math.round(model.caps.contextWindow / 1024)}k`
     const label = model.key.length > 50 ? `${model.key.slice(0, 49)}…` : model.key
     console.log(`${label.padEnd(52)}${tools}  ${vision}  ${context}`)
@@ -169,9 +170,9 @@ async function commandModels(): Promise<void> {
 
   console.log(
     dim(
-      `\n${models.length > limit ? `…${models.length - limit} altri con --all\n` : ''}` +
-        `I caps sono euristiche finché non esegui \`pnpm probe\`.\n` +
-        `Imposta il default con: --model <chiave> oppure in ${platform.configPath(CONFIG_FILE)}`
+      `\n${models.length > limit ? tr("…{0} altri con --all\n", [models.length - limit]) : ''}` +
+        tr("I caps sono euristiche finché non esegui `pnpm probe`.\n") +
+        tr("Imposta il default con: --model <chiave> oppure in {0}", [platform.configPath(CONFIG_FILE)])
     )
   )
 }
@@ -184,7 +185,7 @@ async function commandSmoke(): Promise<void> {
   for (const error of errors) console.error(dim(`${yellow('!')} ${error.providerLabel}: ${error.message}`))
 
   const model = resolveModel(config, models)
-  const prompt = positional(2).join(' ').trim() || 'Rispondi in una sola frase: sono operativo.'
+  const prompt = positional(2).join(' ').trim() || tr("Rispondi in una sola frase: sono operativo.")
   const effort = (flag('--effort') as EffortLevel | undefined) ?? config.effort
 
   console.log(`${dim('modello')} ${bold(model.key)}  ${dim('effort')} ${effort}\n`)
@@ -222,7 +223,7 @@ async function commandSmoke(): Promise<void> {
   }
 
   if (!anyText && process.exitCode !== 1) {
-    console.error(yellow('\n⚠ nessun testo ricevuto dal modello.'))
+    console.error(yellow(tr("\n⚠ nessun testo ricevuto dal modello.")))
     process.exitCode = 1
   }
 }
@@ -238,7 +239,7 @@ async function commandProbe(): Promise<void> {
   const limit = Number(flag('--limit') ?? 8)
   const modelKeys = flag('--model') ? [flag('--model') as string] : undefined
 
-  console.log(bold(`\nProbe di ${modelKeys?.length ?? Math.min(limit, models.length)} modelli…\n`))
+  console.log(bold(tr("\nProbe di {0} modelli…\n", [modelKeys?.length ?? Math.min(limit, models.length)])))
 
   const results = await probeModels(platform, config, models, {
     limit,
@@ -255,28 +256,13 @@ async function commandProbe(): Promise<void> {
   console.log(
     dim(
       `\nReport: ${platform.configPath('probe-report.json')}` +
-        (has('--save') ? `\nOverride salvati in ${platform.configPath(CONFIG_FILE)}` : '\nUsa --save per salvare i caps in config')
+        (has('--save') ? `\nOverride salvati in ${platform.configPath(CONFIG_FILE)}` : tr("\nUsa --save per salvare i caps in config"))
     )
   )
 }
 
 function printHelp(): void {
-  console.log(`
-${bold('CharlieCode')} · engine CLI (Phase 0)
-
-${bold('Comandi')}
-  doctor                 stato config, key e raggiungibilità provider
-  models [--all|--json]  elenco modelli dal catalog
-  smoke [prompt] [--model chiave] [--effort none|low|high|max]
-                         streaming di prova end-to-end
-  probe [--limit N] [--model chiave] [--save]
-                         matrice capacità reali (tool calling) dei modelli
-
-${bold('Ambiente')}
-  CHARLIECODE_CONFIG_DIR     cambia la cartella config (default ~/.charliecode)
-  FREELLMAPI_KEY         unified key di FreeLLMAPI
-  CHARLIECODE_API_KEY        key valida per qualsiasi provider
-`)
+  console.log(tr("\n{0} · engine CLI (Phase 0)\n\n{1}\n  doctor                 stato config, key e raggiungibilità provider\n  models [--all|--json]  elenco modelli dal catalog\n  smoke [prompt] [--model chiave] [--effort none|low|high|max]\n                         streaming di prova end-to-end\n  probe [--limit N] [--model chiave] [--save]\n                         matrice capacità reali (tool calling) dei modelli\n\n{2}\n  CHARLIECODE_CONFIG_DIR     cambia la cartella config (default ~/.charliecode)\n  FREELLMAPI_KEY         unified key di FreeLLMAPI\n  CHARLIECODE_API_KEY        key valida per qualsiasi provider\n", [bold('CharlieCode'), bold('Comandi'), bold('Ambiente')]))
 }
 
 async function main(): Promise<void> {

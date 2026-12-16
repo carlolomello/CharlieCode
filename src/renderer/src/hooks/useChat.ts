@@ -10,6 +10,7 @@ import type {
 } from '../../../engine/types'
 import type { AppInfo, ChatEventEnvelope, PermissionEnvelope } from '../../../shared/ipc'
 import type { SubagentRun } from '../components/ToolActivity'
+import { t } from '../i18n'
 
 /**
  * The conversation: transcript, session, drafts, attachments and the stream
@@ -458,14 +459,14 @@ export function useChat(options: UseChatOptions) {
     const accepted: PendingAttachment[] = []
     for (const file of files) {
       if (attachments.length + accepted.length >= MAX_ATTACHMENTS) {
-        setAttachError(`Massimo ${MAX_ATTACHMENTS} allegati per messaggio.`)
+        setAttachError(t("Massimo {0} allegati per messaggio.", [MAX_ATTACHMENTS]))
         break
       }
 
       const mime = file.type || 'application/octet-stream'
       const kind = attachmentKind(file.name, mime)
       if (!kind) {
-        setAttachError(`Formato non supportato: ${file.name}`)
+        setAttachError(t("Formato non supportato: {0}", [file.name]))
         continue
       }
       if (kind === 'image' && file.size > MAX_IMAGE_BYTES) {
@@ -489,7 +490,7 @@ export function useChat(options: UseChatOptions) {
           data
         })
       } catch {
-        setAttachError(`Impossibile leggere ${file.name}.`)
+        setAttachError(t("Impossibile leggere {0}.", [file.name]))
       }
     }
 
@@ -509,7 +510,7 @@ export function useChat(options: UseChatOptions) {
       const sentAttachments = isOverride ? [] : attachments
       if ((!text && sentAttachments.length === 0) || streamingId || !modelKey) return
       if (!workspace) {
-        setFatal('Apri un progetto prima di inviare un messaggio.')
+        setFatal(t("Apri un progetto prima di inviare un messaggio."))
         return
       }
       const activeMode = overrideMode ?? mode

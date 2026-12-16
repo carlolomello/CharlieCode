@@ -1,5 +1,6 @@
 import type { PermissionDecision, PermissionRequest } from '../../../engine/types'
 import { DiffView } from './DiffView'
+import { t } from '../i18n'
 
 interface PermissionModalProps {
   request: PermissionRequest
@@ -42,14 +43,12 @@ export function PermissionModal({ request, onDecide }: PermissionModalProps): Re
             Nega
           </button>
           <button className="ghost" onClick={() => onDecide('allow-always')}>
-            Consenti sempre
-          </button>
+            {t("Consenti sempre")}</button>
           <button className="primary" onClick={() => onDecide('allow')}>
-            Una volta
-          </button>
+            {t("Una volta")}</button>
         </div>
         <p className="permission-foot">
-          «Consenti sempre» salva la scelta in <code>config.json</code>: potrai revocarla dalle
+          {t("«Consenti sempre» salva la scelta in")}{' '}<code>config.json</code>: potrai revocarla dalle
           impostazioni.
         </p>
       </div>

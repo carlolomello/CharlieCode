@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
+import { t } from '../i18n'
 
 export interface ModelOption {
   key: string
@@ -221,8 +222,8 @@ export function ModelPicker({
             type="button"
             className={`model-picker-star ${isFavorite ? 'on' : ''}`}
             aria-pressed={isFavorite}
-            aria-label={isFavorite ? 'Togli dai preferiti' : 'Metti tra i preferiti'}
-            title={isFavorite ? 'Togli dai preferiti' : 'Metti tra i preferiti'}
+            aria-label={isFavorite ? t("Togli dai preferiti") : 'Metti tra i preferiti'}
+            title={isFavorite ? t("Togli dai preferiti") : 'Metti tra i preferiti'}
             onClick={() => onToggleFavorite(option.key)}
           >
             {isFavorite ? '★' : '☆'}
@@ -243,10 +244,10 @@ export function ModelPicker({
         title={title ?? selected?.key ?? ''}
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-label="Scegli il modello"
+        aria-label={t("Scegli il modello")}
       >
         <span className="model-picker-value">
-          {selected ? selected.label : options.length === 0 ? 'nessun modello' : 'scegli un modello'}
+          {selected ? selected.label : options.length === 0 ? t("nessun modello") : t("scegli un modello")}
         </span>
         <span className="model-picker-caret" aria-hidden="true">
           ▾
@@ -260,8 +261,8 @@ export function ModelPicker({
             ref={inputRef}
             className="model-picker-search"
             value={query}
-            placeholder="Cerca modello o provider…"
-            aria-label="Cerca modello"
+            placeholder={t("Cerca modello o provider…")}
+            aria-label={t("Cerca modello")}
             role="combobox"
             aria-expanded="true"
             aria-controls="model-picker-list"
@@ -273,7 +274,7 @@ export function ModelPicker({
           />
           <div className="model-picker-list" id="model-picker-list" role="listbox" ref={listRef}>
             {filtered.length === 0 && (
-              <div className="model-picker-empty">Nessun modello per «{query.trim()}»</div>
+              <div className="model-picker-empty">{t("Nessun modello per «")}{query.trim()}»</div>
             )}
             {starred.length > 0 && (
               <div className="model-picker-group">

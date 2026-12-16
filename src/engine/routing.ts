@@ -14,6 +14,7 @@ import type {
   TeamMascot
 } from './types'
 import { writeFileAtomic } from './atomic-write'
+import { tr } from './i18n'
 
 export type {
   MascotAccessory,
@@ -120,38 +121,7 @@ const MAX_TEAMS = 20
 
 export const EMPTY_ROUTING: RoutingConfig = { enabled: false, roles: {}, agents: [], teams: [] }
 
-export const ROUTING_TEMPLATE = `# Routing e squadra dei subagenti di CharlieCode.
-# Senza questo file, ogni subagente usa il modello principale (o la CLI worker).
-# Il modello può essere un modello nativo ("provider::model") o una CLI
-# ("cli:<profilo>" oppure "cli:<profilo>::<modello>").
-enabled: false
-
-roles:
-  explorer:
-    # Modello economico per cercare nel codice.
-    # model: provider::model
-    # effort: low
-  reviewer:
-    # model: provider::model
-  implementer:
-    # model: provider::model
-    # effort: high
-
-# Squadra personalizzata: aggiungila con il wizard "Costruisci squadra".
-# agents:
-#   - id: analista
-#     name: Analista
-#     role: reviewer
-#     model: provider::model
-#     effort: low
-#     skills: [code-review]
-#     instructions: agents/analista.md
-#     mascot:
-#       skin: skin3
-#       hairStyle: bun
-#       shirt: shirt3
-#       accessory: bindi
-`
+export const ROUTING_TEMPLATE = tr("# Routing e squadra dei subagenti di CharlieCode.\n# Senza questo file, ogni subagente usa il modello principale (o la CLI worker).\n# Il modello può essere un modello nativo (\"provider::model\") o una CLI\n# (\"cli:<profilo>\" oppure \"cli:<profilo>::<modello>\").\nenabled: false\n\nroles:\n  explorer:\n    # Modello economico per cercare nel codice.\n    # model: provider::model\n    # effort: low\n  reviewer:\n    # model: provider::model\n  implementer:\n    # model: provider::model\n    # effort: high\n\n# Squadra personalizzata: aggiungila con il wizard \"Costruisci squadra\".\n# agents:\n#   - id: analista\n#     name: Analista\n#     role: reviewer\n#     model: provider::model\n#     effort: low\n#     skills: [code-review]\n#     instructions: agents/analista.md\n#     mascot:\n#       skin: skin3\n#       hairStyle: bun\n#       shirt: shirt3\n#       accessory: bindi\n")
 
 function routingPath(workspace: string | undefined, home: string): string {
   if (workspace) return join(workspace, ROUTING_DIR, ROUTING_FILE)
@@ -227,7 +197,7 @@ function safeInstructionsFile(value: unknown): string | undefined {
 function parseAgents(value: unknown, problems: string[]): TeamAgent[] {
   if (value === undefined) return []
   if (!Array.isArray(value)) {
-    problems.push('"agents" deve essere una lista.')
+    problems.push(tr("\"agents\" deve essere una lista."))
     return []
   }
 
@@ -235,25 +205,25 @@ function parseAgents(value: unknown, problems: string[]): TeamAgent[] {
   const seen = new Set<string>()
   for (const entry of value.slice(0, MAX_AGENTS)) {
     if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
-      problems.push('Un agente deve essere una mappa.')
+      problems.push(tr("Un agente deve essere una mappa."))
       continue
     }
     const raw = entry as Record<string, unknown>
     const name = typeof raw.name === 'string' ? raw.name.trim().slice(0, 80) : ''
     const id = teamSlug(typeof raw.id === 'string' && raw.id.trim() ? raw.id : name)
     if (!id) {
-      problems.push('Un agente non ha né id né nome validi.')
+      problems.push(tr("Un agente non ha né id né nome validi."))
       continue
     }
     if (seen.has(id)) {
-      problems.push(`Agente duplicato: "${id}".`)
+      problems.push(tr("Agente duplicato: \"{0}\".", [id]))
       continue
     }
     seen.add(id)
 
     const roleValue = raw.role === undefined ? 'explorer' : String(raw.role)
     if (!SUBAGENT_ROLES.includes(roleValue as SubagentRole)) {
-      problems.push(`Agente "${id}": ruolo "${roleValue}" sconosciuto (usa explorer, reviewer o implementer).`)
+      problems.push(tr("Agente \"{0}\": ruolo \"{1}\" sconosciuto (usa explorer, reviewer o implementer).", [id, roleValue]))
       continue
     }
 
@@ -263,7 +233,7 @@ function parseAgents(value: unknown, problems: string[]): TeamAgent[] {
       if (typeof raw.effort === 'string' && EFFORTS.includes(raw.effort as EffortLevel)) {
         effort = raw.effort as EffortLevel
       } else {
-        problems.push(`Agente "${id}": effort "${String(raw.effort)}" non valido.`)
+        problems.push(tr("Agente \"{0}\": effort \"{1}\" non valido.", [id, String(raw.effort)]))
       }
     }
 
@@ -289,18 +259,18 @@ function parseTeams(value: unknown[], problems: string[], scope: TeamScope): Tea
   const seen = new Set<string>()
   for (const entry of value.slice(0, MAX_TEAMS)) {
     if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
-      problems.push('Una squadra deve essere una mappa.')
+      problems.push(tr("Una squadra deve essere una mappa."))
       continue
     }
     const raw = entry as Record<string, unknown>
     const name = typeof raw.name === 'string' ? raw.name.trim().slice(0, 80) : ''
     const id = teamSlug(typeof raw.id === 'string' && raw.id.trim() ? raw.id : name)
     if (!id) {
-      problems.push('Una squadra non ha né id né nome validi.')
+      problems.push(tr("Una squadra non ha né id né nome validi."))
       continue
     }
     if (seen.has(id)) {
-      problems.push(`Squadra duplicata: "${id}".`)
+      problems.push(tr("Squadra duplicata: \"{0}\".", [id]))
       continue
     }
     seen.add(id)
@@ -448,7 +418,7 @@ export function parseRouting(
       agents: [],
       teams: [],
       source: path,
-      error: `YAML non valido: ${error instanceof Error ? error.message : String(error)}`
+      error: tr("YAML non valido: {0}", [error instanceof Error ? error.message : String(error)])
     }
   }
 
@@ -459,7 +429,7 @@ export function parseRouting(
       agents: [],
       teams: [],
       source: path,
-      error: 'Il file non contiene una mappa YAML.'
+      error: tr("Il file non contiene una mappa YAML.")
     }
   }
 
@@ -470,7 +440,7 @@ export function parseRouting(
   const rawRoles = root.roles
 
   if (rawRoles !== undefined && (typeof rawRoles !== 'object' || rawRoles === null)) {
-    problems.push('"roles" deve essere una mappa.')
+    problems.push(tr("\"roles\" deve essere una mappa."))
   } else if (rawRoles) {
     for (const [name, value] of Object.entries(rawRoles as Record<string, unknown>)) {
       if (!SUBAGENT_ROLES.includes(name as SubagentRole)) {
@@ -478,14 +448,14 @@ export function parseRouting(
         continue
       }
       if (!value || typeof value !== 'object') {
-        problems.push(`Il ruolo "${name}" deve essere una mappa.`)
+        problems.push(tr("Il ruolo \"{0}\" deve essere una mappa.", [name]))
         continue
       }
 
       const entry = value as Record<string, unknown>
       const modelKey = typeof entry.model === 'string' ? entry.model.trim() : ''
       if (!modelKey) {
-        problems.push(`Il ruolo "${name}" non ha un campo "model".`)
+        problems.push(tr("Il ruolo \"{0}\" non ha un campo \"model\".", [name]))
         continue
       }
 
@@ -495,7 +465,7 @@ export function parseRouting(
           effort = entry.effort as EffortLevel
         } else {
           problems.push(
-            `Il ruolo "${name}" ha effort "${String(entry.effort)}"; usa none, low, high o max.`
+            tr("Il ruolo \"{0}\" ha effort \"{1}\"; usa none, low, high o max.", [name, String(entry.effort)])
           )
           continue
         }
@@ -511,7 +481,7 @@ export function parseRouting(
       ? [
           {
             id: 'default',
-            name: scope === 'project' ? 'Squadra del progetto' : 'Squadra globale',
+            name: scope === 'project' ? tr("Squadra del progetto") : tr("Squadra globale"),
             enabled: true,
             agents,
             scope
@@ -520,7 +490,7 @@ export function parseRouting(
       : []
   let teams: Team[] = []
   if (root.teams !== undefined && !Array.isArray(root.teams)) {
-    problems.push('"teams" deve essere una lista.')
+    problems.push(tr("\"teams\" deve essere una lista."))
   } else if (Array.isArray(root.teams)) {
     teams = parseTeams(root.teams, problems, scope)
   }
@@ -695,7 +665,7 @@ export async function saveTeam(
 ): Promise<SaveTeamResult> {
   const scope: TeamScope = input.scope ?? (workspace ? 'project' : 'global')
   if (scope === 'project' && !workspace) {
-    throw new Error('Apri un progetto prima di salvare una squadra del progetto.')
+    throw new Error(tr("Apri un progetto prima di salvare una squadra del progetto."))
   }
   const path =
     scope === 'project' && workspace ? projectRoutingPath(workspace) : homeRoutingPath(home)
@@ -776,8 +746,8 @@ export async function deleteTeam(
 ): Promise<{ removed: string[] }> {
   const scope: TeamScope = target?.scope === 'global' ? 'global' : 'project'
   const id = teamSlug(typeof target?.id === 'string' ? target.id : '')
-  if (!id) throw new Error('Squadra non valida.')
-  if (scope === 'project' && !workspace) throw new Error('Nessun progetto aperto.')
+  if (!id) throw new Error(tr("Squadra non valida."))
+  if (scope === 'project' && !workspace) throw new Error(tr("Nessun progetto aperto."))
   const path =
     scope === 'project' && workspace ? projectRoutingPath(workspace) : homeRoutingPath(home)
   if (!existsSync(path)) return { removed: [] }

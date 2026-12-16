@@ -2,6 +2,7 @@ import { execFile, type ExecFileException } from 'node:child_process'
 import type { CliFinding, CliIntrospection, CliProfile } from './types'
 import { findBinary } from './external-agents'
 import { spawnTarget } from './cli-shim'
+import { tr } from './i18n'
 
 export type { CliFinding, CliIntrospection } from './types'
 
@@ -305,7 +306,7 @@ export function proposalFromHelp(
   if (headless && !headless.takesValue && addArgs([headless.name])) {
     findings.push({
       field: 'args',
-      label: 'modalità non interattiva',
+      label: tr("modalità non interattiva"),
       evidence: headless.name
     })
   }
@@ -353,11 +354,11 @@ export function proposalFromHelp(
     findings.push({ field: 'model', label: 'modello', evidence: `${model.name} ${modelValue}` })
   } else if (model) {
     warnings.push(
-      `${model.name} sembra non accettare un valore: il modello resterà quello predefinito della CLI.`
+      tr("{0} sembra non accettare un valore: il modello resterà quello predefinito della CLI.", [model.name])
     )
   } else {
     warnings.push(
-      'Nessun flag per il modello riconosciuto: la CLI userà il suo modello predefinito.'
+      tr("Nessun flag per il modello riconosciuto: la CLI userà il suo modello predefinito.")
     )
   }
 
@@ -382,9 +383,9 @@ export function proposalFromHelp(
       evidence: `${effort.name} {effort}${values.length ? ` (${values.join(', ')})` : ''}`
     })
   } else if (variantInModel) {
-    findings.push({ field: 'effort', label: 'effort', evidence: 'variante nel nome del modello' })
+    findings.push({ field: 'effort', label: 'effort', evidence: tr("variante nel nome del modello") })
     warnings.push(
-      'L’effort viaggia nel nome del modello: elenca i nomi che accetta in "Valori effort", dal più basso al più alto.'
+      tr("L’effort viaggia nel nome del modello: elenca i nomi che accetta in \"Valori effort\", dal più basso al più alto.")
     )
   }
 
@@ -487,7 +488,7 @@ export function proposalFromHelp(
         evidence: `${output.name} ${value}`
       })
       warnings.push(
-        'La CLI stampa JSON: se l’output è su più righe, indica il percorso del testo nelle opzioni avanzate.'
+        tr("La CLI stampa JSON: se l’output è su più righe, indica il percorso del testo nelle opzioni avanzate.")
       )
     }
   } else {
@@ -497,7 +498,7 @@ export function proposalFromHelp(
       proposal.output = 'auto'
       findings.push({ field: 'output', label: 'output', evidence: json.name })
       warnings.push(
-        'La CLI stampa JSON: se l’output è su più righe, indica il percorso del testo nelle opzioni avanzate.'
+        tr("La CLI stampa JSON: se l’output è su più righe, indica il percorso del testo nelle opzioni avanzate.")
       )
     }
   }
@@ -536,7 +537,7 @@ export function proposalFromHelp(
 
   if (findings.length === 0) {
     warnings.push(
-      'Non ho riconosciuto flag utili in --help: il profilo resta compilabile a mano.'
+      tr("Non ho riconosciuto flag utili in --help: il profilo resta compilabile a mano.")
     )
   }
 
@@ -605,7 +606,7 @@ export async function introspectCli(
   options: IntrospectOptions = {}
 ): Promise<CliIntrospection> {
   const cleaned = command.trim()
-  if (!cleaned) throw new Error('Scrivi il comando della CLI da analizzare.')
+  if (!cleaned) throw new Error(tr("Scrivi il comando della CLI da analizzare."))
 
   const binary = findBinary(cleaned, options.home, options.workspace)
   if (!binary) {
@@ -614,7 +615,7 @@ export async function introspectCli(
       helpRead: false,
       proposal: {},
       findings: [],
-      warnings: [`Comando "${cleaned}" non trovato nel PATH.`]
+      warnings: [tr("Comando \"{0}\" non trovato nel PATH.", [cleaned])]
     }
   }
 
@@ -637,7 +638,7 @@ export async function introspectCli(
       proposal: {},
       findings: [],
       warnings: [
-        'La CLI non ha risposto a --help, -h o help: compila gli argomenti a mano oppure prova il profilo con il pulsante di test.'
+        tr("La CLI non ha risposto a --help, -h o help: compila gli argomenti a mano oppure prova il profilo con il pulsante di test.")
       ]
     }
   }

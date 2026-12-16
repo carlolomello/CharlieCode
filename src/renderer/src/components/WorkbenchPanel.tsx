@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { formatBytes } from '../format'
+import { t } from '../i18n'
 import type {
   WorkspaceChanges,
   WorkspaceEntry,
@@ -105,7 +106,7 @@ export function WorkbenchPanel({
             </button>
           ))}
         </div>
-        <button className="ghost small" onClick={onClose} title="Chiudi il pannello" aria-label="Chiudi il pannello">
+        <button className="ghost small" onClick={onClose} title={t("Chiudi il pannello")} aria-label={t("Chiudi il pannello")}>
           ✕
         </button>
       </header>
@@ -159,13 +160,13 @@ function PreviewTab({ workspace }: { workspace: string }): React.JSX.Element {
           }}
           placeholder="http://localhost:5173"
           spellCheck={false}
-          aria-label="URL dell’anteprima"
+          aria-label={t("URL dell’anteprima")}
         />
         <button
           className="ghost small"
           onClick={() => setFrameKey((key) => key + 1)}
           disabled={!url}
-          title="Ricarica l’anteprima"
+          title={t("Ricarica l’anteprima")}
         >
           ↻
         </button>
@@ -173,15 +174,14 @@ function PreviewTab({ workspace }: { workspace: string }): React.JSX.Element {
           className="ghost small"
           onClick={() => url && void window.charliecode.openExternal(url)}
           disabled={!url}
-          title="Apri nel browser di sistema"
+          title={t("Apri nel browser di sistema")}
         >
-          Apri
-        </button>
+          {t("Apri")}</button>
       </div>
 
       {scripts.length > 0 && (
         <p className="muted small workbench-hint">
-          Il progetto parte con {scripts.map((script) => `pnpm ${script}`).join(' · ')}: avvialo nel
+          {t("Il progetto parte con")}{' '}{scripts.map((script) => `pnpm ${script}`).join(' · ')}: avvialo nel
           terminale, poi ricarica.
         </p>
       )}
@@ -191,14 +191,14 @@ function PreviewTab({ workspace }: { workspace: string }): React.JSX.Element {
           key={frameKey}
           className="workbench-frame"
           src={url}
-          title="Anteprima del progetto"
+          title={t("Anteprima del progetto")}
           sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
         />
       ) : (
         <div className="workbench-empty">
-          <p>Nessun indirizzo rilevato in questo progetto.</p>
+          <p>{t("Nessun indirizzo rilevato in questo progetto.")}</p>
           <p className="muted small">
-            Avvia il dev server e scrivi qui l’indirizzo, per esempio <code>localhost:5173</code>.
+            {t("Avvia il dev server e scrivi qui l’indirizzo, per esempio")}{' '}<code>localhost:5173</code>.
           </p>
         </div>
       )}
@@ -237,7 +237,7 @@ function BrowserTab({ workspace }: { workspace: string }): React.JSX.Element {
           }}
           placeholder="docs.salesforce.com"
           spellCheck={false}
-          aria-label="Indirizzo del browser"
+          aria-label={t("Indirizzo del browser")}
         />
         <button
           className="ghost small"
@@ -259,10 +259,9 @@ function BrowserTab({ workspace }: { workspace: string }): React.JSX.Element {
           className="ghost small"
           onClick={() => current && void window.charliecode.openExternal(current)}
           disabled={!current}
-          title="Apri nel browser di sistema"
+          title={t("Apri nel browser di sistema")}
         >
-          Apri
-        </button>
+          {t("Apri")}</button>
       </div>
 
       {current ? (
@@ -275,11 +274,9 @@ function BrowserTab({ workspace }: { workspace: string }): React.JSX.Element {
         />
       ) : (
         <div className="workbench-empty">
-          <p>Scrivi un indirizzo e premi Enter.</p>
+          <p>{t("Scrivi un indirizzo e premi Enter.")}</p>
           <p className="muted small">
-            Un sito che vieta di essere incorniciato resta bianco: usa «Apri» per il browser di
-            sistema.
-          </p>
+            {t("Un sito che vieta di essere incorniciato resta bianco: usa «Apri» per il browser di sistema.")}</p>
         </div>
       )}
     </div>
@@ -358,13 +355,13 @@ function CodeTab({ workspace }: { workspace: string }): React.JSX.Element {
   return (
     <div className="workbench-pane code-pane">
       <div className="code-split">
-        <div className="code-tree" aria-label="File del progetto">
+        <div className="code-tree" aria-label={t("File del progetto")}>
           <div className="code-tree-head">
-            <span className="muted small">progetto</span>
+            <span className="muted small">{t("progetto")}</span>
             <button
               className="ghost small"
               onClick={() => void loadDir('')}
-              title="Rileggi la cartella"
+              title={t("Rileggi la cartella")}
             >
               ↻
             </button>
@@ -385,7 +382,7 @@ function CodeTab({ workspace }: { workspace: string }): React.JSX.Element {
               </div>
               {file.binary ? (
                 <div className="workbench-empty">
-                  <p>File binario: niente da mostrare.</p>
+                  <p>{t("File binario: niente da mostrare.")}</p>
                 </div>
               ) : (
                 <div className="code-text">
@@ -396,15 +393,15 @@ function CodeTab({ workspace }: { workspace: string }): React.JSX.Element {
                     </div>
                   ))}
                   {file.text.split('\n').length > MAX_RENDERED_LINES && (
-                    <p className="muted small">…il resto del file non è mostrato.</p>
+                    <p className="muted small">{t("…il resto del file non è mostrato.")}</p>
                   )}
                 </div>
               )}
             </>
           ) : (
             <div className="workbench-empty">
-              <p>Scegli un file dall’albero.</p>
-              <p className="muted small">La lettura è sola andata: da qui non si modifica niente.</p>
+              <p>{t("Scegli un file dall’albero.")}</p>
+              <p className="muted small">{t("La lettura è sola andata: da qui non si modifica niente.")}</p>
             </div>
           )}
           {error && <p className="error small">{error}</p>}

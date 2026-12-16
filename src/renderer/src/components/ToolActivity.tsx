@@ -3,6 +3,7 @@ import type { ToolLog } from '../../../engine/types'
 import { formatTokens } from '../format'
 import { DiffView } from './DiffView'
 import { Markdown } from './Markdown'
+import { t } from '../i18n'
 
 export interface SubagentRun {
   agentId: string
@@ -50,7 +51,7 @@ function statusLabel(status: ToolLog['status']): string {
     case 'ok':
       return 'ok'
     case 'error':
-      return 'errore'
+      return t("errore")
     case 'denied':
       return 'negato'
   }
@@ -126,7 +127,7 @@ function SubagentCard({
         {run.status === 'running' && onCancel && (
           <button
             className="subagent-stop"
-            title="Ferma questo subagente"
+            title={t("Ferma questo subagente")}
             aria-label={`Ferma ${run.name}`}
             onClick={() => onCancel(run.agentId)}
           >
@@ -136,7 +137,7 @@ function SubagentCard({
         {run.status === 'error' && onRetry && (
           <button
             className="subagent-retry"
-            title="Riprova questo subagente: gli altri restano come sono"
+            title={t("Riprova questo subagente: gli altri restano come sono")}
             aria-label={`Riprova ${run.name}`}
             onClick={() => onRetry(run.agentId)}
           >

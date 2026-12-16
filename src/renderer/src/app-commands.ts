@@ -1,4 +1,5 @@
 import type { AppCommand } from '../../shared/ipc'
+import { t } from './i18n'
 
 /**
  * What each application-menu command does inside the window.
@@ -22,7 +23,7 @@ export function runAppCommand(command: AppCommand, handlers: AppCommandHandlers)
     case 'settings':
       handlers.openSettings()
       return
-    case 'new-chat':
+    case t("new-chat"):
       handlers.startNewChat()
       return
     case 'search-chats':

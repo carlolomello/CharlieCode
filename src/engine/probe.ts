@@ -7,6 +7,7 @@ import { loadConfig, saveConfig } from './config'
 import type { Platform } from './platform'
 import type { CharlieCodeConfig, ModelEntry, ProbeResult } from './types'
 import { sleep } from './util'
+import { tr } from './i18n'
 
 export const PROBE_REPORT_FILE = 'probe-report.json'
 
@@ -40,7 +41,7 @@ async function probeOne(
   }
 
   if (!provider) {
-    return { ...base, error: `Provider ${model.providerId} non configurato` }
+    return { ...base, error: tr("Provider {0} non configurato", [model.providerId]) }
   }
 
   const startedAt = Date.now()
@@ -143,7 +144,7 @@ export function formatProbeTable(results: ProbeResult[]): string {
   const header = ['MODELLO', 'OK', 'TOOLS', 'LATENZA', 'ERRORE']
   const rows = results.map((result) => [
     `${result.providerId}::${result.modelId}`,
-    result.ok ? 'sì' : 'no',
+    result.ok ? tr('sì') : tr('no'),
     result.tools === null ? '?' : result.tools ? 'sì' : 'NO',
     result.latencyMs === null ? '-' : `${(result.latencyMs / 1000).toFixed(1)}s`,
     (result.error ?? '').slice(0, 70)

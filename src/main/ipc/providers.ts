@@ -11,6 +11,7 @@ import {
 import type { CharlieCodeConfig } from '../../engine/types'
 import type { AddProviderPayload, ProviderStatus } from '../../shared/ipc'
 import { platform } from '../platform'
+import { tr } from '../../engine/i18n'
 
 /**
  * Model providers as the drawer sees them: which ones exist, whether each has
@@ -94,14 +95,14 @@ export function registerProvidersIpc(): void {
     async (_event, payload: AddProviderPayload): Promise<ProviderStatus[]> => {
       const id = payload.id.trim().toLowerCase().replace(/[^a-z0-9._-]/g, '-')
       const baseUrl = payload.baseUrl.trim().replace(/\/+$/, '')
-      if (!id) throw new Error('Serve un id per il provider.')
+      if (!id) throw new Error(tr("Serve un id per il provider."))
       if (!/^https?:\/\//i.test(baseUrl)) {
-        throw new Error('La base URL deve iniziare con http:// o https://')
+        throw new Error(tr("La base URL deve iniziare con http:// o https://"))
       }
 
       const { config } = await loadConfig(platform)
       if (config.providers.some((provider) => provider.id === id)) {
-        throw new Error(`Esiste già un provider con id "${id}".`)
+        throw new Error(tr("Esiste già un provider con id \"{0}\".", [id]))
       }
 
       const next: CharlieCodeConfig = {

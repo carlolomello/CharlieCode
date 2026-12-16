@@ -1,3 +1,4 @@
+import { t } from './i18n'
 /** Small display helpers shared by the sidebar and the header. */
 
 /** Last path segment, for a project name. */
@@ -26,7 +27,7 @@ export function relativeTime(iso: string): string {
   if (!Number.isFinite(then)) return ''
   const diff = Date.now() - then
   const minutes = Math.round(diff / 60_000)
-  if (minutes < 1) return 'ora'
+  if (minutes < 1) return t("ora")
   if (minutes < 60) return `${minutes}m`
   const hours = Math.round(minutes / 60)
   if (hours < 24) return `${hours}h`

@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { delimiter, join } from 'node:path'
+import { tr } from './i18n'
 
 /**
  * Local model runtimes: Ollama, LM Studio, vLLM, llama.cpp/LocalAI, and any
@@ -28,7 +29,7 @@ export const LOCAL_PRESETS: LocalPreset[] = [
     baseUrl: 'http://localhost:11434/v1',
     needsKey: false,
     docs: 'https://ollama.com/download',
-    startCommand: 'brew install ollama && ollama serve',
+    startCommand: tr("brew install ollama && ollama serve"),
     container: 'docker run -d --name ollama -p 11434:11434 -v ollama:/root/.ollama ollama/ollama'
   },
   {
@@ -37,7 +38,7 @@ export const LOCAL_PRESETS: LocalPreset[] = [
     baseUrl: 'http://localhost:1234/v1',
     needsKey: false,
     docs: 'https://lmstudio.ai',
-    startCommand: 'Apri LM Studio → Developer → Start Server'
+    startCommand: tr("Apri LM Studio → Developer → Start Server")
   },
   {
     id: 'vllm',

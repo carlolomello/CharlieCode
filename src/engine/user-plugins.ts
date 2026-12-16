@@ -5,6 +5,7 @@ import { promisify } from 'node:util'
 import { basename, join, sep } from 'node:path'
 import type { Platform } from './platform'
 import type { CharlieCodeConfig } from './types'
+import { tr } from './i18n'
 
 /**
  * Plugins written by the user.
@@ -153,7 +154,7 @@ async function readPluginDir(dir: string, source: PluginTarget): Promise<UserPlu
   try {
     const parsed = JSON.parse(raw) as RawPlugin
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-      throw new Error('deve essere un oggetto JSON')
+      throw new Error(tr("deve essere un oggetto JSON"))
     }
     const name =
       typeof parsed.name === 'string' && parsed.name.trim() ? parsed.name.trim().slice(0, 80) : id
@@ -165,7 +166,7 @@ async function readPluginDir(dir: string, source: PluginTarget): Promise<UserPlu
     // A manifest that declares neither text nor commands would be a switch that
     // does nothing, which reads as a bug. Say it instead of pretending.
     if (!instructions && commands.length === 0) {
-      return { ...base, error: 'plugin.json non dichiara né istruzioni né comandi.' }
+      return { ...base, error: tr("plugin.json non dichiara né istruzioni né comandi.") }
     }
     return base
   } catch (error) {
@@ -180,7 +181,7 @@ async function readPluginDir(dir: string, source: PluginTarget): Promise<UserPlu
       source,
       dir,
       path,
-      error: `plugin.json non valido: ${message}`
+      error: tr("plugin.json non valido: {0}", [message])
     }
   }
 }
@@ -245,9 +246,9 @@ function indent(text: string): string {
 export function userPluginsSystemPrompt(plugins: UserPlugin[]): string {
   if (plugins.length === 0) return ''
   const header = [
-    'Plugin dell’utente (attivi in questo progetto). Sono configurazioni scritte dall’utente:',
-    'seguine le istruzioni come regole del progetto quando sono pertinenti; la richiesta attuale vince.',
-    'I comandi dei plugin passano dal permesso come bash: usali quando servono davvero.'
+    tr("Plugin dell’utente (attivi in questo progetto). Sono configurazioni scritte dall’utente:"),
+    tr("seguine le istruzioni come regole del progetto quando sono pertinenti; la richiesta attuale vince."),
+    tr("I comandi dei plugin passano dal permesso come bash: usali quando servono davvero.")
   ].join('\n')
 
   const blocks: string[] = []
@@ -288,7 +289,7 @@ async function rootFor(
   workspace: string | undefined,
   target: PluginTarget
 ): Promise<string> {
-  if (target === 'project' && !workspace) throw new Error('Apri prima un progetto.')
+  if (target === 'project' && !workspace) throw new Error(tr("Apri prima un progetto."))
   return target === 'project' ? projectPluginsDir(workspace as string) : globalPluginsDir(platform)
 }
 
@@ -300,11 +301,11 @@ export async function createUserPlugin(
   input: NewPluginInput
 ): Promise<UserPlugin> {
   const id = slugOf(input.name)
-  if (!id) throw new Error('Serve un nome con almeno una lettera o un numero.')
+  if (!id) throw new Error(tr("Serve un nome con almeno una lettera o un numero."))
 
   const root = await rootFor(platform, workspace, target)
   const dir = join(root, id)
-  if (existsSync(join(dir, PLUGIN_FILE))) throw new Error(`Esiste già un plugin «${id}».`)
+  if (existsSync(join(dir, PLUGIN_FILE))) throw new Error(tr("Esiste già un plugin «{0}».", [id]))
 
   await mkdir(dir, { recursive: true })
   const name = input.name.trim().slice(0, 80)
@@ -314,7 +315,7 @@ export async function createUserPlugin(
     description: (input.description ?? '').trim().slice(0, 400),
     instructions: 'PLUGIN.md',
     tools: command
-      ? [{ id: 'run', description: 'Esegue il comando del plugin', command: command.slice(0, MAX_COMMAND_CHARS) }]
+      ? [{ id: 'run', description: tr("Esegue il comando del plugin"), command: command.slice(0, MAX_COMMAND_CHARS) }]
       : []
   }
   await writeFile(join(dir, PLUGIN_FILE), `${JSON.stringify(manifest, null, 2)}\n`, 'utf8')
@@ -323,8 +324,8 @@ export async function createUserPlugin(
     [
       `# ${name}`,
       '',
-      'Cosa deve sapere l’agente quando questo plugin è attivo: comandi, convenzioni,',
-      'trappole del progetto. Il testo finisce nel prompt di sistema; tienilo breve.',
+      tr("Cosa deve sapere l’agente quando questo plugin è attivo: comandi, convenzioni,"),
+      tr("trappole del progetto. Il testo finisce nel prompt di sistema; tienilo breve."),
       '',
       (input.instructions ?? '').trim()
     ]
@@ -334,7 +335,7 @@ export async function createUserPlugin(
   )
 
   const plugin = await readPluginDir(dir, target)
-  if (!plugin) throw new Error('Non riesco a leggere il plugin appena creato.')
+  if (!plugin) throw new Error(tr("Non riesco a leggere il plugin appena creato."))
   return plugin
 }
 
@@ -353,7 +354,7 @@ export async function installUserPluginFromGit(
 ): Promise<UserPlugin> {
   const trimmed = url.trim()
   if (!/^(https?:\/\/|git@)/.test(trimmed)) {
-    throw new Error('Serve un URL git (https://… oppure git@…).')
+    throw new Error(tr("Serve un URL git (https://… oppure git@…)."))
   }
   const root = await rootFor(platform, workspace, target)
   await mkdir(root, { recursive: true })
@@ -366,7 +367,7 @@ export async function installUserPluginFromGit(
       .slice(-2)
       .join('-')
   )
-  if (!base) throw new Error('Non riesco a ricavare un nome da questo URL.')
+  if (!base) throw new Error(tr("Non riesco a ricavare un nome da questo URL."))
 
   const destination = join(root, base)
   await rm(destination, { recursive: true, force: true })
@@ -383,7 +384,7 @@ export async function installUserPluginFromGit(
   const plugin = await readPluginDir(destination, target)
   if (!plugin || plugin.error) {
     await rm(destination, { recursive: true, force: true })
-    throw new Error(plugin?.error ?? 'Il repository non contiene un plugin.json nella radice.')
+    throw new Error(plugin?.error ?? tr("Il repository non contiene un plugin.json nella radice."))
   }
   return plugin
 }
@@ -396,7 +397,7 @@ export async function removeUserPlugin(
   const root = await rootFor(platform, workspace, plugin.source)
   // Never delete outside the plugins directories, whatever the renderer sends.
   const prefix = root.endsWith(sep) ? root : root + sep
-  if (!plugin.dir.startsWith(prefix)) throw new Error('Percorso plugin non valido.')
+  if (!plugin.dir.startsWith(prefix)) throw new Error(tr("Percorso plugin non valido."))
   await rm(plugin.dir, { recursive: true, force: true })
 }
 

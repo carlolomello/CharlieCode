@@ -20,6 +20,12 @@ No Apple Developer ID and no code signing certificate, so both platforms warn on
 3. A router collapses to a single entry — **Automatico (il router sceglie il modello)** — and picks per request. Tick *mostra tutti i modelli del router* to choose by hand.
 4. Open a project, then ask. **Plan** explores and reports; **Build** writes, always with a diff and a permission prompt.
 
+## Changes in 0.3.4
+
+- **English by default, Italiano on request:** all UI, setup wizard, settings, native menu and agent messages now come in English by default; the setup wizard and **Settings → Language** let you switch to Italiano and back.
+- **Translated engine and main process:** engine prompts, tool messages, permission descriptions, CLI errors and main-process dialogs use the shared dictionary (`src/shared/translations.json`), with the chosen language synced from config.
+- **README cleanup:** mixed Italian/English terms are unified to English.
+
 ## Changes in 0.3.3
 
 - **Conferma prima di eliminare una squadra:** elimina squadra dal wizard e da Impostazioni → Progetto ora apre un dialogo nell’app con «Annulla» preimpostato; un clic accidentale non cancella più nulla. Il vecchio `window.confirm` non è affidabile nella finestra in sandbox.

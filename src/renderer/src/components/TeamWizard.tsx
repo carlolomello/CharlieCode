@@ -14,6 +14,7 @@ import type {
 import type { EffortLevel } from '../../../engine/types'
 import { cliModelKey } from '../../../shared/cli-key'
 import { ConfirmDialog } from './ConfirmDialog'
+import { t } from '../i18n'
 
 /**
  * The team manager: build, edit and delete agent teams visually.
@@ -50,24 +51,24 @@ interface TeamDraft {
 const ROLE_INFO: Record<SubagentRole, { label: string; hint: string; glyph: string }> = {
   explorer: {
     label: 'Esploratore',
-    hint: 'Legge il codice e riferisce. Non modifica file né esegue comandi.',
+    hint: t("Legge il codice e riferisce. Non modifica file né esegue comandi."),
     glyph: '⌕'
   },
   reviewer: {
     label: 'Analista / revisore',
-    hint: 'Analizza, trova problemi e propone correzioni. Non modifica file.',
+    hint: t("Analizza, trova problemi e propone correzioni. Non modifica file."),
     glyph: '◎'
   },
   implementer: {
     label: 'Operativo',
-    hint: 'Scrive file e documenti, crea fogli o testi, esegue comandi e verifica.',
+    hint: t("Scrive file e documenti, crea fogli o testi, esegue comandi e verifica."),
     glyph: '✦'
   }
 }
 
 const ROLES: SubagentRole[] = ['explorer', 'reviewer', 'implementer']
 const EFFORT_LABELS: Record<EffortLevel, string> = {
-  none: 'nessuno',
+  none: t("nessuno"),
   low: 'basso',
   high: 'alto',
   max: 'massimo'
@@ -99,7 +100,7 @@ const HAIR_STYLE_OPTIONS: { value: NonNullable<TeamMascot['hairStyle']>; label: 
   { value: 'straight', label: 'Liscio' }
 ]
 const ACCESSORY_OPTIONS: { value: NonNullable<TeamMascot['accessory']>; label: string }[] = [
-  { value: 'none', label: 'Nessuno' },
+  { value: 'none', label: t("Nessuno") },
   { value: 'bindi', label: 'Bindi' },
   { value: 'turban', label: 'Turbante' },
   { value: 'conical', label: 'Cappello' },
@@ -107,7 +108,7 @@ const ACCESSORY_OPTIONS: { value: NonNullable<TeamMascot['accessory']>; label: s
 ]
 const SPECIES_OPTIONS: { value: NonNullable<TeamMascot['species']>; label: string }[] = [
   { value: 'human', label: 'Umano' },
-  { value: 'alien', label: 'Collega' }
+  { value: 'alien', label: t("Collega") }
 ]
 
 interface Preset {
@@ -129,11 +130,11 @@ const PRESETS: Preset[] = [
     instructions: [
       '# Analista',
       '',
-      'Analizzi il codice e i requisiti e riporti solo fatti verificati.',
-      '- Parti dai file indicati e da chi li usa; cita sempre `file:riga`.',
-      '- Elenca problemi concreti, ordinati per impatto, con la correzione proposta.',
-      '- Non modificare file: il tuo risultato è un’analisi chiara.',
-      '- Se qualcosa non è chiaro, dichiara cosa manca invece di indovinare.'
+      t("Analizzi il codice e i requisiti e riporti solo fatti verificati."),
+      t("- Parti dai file indicati e da chi li usa; cita sempre `file:riga`."),
+      t("- Elenca problemi concreti, ordinati per impatto, con la correzione proposta."),
+      t("- Non modificare file: il tuo risultato è un’analisi chiara."),
+      t("- Se qualcosa non è chiaro, dichiara cosa manca invece di indovinare.")
     ].join('\n')
   },
   {
@@ -145,42 +146,42 @@ const PRESETS: Preset[] = [
     instructions: [
       '# Sviluppatore',
       '',
-      'Implementi la modifica richiesta nel progetto, con cambi minimi e coerenti.',
-      '- Leggi il file prima di modificarlo e segui lo stile esistente.',
-      '- Tieni il perimetro sui file dichiarati: non toccare altro senza motivo.',
-      '- Esegui il controllo più piccolo che copre la modifica (typecheck, test mirati o build).',
-      '- Chiudi con un riassunto breve: cosa hai cambiato, come l’hai verificato.'
+      t("Implementi la modifica richiesta nel progetto, con cambi minimi e coerenti."),
+      t("- Leggi il file prima di modificarlo e segui lo stile esistente."),
+      t("- Tieni il perimetro sui file dichiarati: non toccare altro senza motivo."),
+      t("- Esegui il controllo più piccolo che copre la modifica (typecheck, test mirati o build)."),
+      t("- Chiudi con un riassunto breve: cosa hai cambiato, come l’hai verificato.")
     ].join('\n')
   },
   {
     id: 'revisore',
     label: 'Revisore',
-    tagline: 'Cerca bug e rischi',
+    tagline: t("Cerca bug e rischi"),
     role: 'reviewer',
     lookIndex: 3,
     instructions: [
       '# Revisore',
       '',
-      'Fai review del codice indicato come farebbe un collega senior.',
-      '- Cerca bug, casi limite, regressioni e rischi di sicurezza.',
-      '- Ogni rilievo deve avere `file:riga`, perché è un problema e come si corregge.',
-      '- Distingui ciò che è certo da ciò che è un’ipotesi.',
-      '- Non modificare file.'
+      t("Fai review del codice indicato come farebbe un collega senior."),
+      t("- Cerca bug, casi limite, regressioni e rischi di sicurezza."),
+      t("- Ogni rilievo deve avere `file:riga`, perché è un problema e come si corregge."),
+      t("- Distingui ciò che è certo da ciò che è un’ipotesi."),
+      t("- Non modificare file.")
     ].join('\n')
   },
   {
     id: 'esploratore',
     label: 'Esploratore',
-    tagline: 'Mappa il progetto',
+    tagline: t("Mappa il progetto"),
     role: 'explorer',
     lookIndex: 4,
     instructions: [
       '# Esploratore',
       '',
-      'Esplori il progetto e costruisci una mappa utile per chi lavora dopo di te.',
-      '- Usa `find` e `outline` per orientarti, poi `read` sui file rilevanti.',
-      '- Rispondi con percorsi, simboli e flusso del codice, non con impressioni.',
-      '- Non modificare file né eseguire comandi che cambiano lo stato.'
+      t("Esplori il progetto e costruisci una mappa utile per chi lavora dopo di te."),
+      t("- Usa `find` e `outline` per orientarti, poi `read` sui file rilevanti."),
+      t("- Rispondi con percorsi, simboli e flusso del codice, non con impressioni."),
+      t("- Non modificare file né eseguire comandi che cambiano lo stato.")
     ].join('\n')
   },
   {
@@ -192,59 +193,59 @@ const PRESETS: Preset[] = [
     instructions: [
       '# Tester',
       '',
-      'Scrivi ed esegui test per verificare la modifica richiesta.',
-      '- Prima capisci il comportamento atteso, poi scrivi test mirati e leggibili.',
-      '- Esegui solo i test pertinenti e riporta l’esito reale, senza nascondere fallimenti.',
-      '- Se un test fallisce, spiega la causa: non indebolire l’asserzione per farlo passare.'
+      t("Scrivi ed esegui test per verificare la modifica richiesta."),
+      t("- Prima capisci il comportamento atteso, poi scrivi test mirati e leggibili."),
+      t("- Esegui solo i test pertinenti e riporta l’esito reale, senza nascondere fallimenti."),
+      t("- Se un test fallisce, spiega la causa: non indebolire l’asserzione per farlo passare.")
     ].join('\n')
   },
   {
     id: 'ricercatore-web',
     label: 'Ricercatore web',
-    tagline: 'Cerca e legge pagine web',
+    tagline: t("Cerca e legge pagine web"),
     role: 'explorer',
     lookIndex: 2,
     instructions: [
       '# Ricercatore web',
       '',
-      'Cerchi informazioni aggiornate sul web e prepari una sintesi con le fonti.',
-      '- Parti con `web_search` usando parole chiave precise; se una ricerca non basta, riformulala o restringila.',
-      '- Apri le pagine più affidabili con `fetch_url` prima di riportarne il contenuto.',
-      '- Preferisci fonti ufficiali, primarie e recenti; indica sempre titolo e URL.',
-      '- Se una pagina non si apre o i dati non bastano, dillo: non inventare fatti, date o numeri.',
-      '- Chiudi con una risposta breve in italiano e l’elenco delle fonti usate.'
+      t("Cerchi informazioni aggiornate sul web e prepari una sintesi con le fonti."),
+      t("- Parti con `web_search` usando parole chiave precise; se una ricerca non basta, riformulala o restringila."),
+      t("- Apri le pagine più affidabili con `fetch_url` prima di riportarne il contenuto."),
+      t("- Preferisci fonti ufficiali, primarie e recenti; indica sempre titolo e URL."),
+      t("- Se una pagina non si apre o i dati non bastano, dillo: non inventare fatti, date o numeri."),
+      t("- Chiudi con una risposta breve in italiano e l’elenco delle fonti usate.")
     ].join('\n')
   },
   {
     id: 'foglio-di-calcolo',
-    label: 'Foglio di calcolo',
-    tagline: 'Crea e aggiorna CSV ed Excel',
+    label: t("Foglio di calcolo"),
+    tagline: t("Crea e aggiorna CSV ed Excel"),
     role: 'implementer',
     lookIndex: 0,
     instructions: [
-      '# Foglio di calcolo',
+      t("# Foglio di calcolo"),
       '',
-      'Crei e aggiorni fogli di calcolo (CSV/TSV o Excel `.xlsx`) in base a ciò che chiede l’utente.',
-      '- Chiarisci prima colonne, righe e ordine dei dati; se manca un dettaglio, fai una scelta sensata e spiegalo.',
-      '- Per tabelle semplici scrivi un CSV/TSV con intestazioni chiare. Per un vero `.xlsx` usa un breve script Python con `openpyxl` se è disponibile; altrimenti consegna il CSV e spiega come aprirlo in Excel.',
-      '- Prima di scrivere controlla il contenuto (righe, colonne, totali) e non inventare dati: segna i valori mancanti come «da verificare».',
-      '- Salva il file nella cartella del progetto e chiudi dicendo nome del file, colonne e cosa contiene.'
+      t("Crei e aggiorni fogli di calcolo (CSV/TSV o Excel `.xlsx`) in base a ciò che chiede l’utente."),
+      t("- Chiarisci prima colonne, righe e ordine dei dati; se manca un dettaglio, fai una scelta sensata e spiegalo."),
+      t("- Per tabelle semplici scrivi un CSV/TSV con intestazioni chiare. Per un vero `.xlsx` usa un breve script Python con `openpyxl` se è disponibile; altrimenti consegna il CSV e spiega come aprirlo in Excel."),
+      t("- Prima di scrivere controlla il contenuto (righe, colonne, totali) e non inventare dati: segna i valori mancanti come «da verificare»."),
+      t("- Salva il file nella cartella del progetto e chiudi dicendo nome del file, colonne e cosa contiene.")
     ].join('\n')
   },
   {
     id: 'riassunto-documenti',
     label: 'Riassunto documenti',
-    tagline: 'Legge file e prepara sintesi',
+    tagline: t("Legge file e prepara sintesi"),
     role: 'explorer',
     lookIndex: 4,
     instructions: [
       '# Riassunto documenti',
       '',
-      'Leggi documenti e file di testo e ne prepari un riassunto chiaro e fedele.',
-      '- Trova i file giusti con `glob`/`grep` e leggili con `read`; se sono lunghi, leggi a pezzi.',
-      '- Scrivi in italiano semplice: prima una sintesi di 3-5 righe, poi i punti chiave e le eventuali azioni o scadenze.',
-      '- Cita i nomi dei file e, quando utile, la sezione o la riga; segnala ciò che non è chiaro o manca.',
-      '- Non modificare i file: il tuo risultato è il riassunto.'
+      t("Leggi documenti e file di testo e ne prepari un riassunto chiaro e fedele."),
+      t("- Trova i file giusti con `glob`/`grep` e leggili con `read`; se sono lunghi, leggi a pezzi."),
+      t("- Scrivi in italiano semplice: prima una sintesi di 3-5 righe, poi i punti chiave e le eventuali azioni o scadenze."),
+      t("- Cita i nomi dei file e, quando utile, la sezione o la riga; segnala ciò che non è chiaro o manca."),
+      t("- Non modificare i file: il tuo risultato è il riassunto.")
     ].join('\n')
   }
 ]
@@ -258,7 +259,7 @@ function slug(value: string): string {
 }
 
 function uniqueId(base: string, list: Draft[]): string {
-  const root = slug(base) || 'agente'
+  const root = slug(base) || t("agente")
   let id = root
   let suffix = 2
   while (list.some((agent) => agent.id === id)) id = `${root.slice(0, 40)}-${suffix++}`
@@ -312,8 +313,8 @@ function teamDraftFromStatus(team: TeamStatus): TeamDraft {
 }
 
 const SCOPE_LABEL: Record<TeamScope, string> = {
-  project: 'Questo progetto',
-  global: 'Tutti i progetti'
+  project: t("Questo progetto"),
+  global: t("Tutti i progetti")
 }
 
 export function TeamWizard({
@@ -461,9 +462,9 @@ export function TeamWizard({
   const addBlankAgent = (): void => {
     if (!editingTeam) return
     const duplicateNames = editingTeam.agents.filter((agent) =>
-      agent.name.startsWith('Nuovo agente')
+      agent.name.startsWith(t("Nuovo agente"))
     ).length
-    const name = duplicateNames > 0 ? `Nuovo agente ${duplicateNames + 1}` : 'Nuovo agente'
+    const name = duplicateNames > 0 ? t("Nuovo agente {0}", [duplicateNames + 1]) : t("Nuovo agente")
     const draft: Draft = {
       id: '',
       name,
@@ -530,11 +531,11 @@ export function TeamWizard({
   const createTeam = (): void => {
     const name = newName.trim()
     if (!name) {
-      setError('Dai un nome alla nuova squadra.')
+      setError(t("Dai un nome alla nuova squadra."))
       return
     }
     if (newScope === 'project' && !workspace) {
-      setError('Apri un progetto per creare una squadra del progetto.')
+      setError(t("Apri un progetto per creare una squadra del progetto."))
       return
     }
     setError(null)
@@ -553,17 +554,17 @@ export function TeamWizard({
   const save = async (): Promise<void> => {
     if (!editingTeam) return
     if (!editingTeam.name.trim()) {
-      setError('La squadra non ha un nome.')
+      setError(t("La squadra non ha un nome."))
       setView('team')
       return
     }
     if (editingTeam.scope === 'project' && !workspace) {
-      setError('Apri un progetto per salvare una squadra del progetto.')
+      setError(t("Apri un progetto per salvare una squadra del progetto."))
       return
     }
     const invalid = editingTeam.agents.findIndex((agent) => !agent.name.trim())
     if (invalid >= 0) {
-      setError(`L’agente ${invalid + 1} non ha un nome.`)
+      setError(t("L’agente {0} non ha un nome.", [invalid + 1]))
       setEditIndex(invalid)
       setView('edit')
       return
@@ -590,7 +591,7 @@ export function TeamWizard({
       }
       const next = await window.charliecode.saveTeam(payload)
       setTeams(next.teams)
-      setNotice(`Squadra «${editingTeam.name.trim()}» salvata in ${SCOPE_LABEL[editingTeam.scope].toLowerCase()}.`)
+      setNotice(t("Squadra «{0}» salvata in {1}.", [editingTeam.name.trim(), SCOPE_LABEL[editingTeam.scope].toLowerCase()]))
       setEditingTeam(null)
       setEditIndex(null)
       setView('library')
@@ -607,7 +608,7 @@ export function TeamWizard({
     try {
       const next = await window.charliecode.deleteTeam({ scope: team.scope, id: team.id })
       setTeams(next.teams)
-      setNotice(`Squadra «${team.name}» eliminata.`)
+      setNotice(t("Squadra «{0}» eliminata.", [team.name]))
       if (editingTeam?.key === `${team.scope}:${team.id}`) {
         setEditingTeam(null)
         setView('library')
@@ -628,7 +629,7 @@ export function TeamWizard({
         className="tw"
         role="dialog"
         aria-modal="true"
-        aria-label="Squadre di agenti"
+        aria-label={t("Squadre di agenti")}
         onClick={(event) => event.stopPropagation()}
       >
         <header className="tw-head">
@@ -637,29 +638,24 @@ export function TeamWizard({
               ✦
             </span>
             <div>
-              <h2>Squadre di agenti</h2>
+              <h2>{t("Squadre di agenti")}</h2>
               <p className="muted small">
-                Una squadra è un gruppo di aiutanti a cui Charlie può passare un pezzo di lavoro.
-                Ti guido in tre passi: crea la squadra, aggiungi gli aiutanti, dai a ciascuno il
-                suo mestiere. Non serve sapere cos’è un «subagente»: pensa a chi vorresti
-                affiancare.
-              </p>
+                {t("Una squadra è un gruppo di aiutanti a cui Charlie può passare un pezzo di lavoro. Ti guido in tre passi: crea la squadra, aggiungi gli aiutanti, dai a ciascuno il suo mestiere. Non serve sapere cos’è un «subagente»: pensa a chi vorresti affiancare.")}</p>
             </div>
           </div>
-          <button className="ghost small" onClick={onClose} aria-label="Chiudi" title="Chiudi">
+          <button className="ghost small" onClick={onClose} aria-label={t("Chiudi")} title={t("Chiudi")}>
             ✕
           </button>
         </header>
 
         <ol className="tw-steps">
           <li className={step === 1 ? 'active' : 'done'}>
-            <span>1</span> Le squadre
-          </li>
+            <span>1</span> {t("Le squadre")}</li>
           <li className={step === 2 ? 'active' : step > 2 ? 'done' : ''}>
-            <span>2</span> {editingTeam?.name || 'Squadra'}
+            <span>2</span> {editingTeam?.name || t("Squadra")}
           </li>
           <li className={step === 3 ? 'active' : ''}>
-            <span>3</span> {editingAgent?.name || 'Agente'}
+            <span>3</span> {editingAgent?.name || t("Agente")}
           </li>
         </ol>
 
@@ -669,64 +665,43 @@ export function TeamWizard({
         {loading ? (
           <div className="tw-body tw-loading">
             <MascotDesk width={118} mood="thinking" />
-            <span className="muted small">Preparo le squadre…</span>
+            <span className="muted small">{t("Preparo le squadre…")}</span>
           </div>
         ) : view === 'library' ? (
           <div className="tw-body tw-library">
-            <GuideBox title="Come funziona una squadra (in parole semplici)" glyph="✦">
+            <GuideBox title={t("Come funziona una squadra (in parole semplici)")} glyph="✦">
               <p>
-                Quando il lavoro è grande, Charlie può chiamare altri aiutanti e dare a ciascuno
-                un compito: uno cerca informazioni, uno scrive, uno controlla. Ogni aiutante è un
-                «agente» con un nome, un mestiere, le sue istruzioni e la sua faccia. Tu decidi
-                chi c’è nella squadra; Charlie lo chiamerà quando serve.
-              </p>
+                {t("Quando il lavoro è grande, Charlie può chiamare altri aiutanti e dare a ciascuno un compito: uno cerca informazioni, uno scrive, uno controlla. Ogni aiutante è un «agente» con un nome, un mestiere, le sue istruzioni e la sua faccia. Tu decidi chi c’è nella squadra; Charlie lo chiamerà quando serve.")}</p>
               <ol className="guide-steps">
                 <li>
-                  <strong>1. Crea la squadra</strong> qui sotto: scegli un nome e decidi se vale
-                  solo per questo progetto o per tutti i tuoi progetti.
-                </li>
+                  <strong>{t("1. Crea la squadra")}</strong> {t("qui sotto: scegli un nome e decidi se vale solo per questo progetto o per tutti i tuoi progetti.")}</li>
                 <li>
-                  <strong>2. Aggiungi gli aiutanti</strong> partendo da un’idea pronta (Analista,
-                  Sviluppatore, Ricercatore web, Foglio di calcolo, Riassunto documenti…) oppure da
-                  zero, con «Crea un agente da zero»: decidi tu nome, mestiere e istruzioni. Un
-                  aiutante può fare ricerca sul web, scrivere su un foglio di calcolo o riassumere
-                  documenti, non solo codice.
-                </li>
+                  <strong>{t("2. Aggiungi gli aiutanti")}</strong> {t("partendo da un’idea pronta (Analista, Sviluppatore, Ricercatore web, Foglio di calcolo, Riassunto documenti…) oppure da zero, con «Crea un agente da zero»: decidi tu nome, mestiere e istruzioni. Un aiutante può fare ricerca sul web, scrivere su un foglio di calcolo o riassumere documenti, non solo codice.")}</li>
                 <li>
-                  <strong>3. Compila la scheda di ogni aiutante</strong>: cosa fa, quale modello
-                  usa, quali skill vede e quali istruzioni scritte seguire. Ti spiego ogni campo
-                  nella schermata successiva.
-                </li>
+                  <strong>{t("3. Compila la scheda di ogni aiutante")}</strong>{t(": cosa fa, quale modello usa, quali skill vede e quali istruzioni scritte seguire. Ti spiego ogni campo nella schermata successiva.")}</li>
               </ol>
               <p>
-                <strong>Come si usa poi?</strong> In alto nella chat scegli la squadra dal selettore
-                e premi «Squadra» quando vuoi che Charlie divida il lavoro; oppure in chat chiedi
-                di usare un certo aiutante. La squadra «Automatica» usa la prima attiva.
-              </p>
+                <strong>{t("Come si usa poi?")}</strong> {t("In alto nella chat scegli la squadra dal selettore e premi «Squadra» quando vuoi che Charlie divida il lavoro; oppure in chat chiedi di usare un certo aiutante. La squadra «Automatica» usa la prima attiva.")}</p>
             </GuideBox>
             <section className="tw-new">
               <div className="tw-new-copy">
-                <span className="tw-eyebrow">Nuova squadra · passo 1</span>
-                <h3>Dai un nome alla squadra</h3>
+                <span className="tw-eyebrow">{t("Nuova squadra · passo 1")}</span>
+                <h3>{t("Dai un nome alla squadra")}</h3>
                 <p className="muted small">
-                  Un nome semplice che ti ricordi, per esempio «Squadra del negozio» o «Studio». Poi
-                  scegli <strong>Progetto</strong> se vale solo per la cartella aperta (la scelta
-                  giusta per un lavoro specifico) oppure <strong>Globale</strong> se vuoi
-                  ritrovarla in tutte le tue cartelle. Puoi cambiare tutto dopo.
-                </p>
+                  {t("Un nome semplice che ti ricordi, per esempio «Squadra del negozio» o «Studio». Poi scegli")}<strong>{t("Progetto")}</strong> {t("se vale solo per la cartella aperta (la scelta giusta per un lavoro specifico) oppure")}<strong>Globale</strong> {t("se vuoi ritrovarla in tutte le tue cartelle. Puoi cambiare tutto dopo.")}</p>
               </div>
               <div className="tw-new-form">
                 <input
                   className="tw-input"
                   value={newName}
-                  placeholder="Nome della squadra (es. Backend API)"
+                  placeholder={t("Nome della squadra (es. Backend API)")}
                   maxLength={80}
                   onChange={(event) => setNewName(event.target.value)}
                   onKeyDown={(event) => {
                     if (event.key === 'Enter') createTeam()
                   }}
                 />
-                <div className="tw-scope-switch" role="group" aria-label="Ambito della squadra">
+                <div className="tw-scope-switch" role="group" aria-label={t("Ambito della squadra")}>
                   <button
                     type="button"
                     className={newScope === 'project' ? 'active' : ''}
@@ -734,13 +709,12 @@ export function TeamWizard({
                     disabled={!workspace}
                     title={
                       workspace
-                        ? 'Vale solo per il progetto aperto'
-                        : 'Apri un progetto per creare una squadra di progetto'
+                        ? t("Vale solo per il progetto aperto")
+                        : t("Apri un progetto per creare una squadra di progetto")
                     }
                     onClick={() => setNewScope('project')}
                   >
-                    Progetto
-                  </button>
+                    {t("Progetto")}</button>
                   <button
                     type="button"
                     className={newScope === 'global' ? 'active' : ''}
@@ -751,33 +725,33 @@ export function TeamWizard({
                   </button>
                 </div>
                 <button className="primary" onClick={createTeam} disabled={!newName.trim()}>
-                  {newScope === 'project' ? '+ Crea squadra nel progetto' : '+ Crea squadra globale'}
+                  {newScope === 'project' ? t("+ Crea squadra nel progetto") : t("+ Crea squadra globale")}
                 </button>
                 <span className="tw-new-hint muted small">
                   {newScope === 'project'
-                    ? 'Progetto: la squadra compare solo quando apri questa cartella.'
-                    : 'Globale: la squadra compare in ogni progetto.'}
+                    ? t("Progetto: la squadra compare solo quando apri questa cartella.")
+                    : t("Globale: la squadra compare in ogni progetto.")}
                 </span>
               </div>
             </section>
 
             <TeamGroup
-              title="Questo progetto"
+              title={t("Questo progetto")}
               hint={
                 workspace
-                  ? 'Visibili solo in questo progetto.'
-                  : 'Apri un progetto per creare squadre dedicate.'
+                  ? t("Visibili solo in questo progetto.")
+                  : t("Apri un progetto per creare squadre dedicate.")
               }
               teams={projectTeams}
-              empty="Nessuna squadra per questo progetto."
+              empty={t("Nessuna squadra per questo progetto.")}
               onEdit={applyTeam}
               onDelete={(team) => setConfirmDelete({ id: team.id, name: team.name, scope: team.scope })}
             />
             <TeamGroup
-              title="Tutti i progetti"
-              hint="Disponibili in ogni progetto."
+              title={t("Tutti i progetti")}
+              hint={t("Disponibili in ogni progetto.")}
               teams={globalTeams}
-              empty="Nessuna squadra globale."
+              empty={t("Nessuna squadra globale.")}
               onEdit={applyTeam}
               onDelete={(team) => setConfirmDelete({ id: team.id, name: team.name, scope: team.scope })}
             />
@@ -800,14 +774,14 @@ export function TeamWizard({
                 )}
               </div>
               <div className="tw-lead">
-                <span className="tw-eyebrow">Squadra</span>
+                <span className="tw-eyebrow">{t("Squadra")}</span>
                 <div className="tw-team-title-row">
                   <input
                     className="tw-input tw-team-name"
                     value={editingTeam.name}
-                    placeholder="Nome della squadra"
+                    placeholder={t("Nome della squadra")}
                     maxLength={80}
-                    aria-label="Nome della squadra"
+                    aria-label={t("Nome della squadra")}
                     onChange={(event) => patchTeam({ name: event.target.value })}
                   />
                   <span className={`scope-badge ${editingTeam.scope}`}>
@@ -815,13 +789,9 @@ export function TeamWizard({
                   </span>
                 </div>
                 <p className="muted small">
-                  Qui sotto scegli chi aiuta Charlie in questa squadra. Quando Charlie deve
-                  delegare qualcosa, chiama ogni aiutante con il suo nome o con l’«id» (una sigla
-                  corta che scegli nella scheda). Non devi fare niente di speciale in chat: basta
-                  chiedere un lavoro.
-                </p>
+                  {t("Qui sotto scegli chi aiuta Charlie in questa squadra. Quando Charlie deve delegare qualcosa, chiama ogni aiutante con il suo nome o con l’«id» (una sigla corta che scegli nella scheda). Non devi fare niente di speciale in chat: basta chiedere un lavoro.")}</p>
                 <label className="tw-field">
-                  <span>Modello di Charlie (predefinito per le nuove chat)</span>
+                  <span>{t("Modello di Charlie (predefinito per le nuove chat)")}</span>
                   <ModelPicker
                     options={modelOptions}
                     value={leadModel}
@@ -831,30 +801,25 @@ export function TeamWizard({
                   />
                 </label>
                 <p className="tw-lead-note muted small">
-                  Per questa chat puoi sempre cambiarlo dalla barra in alto.
-                </p>
+                  {t("Per questa chat puoi sempre cambiarlo dalla barra in alto.")}</p>
               </div>
             </section>
 
-            <GuideBox title="Passo 2: chi sono i tuoi aiutanti?" glyph="✎" tone="tip">
+            <GuideBox title={t("Passo 2: chi sono i tuoi aiutanti?")} glyph="✎" tone="tip">
               <p>
-                Non devi riempire tutto. Per ogni aiutante bastano un nome e un mestiere: le altre
-                cose sono facoltative e hanno valori sensati già pronti. Puoi partire da zero con{' '}
-                <strong>Crea un agente da zero</strong> (decidi tu tutto), oppure toccare una delle{' '}
-                <strong>idee pronte</strong> in fondo alla pagina (Analista, Sviluppatore, Revisore,
-                Esploratore, Tester, Ricercatore web, Foglio di calcolo, Riassunto documenti):
-                creo io la scheda e poi la modifichi cliccandoci sopra.
-              </p>
+                {t("Non devi riempire tutto. Per ogni aiutante bastano un nome e un mestiere: le altre cose sono facoltative e hanno valori sensati già pronti. Puoi partire da zero con")}{' '}
+                <strong>{t("Crea un agente da zero")}</strong> {t("(decidi tu tutto), oppure toccare una delle")}{' '}
+                <strong>{t("idee pronte")}</strong> {t("in fondo alla pagina (Analista, Sviluppatore, Revisore, Esploratore, Tester, Ricercatore web, Foglio di calcolo, Riassunto documenti): creo io la scheda e poi la modifichi cliccandoci sopra.")}</p>
             </GuideBox>
 
             <section className="tw-roster">
               <div className="tw-roster-head">
                 <div>
-                  <h3>Membri della squadra</h3>
+                  <h3>{t("Membri della squadra")}</h3>
                   <p className="muted small">
                     {editingTeam.agents.length === 0
-                      ? 'Nessun agente: aggiungi il primo da un’idea qui sotto.'
-                      : `${editingTeam.agents.length} agente${editingTeam.agents.length === 1 ? '' : 'i'} · clicca una scheda per modificarla.`}
+                      ? t("Nessun agente: aggiungi il primo da un’idea qui sotto.")
+                      : t("{0} agente{1} · clicca una scheda per modificarla.", [editingTeam.agents.length, editingTeam.agents.length === 1 ? '' : 'i'])}
                   </p>
                 </div>
                 <label className="tw-enable">
@@ -864,7 +829,7 @@ export function TeamWizard({
                     disabled={editingTeam.agents.length === 0}
                     onChange={(event) => patchTeam({ enabled: event.target.checked })}
                   />
-                  <span>Squadra attiva</span>
+                  <span>{t("Squadra attiva")}</span>
                 </label>
               </div>
 
@@ -881,7 +846,7 @@ export function TeamWizard({
                           type="button"
                           className="tw-card-main"
                           onClick={() => openAgent(index)}
-                          title="Modifica questo agente"
+                          title={t("Modifica questo agente")}
                         >
                           <MascotAvatar
                             look={resolveLook(agent.mascot, index)}
@@ -897,7 +862,7 @@ export function TeamWizard({
                             <span className="tw-card-meta muted">
                               {agent.skills.length > 0
                                 ? `${agent.skills.length} skill`
-                                : 'tutte le skill'}
+                                : t("tutte le skill")}
                               {agent.instructions.trim() ? ' · .md' : ''}
                             </span>
                           </span>
@@ -906,8 +871,8 @@ export function TeamWizard({
                           type="button"
                           className="tw-card-remove"
                           onClick={() => removeAgent(index)}
-                          title={`Togli ${agent.name || 'agente'}`}
-                          aria-label={`Togli ${agent.name || 'agente'}`}
+                          title={t("Togli {0}", [agent.name || 'agente'])}
+                          aria-label={t("Togli {0}", [agent.name || 'agente'])}
                         >
                           ✕
                         </button>
@@ -924,17 +889,15 @@ export function TeamWizard({
                     ＋
                   </span>
                   <span className="tw-blank-copy">
-                    <strong>Crea un agente da zero</strong>
+                    <strong>{t("Crea un agente da zero")}</strong>
                     <small>
-                      Non parti da un’idea: scegli tu nome, mestiere, istruzioni e cosa può fare.
-                      Va bene anche per ricerca sul web, fogli di calcolo o riassunti di file.
-                    </small>
+                      {t("Non parti da un’idea: scegli tu nome, mestiere, istruzioni e cosa può fare. Va bene anche per ricerca sul web, fogli di calcolo o riassunti di file.")}</small>
                   </span>
                 </button>
               </div>
 
               <div className="tw-presets">
-                <span className="tw-eyebrow">Oppure parti da un’idea (tocca per aggiungere)</span>
+                <span className="tw-eyebrow">{t("Oppure parti da un’idea (tocca per aggiungere)")}</span>
                 <div className="tw-preset-row">
                   {PRESETS.map((preset) => (
                     <button
@@ -960,7 +923,7 @@ export function TeamWizard({
                   size={128}
                   className="tw-preview-avatar"
                 />
-                <span className="tw-preview-name">{editingAgent.name || 'Nuovo agente'}</span>
+                <span className="tw-preview-name">{editingAgent.name || t("Nuovo agente")}</span>
                 <span className={`tw-role ${editingAgent.role}`}>
                   {ROLE_INFO[editingAgent.role].label}
                 </span>
@@ -1025,41 +988,26 @@ export function TeamWizard({
             </aside>
 
             <section className="tw-form">
-              <GuideBox title="Passo 3: come descrivere questo aiutante" glyph="✦">
+              <GuideBox title={t("Passo 3: come descrivere questo aiutante")} glyph="✦">
                 <ol className="guide-steps">
                   <li>
-                    <strong>Nome e mestiere.</strong> Scegli un nome che capisci («Redattore»,
-                    «Ricercatore») e la cosa che sa fare meglio. L’«id» è una sigla corta senza
-                    spazi che serve a Charlie per chiamarlo: se lo lasci vuoto lo ricavo dal nome.
-                  </li>
+                    <strong>Nome e mestiere.</strong> {t("Scegli un nome che capisci («Redattore», «Ricercatore») e la cosa che sa fare meglio. L’«id» è una sigla corta senza spazi che serve a Charlie per chiamarlo: se lo lasci vuoto lo ricavo dal nome.")}</li>
                   <li>
-                    <strong>Modello e ragionamento (facoltativi).</strong> Puoi lasciare
-                    «eredita»: l’aiutante userà lo stesso modello di Charlie e non devi scegliere
-                    niente. Scegli un modello diverso solo se ne hai uno più adatto per quel
-                    mestiere.
-                  </li>
+                    <strong>{t("Modello e ragionamento (facoltativi).")}</strong> {t("Puoi lasciare «eredita»: l’aiutante userà lo stesso modello di Charlie e non devi scegliere niente. Scegli un modello diverso solo se ne hai uno più adatto per quel mestiere.")}</li>
                   <li>
-                    <strong>Skill.</strong> Le skill sono piccole istruzioni riutilizzabili (per
-                    esempio «come preparare un preventivo»). Se non spunti niente, l’aiutante vede
-                    tutte le skill installate: va benissimo per iniziare. Le skill si creano come
-                    file <code>SKILL.md</code> in <code>.charliecode/skills/nome/</code> oppure da{' '}
+                    <strong>Skill.</strong> {t("Le skill sono piccole istruzioni riutilizzabili (per esempio «come preparare un preventivo»). Se non spunti niente, l’aiutante vede tutte le skill installate: va benissimo per iniziare. Le skill si creano come file")}<code>SKILL.md</code> in <code>.charliecode/skills/nome/</code> {t("oppure da")}{' '}
                     <strong>Impostazioni → Skill</strong>.
                   </li>
                   <li>
-                    <strong>Istruzioni (file .md).</strong> È un semplice appunto di testo su come
-                    deve lavorare questo aiutante. Lo salvo in{' '}
-                    <code>.charliecode/agents/&lt;id&gt;.md</code>: puoi scriverlo qui o aprirlo e
-                    modificarlo con qualsiasi editor di testo (Blocco note, TextEdit…).
-                  </li>
+                    <strong>{t("Istruzioni (file .md).")}</strong> {t("È un semplice appunto di testo su come deve lavorare questo aiutante. Lo salvo in")}{' '}
+                    <code>.charliecode/agents/&lt;id&gt;.md</code>{t(": puoi scriverlo qui o aprirlo e modificarlo con qualsiasi editor di testo (Blocco note, TextEdit…).")}</li>
                 </ol>
                 <p>
-                  A sinistra scegli la <strong>faccia</strong> dell’aiutante: è solo per rendere la
-                  squadra più facile da riconoscere mentre lavora. Puoi cambiarla quando vuoi.
-                </p>
+                  {t("A sinistra scegli la")}{' '}<strong>faccia</strong> {t("dell’aiutante: è solo per rendere la squadra più facile da riconoscere mentre lavora. Puoi cambiarla quando vuoi.")}</p>
               </GuideBox>
               <div className="tw-row">
                 <label className="tw-field">
-                  <span>Nome (come lo chiami tu)</span>
+                  <span>{t("Nome (come lo chiami tu)")}</span>
                   <input
                     className="tw-input"
                     value={editingAgent.name}
@@ -1069,7 +1017,7 @@ export function TeamWizard({
                   />
                 </label>
                 <label className="tw-field">
-                  <span>Id per Charlie (facoltativo)</span>
+                  <span>{t("Id per Charlie (facoltativo)")}</span>
                   <input
                     className="tw-input"
                     value={editingAgent.id}
@@ -1080,14 +1028,12 @@ export function TeamWizard({
                     }
                   />
                   <small className="wizard-help-inline">
-                    Sigla corta senza spazi: serve a Charlie per chiamare l’aiutante. Vuoto = lo
-                    ricavo dal nome.
-                  </small>
+                    {t("Sigla corta senza spazi: serve a Charlie per chiamare l’aiutante. Vuoto = lo ricavo dal nome.")}</small>
                 </label>
               </div>
 
               <div className="tw-field">
-                <span>Cosa fa</span>
+                <span>{t("Cosa fa")}</span>
                 <div className="tw-roles">
                   {ROLES.map((role) => {
                     const info = ROLE_INFO[role]
@@ -1111,7 +1057,7 @@ export function TeamWizard({
 
               <div className="tw-row">
                 <label className="tw-field tw-field-wide">
-                  <span>Modello (facoltativo — «eredita» usa quello di Charlie)</span>
+                  <span>{t("Modello (facoltativo — «eredita» usa quello di Charlie)")}</span>
                   <ModelPicker
                     options={memberModelOptions}
                     value={editingAgent.modelKey}
@@ -1120,7 +1066,7 @@ export function TeamWizard({
                   />
                 </label>
                 <label className="tw-field">
-                  <span>Quanto ragionare (facoltativo)</span>
+                  <span>{t("Quanto ragionare (facoltativo)")}</span>
                   <select
                     className="select tw-input"
                     value={editingAgent.effort}
@@ -1144,9 +1090,7 @@ export function TeamWizard({
                 <span>Skill</span>
                 {skills.length === 0 ? (
                   <p className="muted small">
-                    Nessuna skill installata. Aggiungile da Impostazioni → Skill, oppure lascia
-                    vuoto per dare accesso a tutte quelle future.
-                  </p>
+                    {t("Nessuna skill installata. Aggiungile da Impostazioni → Skill, oppure lascia vuoto per dare accesso a tutte quelle future.")}</p>
                 ) : (
                   <>
                     <div className="tw-skill-chips">
@@ -1169,8 +1113,8 @@ export function TeamWizard({
                     </div>
                     <p className="muted small">
                       {editingAgent.skills.length === 0
-                        ? 'Nessuna scelta: l’agente vede tutte le skill installate.'
-                        : 'L’agente vede e carica solo le skill selezionate.'}
+                        ? t("Nessuna scelta: l’agente vede tutte le skill installate.")
+                        : t("L’agente vede e carica solo le skill selezionate.")}
                     </p>
                   </>
                 )}
@@ -1178,22 +1122,19 @@ export function TeamWizard({
 
               <label className="tw-field">
                 <span>
-                  Istruzioni (un semplice file di testo .md){' '}
+                  {t("Istruzioni (un semplice file di testo .md)")}{' '}
                   <code className="tw-path">
-                    .charliecode/agents/{slug(editingAgent.id || editingAgent.name) || 'agente'}.md
+                    .charliecode/agents/{slug(editingAgent.id || editingAgent.name) || t("agente")}.md
                   </code>
                 </span>
                 <p className="wizard-help">
-                  Scrivi qui come deve lavorare: cosa sa fare, come parla, cosa deve riportarti.
-                  Sono frasi normali, non codice. Il testo viene salvato nel file qui sopra: puoi
-                  aprirlo e modificarlo anche con il Blocco note o TextEdit.
-                </p>
+                  {t("Scrivi qui come deve lavorare: cosa sa fare, come parla, cosa deve riportarti. Sono frasi normali, non codice. Il testo viene salvato nel file qui sopra: puoi aprirlo e modificarlo anche con il Blocco note o TextEdit.")}</p>
                 <textarea
                   className="tw-textarea"
                   value={editingAgent.instructions}
                   rows={9}
                   spellCheck={false}
-                  placeholder={'# Ruolo\n\nCosa sa, come lavora, cosa deve riportare.\n\nEsempio:\n- Rispondi in italiano, in modo breve.\n- Prima di proporre una modifica, spiega perché.\n- Alla fine elenca i file che hai toccato.'}
+                  placeholder={t("# Ruolo\n\nCosa sa, come lavora, cosa deve riportare.\n\nEsempio:\n- Rispondi in italiano, in modo breve.\n- Prima di proporre una modifica, spiega perché.\n- Alla fine elenca i file che hai toccato.")}
                   onChange={(event) =>
                     patchAgent(editIndex, { instructions: event.target.value })
                   }
@@ -1203,7 +1144,7 @@ export function TeamWizard({
           </div>
         ) : (
           <div className="tw-body tw-loading">
-            <p className="muted small">Questa squadra non esiste più.</p>
+            <p className="muted small">{t("Questa squadra non esiste più.")}</p>
             <button
               className="ghost"
               onClick={() => {
@@ -1222,10 +1163,9 @@ export function TeamWizard({
               className="ghost"
               onClick={() => setView('team')}
               disabled={saving}
-              title="Torna alla squadra"
+              title={t("Torna alla squadra")}
             >
-              ← Squadra
-            </button>
+              {t("← Squadra")}</button>
           ) : view === 'team' ? (
             <div className="tw-foot-left">
               <button
@@ -1236,7 +1176,7 @@ export function TeamWizard({
                   setView('library')
                 }}
                 disabled={saving}
-                title="Torna all’elenco delle squadre"
+                title={t("Torna all’elenco delle squadre")}
               >
                 ← Squadre
               </button>
@@ -1252,34 +1192,29 @@ export function TeamWizard({
                     })
                   }}
                   disabled={saving}
-                  title="Elimina questa squadra"
+                  title={t("Elimina questa squadra")}
                 >
-                  Elimina squadra
-                </button>
+                  {t("Elimina squadra")}</button>
               )}
             </div>
           ) : (
             <span className="muted small tw-foot-hint">
-              Ogni squadra resta nel file del suo ambito. Puoi modificarla o eliminarla anche da
-              Impostazioni → Progetto.
-            </span>
+              {t("Ogni squadra resta nel file del suo ambito. Puoi modificarla o eliminarla anche da Impostazioni → Progetto.")}</span>
           )}
           <div className="tw-foot-actions">
             {view === 'library' ? (
               <button className="ghost" onClick={onClose} disabled={saving}>
-                Chiudi
-              </button>
+                {t("Chiudi")}</button>
             ) : (
               <>
                 <button className="ghost" onClick={onClose} disabled={saving}>
-                  Annulla
-                </button>
+                  {t("Annulla")}</button>
                 <button
                   className="primary"
                   onClick={() => void save()}
                   disabled={saving || loading || !editingTeam}
                 >
-                  {saving ? 'Salvo…' : 'Salva squadra'}
+                  {saving ? 'Salvo…' : t("Salva squadra")}
                 </button>
               </>
             )}
@@ -1288,8 +1223,8 @@ export function TeamWizard({
       </div>
       {confirmDelete && (
         <ConfirmDialog
-          title={`Eliminare la squadra «${confirmDelete.name}»?`}
-          message="Gli agenti e i file .md usati solo da questa squadra vengono rimossi. L’operazione non si può annullare."
+          title={t("Eliminare la squadra «{0}»?", [confirmDelete.name])}
+          message={t("Gli agenti e i file .md usati solo da questa squadra vengono rimossi. L’operazione non si può annullare.")}
           onCancel={() => setConfirmDelete(null)}
           onConfirm={() => void removeTeam(confirmDelete)}
         />
@@ -1344,23 +1279,21 @@ function TeamGroup({
               <h4>{team.name}</h4>
               <p className="muted small">
                 {team.agents.length === 0
-                  ? 'Nessun agente'
-                  : `${team.agents.length} agente${team.agents.length === 1 ? '' : 'i'} · ${team.agents
+                  ? t("Nessun agente")
+                  : t("{0} agente{1} · {2}", [team.agents.length, team.agents.length === 1 ? '' : 'i', team.agents
                       .map((agent) => agent.name)
-                      .join(' · ')}`}
-                {!team.enabled && ' · spenta'}
+                      .join(' · ')])}
+                {!team.enabled && t(" · spenta")}
               </p>
               <div className="tw-team-card-actions">
                 <button className="primary small" onClick={() => onEdit(team)}>
-                  Modifica
-                </button>
+                  {t("Modifica")}</button>
                 <button
                   className="ghost small danger-text"
                   onClick={() => onDelete(team)}
-                  title="Elimina questa squadra"
+                  title={t("Elimina questa squadra")}
                 >
-                  Elimina
-                </button>
+                  {t("Elimina")}</button>
               </div>
             </article>
           ))}

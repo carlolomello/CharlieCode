@@ -5,6 +5,7 @@ import { ipcMain } from 'electron'
 import { dockerAvailable, hasBinary, probeEndpoint, scanLocalEndpoints } from '../../engine/local'
 import type { DetectedLocal, RoutersStatus } from '../../shared/ipc'
 import { platform } from '../platform'
+import { tr } from '../../engine/i18n'
 
 /**
  * Local routers and runtimes: is FreeLLMAPI or Ollama listening, what else is
@@ -72,8 +73,8 @@ export function registerRuntimesIpc(): void {
         installed: freellmapiInstalled,
         baseUrl: freeFallback.baseUrl,
         hint: freeFallback.ok
-          ? `${freeFallback.models ?? '?'} modelli dal router locale`
-          : 'Router locale non in esecuzione'
+          ? tr("{0} modelli dal router locale", [freeFallback.models ?? '?'])
+          : tr("Router locale non in esecuzione")
       },
       ollama: {
         id: 'ollama',
@@ -82,8 +83,8 @@ export function registerRuntimesIpc(): void {
         installed: hasBinary('ollama') || existsSync('/Applications/Ollama.app'),
         baseUrl: ollamaProbe.baseUrl,
         hint: ollamaProbe.ok
-          ? `${ollamaProbe.models ?? '?'} modelli locali`
-          : 'Nessun modello locale in ascolto su 11434'
+          ? tr("{0} modelli locali", [ollamaProbe.models ?? '?'])
+          : tr("Nessun modello locale in ascolto su 11434")
       },
       detected: detected.map((entry): DetectedLocal => ({
         id: entry.preset.id,

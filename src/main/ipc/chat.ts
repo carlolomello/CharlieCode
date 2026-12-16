@@ -39,6 +39,7 @@ import { SubagentRetries } from '../../engine/subagent-retry'
 import type { AgentBackendResult } from '../../engine/agent-backend'
 import { readRoutingForTeam } from '../../engine/routing'
 import { parseCliModelKey } from '../../shared/cli-key'
+import { setEngineLanguage, tr } from '../../engine/i18n'
 import type {
   CharlieCodeConfig,
   EngineEvent,
@@ -104,13 +105,14 @@ async function askUser(
       resolve(value)
     })
     permissionRequests.set(request.id, requestId)
-    sender.send('charliecode:chat:permission', { requestId, request })
+    sender.send(tr("charliecode:chat:permission"), { requestId, request })
   })
 
   if (decision === 'allow-always') {
     // Reload: the user may have changed a setting in the drawer while the turn
     // was running, and saving the snapshot taken at the start would lose it.
     const { config } = await loadConfig(platform)
+    setEngineLanguage(config.language)
     const next: CharlieCodeConfig = structuredClone(config)
     if (request.tool === 'bash' && request.command) {
       const prefix = request.command.trim().split(/\s+/).slice(0, 2).join(' ')
@@ -127,38 +129,38 @@ async function askUser(
 }
 
 export function registerChatIpc({ presence, applyAgentConfig }: ChatDeps): void {
-ipcMain.handle('charliecode:chat:permission-response', (_event, permissionId: string, decision: PermissionDecision): void => {
+ipcMain.handle(tr("charliecode:chat:permission-response"), (_event, permissionId: string, decision: PermissionDecision): void => {
   permissionResolvers.get(permissionId)?.(decision)
 })
 
 ipcMain.handle(
-  'charliecode:chat:start',
+  tr("charliecode:chat:start"),
   async (
     event,
     payload: ChatStartPayload
   ): Promise<{ ok: boolean; error?: string; sessionId?: string }> => {
     if (!payload || typeof payload.requestId !== 'string' || typeof payload.text !== 'string') {
-      return { ok: false, error: 'Richiesta non valida.' }
+      return { ok: false, error: tr("Richiesta non valida.") }
     }
     if (inFlight.has(payload.requestId)) {
-      return { ok: false, error: 'Richiesta già in corso' }
+      return { ok: false, error: tr("Richiesta già in corso") }
     }
     if (!payload.text.trim()) {
-      return { ok: false, error: 'Il messaggio è vuoto.' }
+      return { ok: false, error: tr("Il messaggio è vuoto.") }
     }
     // A message without files simply has no `attachments` field: only a
     // malformed value is refused, never a plain text turn.
     if (payload.attachments !== undefined && !Array.isArray(payload.attachments)) {
-      return { ok: false, error: 'Allegati non validi.' }
+      return { ok: false, error: tr("Allegati non validi.") }
     }
     if (payload.effort && !['none', 'low', 'high', 'max'].includes(payload.effort)) {
-      return { ok: false, error: 'Livello di effort non valido.' }
+      return { ok: false, error: tr("Livello di effort non valido.") }
     }
     if (
       payload.maxOutputTokens !== undefined &&
       (!Number.isFinite(payload.maxOutputTokens) || payload.maxOutputTokens <= 0)
     ) {
-      return { ok: false, error: 'maxOutputTokens non valido.' }
+      return { ok: false, error: tr("maxOutputTokens non valido.") }
     }
 
     const controller = new AbortController()
@@ -172,6 +174,7 @@ ipcMain.handle(
     const sender = event.sender
 
     const { config } = await loadConfig(platform)
+    setEngineLanguage(config.language)
     const existing = payload.sessionId ? await readSession(platform, payload.sessionId) : undefined
 
     // The renderer is untrusted: only projects the user actually opened are
@@ -185,7 +188,7 @@ ipcMain.handle(
     if (requestedWorkspace && !allowed.has(resolve(requestedWorkspace))) {
       return {
         ok: false,
-        error: 'Il progetto richiesto non è tra quelli aperti di recente. Riaprilo dal selettore.'
+        error: tr("Il progetto richiesto non è tra quelli aperti di recente. Riaprilo dal selettore.")
       }
     }
     const sessionWorkspace =
@@ -194,11 +197,11 @@ ipcMain.handle(
         : undefined
     const workspace = requestedWorkspace ?? sessionWorkspace ?? config.workspace
     if (!workspace) {
-      return { ok: false, error: 'Apri un progetto prima di inviare un messaggio.' }
+      return { ok: false, error: tr("Apri un progetto prima di inviare un messaggio.") }
     }
     const workspaceInfo = await stat(workspace).catch(() => undefined)
     if (!workspaceInfo?.isDirectory()) {
-      return { ok: false, error: `La cartella del progetto non esiste: ${workspace}` }
+      return { ok: false, error: tr("La cartella del progetto non esiste: {0}", [workspace]) }
     }
 
     const session =
@@ -310,7 +313,7 @@ ipcMain.handle(
         if (engineEvent.type === 'error') failure = engineEvent.message
         presence.event(payload.requestId, engineEvent)
         if (!sender.isDestroyed()) {
-          sender.send('charliecode:chat:event', {
+          sender.send(tr("charliecode:chat:event"), {
             requestId: payload.requestId,
             event: engineEvent
           })
@@ -352,7 +355,7 @@ ipcMain.handle(
               )
             : undefined
           if (!profile) {
-            const message = `Il profilo CLI "${cliTarget.profileId}" non esiste più. Scegli un altro backend nel selettore.`
+            const message = tr("Il profilo CLI \"{0}\" non esiste più. Scegli un altro backend nel selettore.", [cliTarget.profileId])
             failure = message
             emit({ type: 'error', message })
           } else {
@@ -412,7 +415,7 @@ ipcMain.handle(
             // user message is already in `fullHistory`, so only the answer
             // is new.
             newMessages = [
-              { role: 'assistant' as const, content: result.text || '(nessuna risposta)' }
+              { role: 'assistant' as const, content: result.text || tr("(nessuna risposta)") }
             ]
           }
         } else {
@@ -496,7 +499,7 @@ ipcMain.handle(
       } catch (error) {
         failure = error instanceof Error ? error.message : String(error)
         if (!sender.isDestroyed()) {
-          sender.send('charliecode:chat:event', {
+          sender.send(tr("charliecode:chat:event"), {
             requestId: payload.requestId,
             event: { type: 'error', message: failure }
           })
@@ -537,7 +540,7 @@ ipcMain.handle(
           }
           const saved = await readSession(platform, session.id)
           if (!sender.isDestroyed()) {
-            sender.send('charliecode:chat:session', {
+            sender.send(tr("charliecode:chat:session"), {
               requestId: payload.requestId,
               sessionId: session.id,
               title: saved?.title ?? session.title,
@@ -545,7 +548,7 @@ ipcMain.handle(
             })
           }
         } catch (persistError) {
-          console.error('[charliecode] impossibile salvare la sessione:', persistError)
+          console.error(tr("[charliecode] impossibile salvare la sessione:"), persistError)
         }
         turns.delete(payload.requestId)
       }
@@ -557,7 +560,7 @@ ipcMain.handle(
   }
 )
 
-ipcMain.handle('charliecode:chat:stop', async (_event, requestId: string): Promise<void> => {
+ipcMain.handle(tr("charliecode:chat:stop"), async (_event, requestId: string): Promise<void> => {
   // Read before aborting: the turn's own `finally` removes the entry.
   const turn = turns.get(requestId)
   inFlight.get(requestId)?.abort()
@@ -575,7 +578,7 @@ ipcMain.handle('charliecode:chat:stop', async (_event, requestId: string): Promi
  * simply a late click and answers false.
  */
 ipcMain.handle(
-  'charliecode:chat:cancel-subagent',
+  tr("charliecode:chat:cancel-subagent"),
   (_event, payload: { requestId?: unknown; agentId?: unknown }): boolean => {
     if (typeof payload?.requestId !== 'string' || typeof payload?.agentId !== 'string') {
       return false
@@ -590,7 +593,7 @@ ipcMain.handle(
  * is unknown (a late click) or already running (a double click).
  */
 ipcMain.handle(
-  'charliecode:chat:retry-subagent',
+  tr("charliecode:chat:retry-subagent"),
   async (_event, payload: { requestId?: unknown; agentId?: unknown }): Promise<boolean> => {
     if (typeof payload?.requestId !== 'string' || typeof payload?.agentId !== 'string') {
       return false

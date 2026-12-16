@@ -13,6 +13,7 @@ import {
 } from './external-agents'
 import { introspectCli, hasPromptMechanism } from './cli-introspect'
 import { readCliProfile, saveCliProfile, slugifyProfileId } from './cli-profiles'
+import { tr } from './i18n'
 
 /**
  * One-step connection of an external CLI.
@@ -177,25 +178,25 @@ export function modelHintPrompt(input: {
   const attempts = input.attempts
     .map(
       (attempt) =>
-        `$ ${input.command} ${attempt.args.join(' ')}\n${attempt.output.trim() || '(nessun output)'}`
+        `$ ${input.command} ${attempt.args.join(' ')}\n${attempt.output.trim() || tr("(nessun output)")}`
     )
     .join('\n\n')
 
   return [
-    'Devo configurare una CLI dentro un’app che la usa come backend. Mi serve l’argv che stampa gli id dei modelli che quella CLI può usare.',
+    tr("Devo configurare una CLI dentro un’app che la usa come backend. Mi serve l’argv che stampa gli id dei modelli che quella CLI può usare."),
     `Comando: ${input.command}`,
     '',
-    '--- output di --help ---',
-    input.help.trim() || '(nessun help)',
+    tr("--- output di --help ---"),
+    input.help.trim() || tr("(nessun help)"),
     '',
-    '--- comandi che non hanno stampato una lista di modelli ---',
-    attempts || '(nessuno)',
+    tr("--- comandi che non hanno stampato una lista di modelli ---"),
+    attempts || tr('(nessuno)'),
     '',
-    'Rispondi SOLO con JSON, senza prosa:',
+    tr("Rispondi SOLO con JSON, senza prosa:"),
     '{"args":["models"],"format":"lines"}',
-    'Se il comando stampa un documento JSON usa "format":"json" e, quando serve, "path" (esempio: {"args":["models","--json"],"format":"json","path":"data"}).',
-    'Se la CLI non ha un modo per elencare i modelli, rispondi {"args":[]}.',
-    'Non proporre comandi che aprono schermate interattive, modificano file o chiedono input.'
+    tr("Se il comando stampa un documento JSON usa \"format\":\"json\" e, quando serve, \"path\" (esempio: {\"args\":[\"models\",\"--json\"],\"format\":\"json\",\"path\":\"data\"})."),
+    tr("Se la CLI non ha un modo per elencare i modelli, rispondi {\"args\":[]}."),
+    tr("Non proporre comandi che aprono schermate interattive, modificano file o chiedono input.")
   ].join('\n')
 }
 
@@ -352,7 +353,7 @@ export async function connectCli(
   input: ConnectCliInput
 ): Promise<ConnectCliResult> {
   const command = input.command.trim()
-  if (!command) throw new Error('Scrivi il comando con cui avvii la CLI.')
+  if (!command) throw new Error(tr("Scrivi il comando con cui avvii la CLI."))
 
   // PATH first (fast), then the user's own shell: a CLI installed by a line in
   // `.zshrc` is invisible to an app launched from Finder.
@@ -361,7 +362,7 @@ export async function connectCli(
     (await resolveBinaryViaShell(command, { home: platform.homeDir }))
   if (!binary) {
     throw new Error(
-      `Comando "${command}" non trovato. Controlla il nome nel PATH o indica il percorso assoluto della CLI.`
+      tr("Comando \"{0}\" non trovato. Controlla il nome nel PATH o indica il percorso assoluto della CLI.", [command])
     )
   }
 
@@ -395,7 +396,7 @@ export async function connectCli(
         : proposedArgs
   const argsChanged = Boolean(saved) && args.join('\u0000') !== savedArgs.join('\u0000')
   if (argsChanged && args.length > 0) {
-    warnings.push(`Ho corretto l’avvio della CLI: il prompt ora passa come ${args.join(' ')}.`)
+    warnings.push(tr("Ho corretto l’avvio della CLI: il prompt ora passa come {0}.", [args.join(' ')]))
   }
 
   let modelsArgs = saved?.modelsArgs ?? proposal.modelsArgs
@@ -460,7 +461,7 @@ export async function connectCli(
       modelsCommand = formatCommand(binary, asked.args)
       findings.push({
         field: 'models',
-        label: 'modelli (dedotti dall’help)',
+        label: tr("modelli (dedotti dall’help)"),
         evidence: asked.args.join(' ')
       })
     }
@@ -469,13 +470,13 @@ export async function connectCli(
   if (!modelsArgs && declaredModelsArgs) {
     modelsArgs = declaredModelsArgs
     warnings.push(
-      'Il comando modelli non ha stampato nulla in tempo: l’ho lasciato nel profilo. Premi ↻ accanto al selettore per riprovare.'
+      tr("Il comando modelli non ha stampato nulla in tempo: l’ho lasciato nel profilo. Premi ↻ accanto al selettore per riprovare.")
     )
   }
 
   if (!modelsArgs) {
     warnings.push(
-      'Nessun comando per elencare i modelli: la CLI userà il suo predefinito. Puoi scrivere il nome del modello accanto al selettore del modello.'
+      tr("Nessun comando per elencare i modelli: la CLI userà il suo predefinito. Puoi scrivere il nome del modello accanto al selettore del modello.")
     )
   }
 

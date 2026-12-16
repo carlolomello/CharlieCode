@@ -1,6 +1,7 @@
 import { open, readdir, stat } from 'node:fs/promises'
 import { relative, resolve, sep } from 'node:path'
 import type { WorkspaceDirListing, WorkspaceEntry, WorkspaceFile } from '../shared/ipc'
+import { tr } from './i18n'
 
 /**
  * Read-only browsing of the open project, for the Code tab.
@@ -41,7 +42,7 @@ function resolveInside(root: string, relativePath: string): string {
   const target = resolve(root, relativePath || '.')
   const rel = relative(root, target)
   if (rel === '..' || rel.startsWith(`..${sep}`) || resolve(root, rel) !== target) {
-    throw new Error('Percorso fuori dal progetto.')
+    throw new Error(tr("Percorso fuori dal progetto."))
   }
   return target
 }
@@ -53,7 +54,7 @@ export async function listWorkspaceDir(
 ): Promise<WorkspaceDirListing> {
   const dir = resolveInside(root, relativePath)
   const info = await stat(dir).catch(() => undefined)
-  if (!info?.isDirectory()) throw new Error('Cartella non trovata nel progetto.')
+  if (!info?.isDirectory()) throw new Error(tr("Cartella non trovata nel progetto."))
 
   const dirents = await readdir(dir, { withFileTypes: true })
   const entries: WorkspaceEntry[] = []
@@ -91,7 +92,7 @@ export async function listWorkspaceDir(
 export async function readWorkspaceFile(root: string, relativePath: string): Promise<WorkspaceFile> {
   const target = resolveInside(root, relativePath)
   const info = await stat(target).catch(() => undefined)
-  if (!info?.isFile()) throw new Error('File non trovato nel progetto.')
+  if (!info?.isFile()) throw new Error(tr("File non trovato nel progetto."))
 
   // Only the first bytes are read: a 1 GB log must not be loaded to show 200 kB.
   const length = Math.min(info.size, MAX_FILE_BYTES)

@@ -1,4 +1,5 @@
 import type { EngineEvent, FileDiff, TokenUsage } from './types'
+import { tr } from './i18n'
 
 /** A subagent, when an event has to say who produced it. */
 export interface AgentRef {
@@ -116,7 +117,7 @@ export class TurnEmitter {
   activity(title: string, agent?: AgentRef): boolean {
     if (this.saturated) return false
     this.activities += 1
-    this.pair(this.nextId('activity'), 'cli', title, 'attività riportata dalla CLI', agent)
+    this.pair(this.nextId('activity'), 'cli', title, tr("attività riportata dalla CLI"), agent)
     return true
   }
 
@@ -185,7 +186,7 @@ export class TurnEmitter {
    * It is not a tool call: it describes the turn, it does not count as work.
    */
   warning(summary: string, agent?: AgentRef): void {
-    this.pair(this.nextId('warning'), 'cli-warning', 'Nota della CLI', summary, agent)
+    this.pair(this.nextId('warning'), 'cli-warning', tr("Nota della CLI"), summary, agent)
   }
 
   /** A file a CLI wrote: it counts as a tool row, so the turn reports it. */

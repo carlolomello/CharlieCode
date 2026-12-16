@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { app, BrowserWindow, dialog, net, shell } from 'electron'
 import type { UpdateCheckResult, UpdateStatus } from '../shared/ipc'
+import { translate, type Language } from '../shared/i18n'
 import {
   decideUpdate,
   parseRelease,
@@ -48,9 +49,14 @@ interface UpdateState {
 export interface UpdateContext {
   window: BrowserWindow | null
   configPath: (...segments: string[]) => string
+  language?: Language
   send: (status: UpdateStatus) => void
   /** Markdown of the release, shown as a short excerpt in the dialog. */
   releaseNotes?: string
+}
+
+function tr(context: UpdateContext, text: string, vars?: unknown[]): string {
+  return translate(context.language ?? 'en', text, vars)
 }
 
 function buildTime(): string {
@@ -62,10 +68,13 @@ function buildTime(): string {
   }
 }
 
-function formatDate(value: string): string {
+function formatDate(value: string, language: Language = 'en'): string {
   const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return 'data sconosciuta'
-  return date.toLocaleString('it-IT', { dateStyle: 'medium', timeStyle: 'short' })
+  if (Number.isNaN(date.getTime())) return language === 'it' ? 'data sconosciuta' : 'unknown date'
+  return date.toLocaleString(language === 'it' ? 'it-IT' : 'en-US', {
+    dateStyle: 'medium',
+    timeStyle: 'short'
+  })
 }
 
 async function readState(context: UpdateContext): Promise<UpdateState> {
@@ -111,7 +120,7 @@ function run(command: string, args: string[]): Promise<string> {
     child.on('error', reject)
     child.on('close', (code) => {
       if (code === 0) resolve(output)
-      else reject(new Error(`${basename(command)}: uscita ${code} ${output.slice(-300)}`.trim()))
+      else reject(new Error(`${basename(command)}: exit ${code} ${output.slice(-300)}`.trim()))
     })
   })
 }
@@ -150,7 +159,7 @@ async function download(
 ): Promise<void> {
   const response = await net.fetch(asset.url, { headers: { 'User-Agent': 'CharlieCode' } })
   if (!response.ok || !response.body) {
-    throw new Error(`Download non riuscito (HTTP ${response.status}).`)
+    throw new Error(`Download failed (HTTP ${response.status}).`)
   }
 
   const header = Number(response.headers.get('content-length') ?? '')
@@ -185,7 +194,7 @@ async function download(
   // A truncated download must never reach the installer.
   if (asset.size > 0 && received < asset.size) {
     await rm(target, { force: true }).catch(() => undefined)
-    throw new Error('Il download si è interrotto prima della fine del file.')
+    throw new Error('The download stopped before the end of the file.')
   }
   onProgress(received, total || received)
   await verifyDigest(target, asset)
@@ -205,7 +214,7 @@ async function verifyDigest(file: string, asset: ReleaseAsset): Promise<void> {
   if (hash.digest('hex') === expected) return
 
   await rm(file, { force: true }).catch(() => undefined)
-  throw new Error('Il file scaricato non corrisponde a quello pubblicato (checksum).')
+  throw new Error('The downloaded file does not match the published checksum.')
 }
 
 /** `/Applications/CharlieCode.app`, from the running executable. */
@@ -223,7 +232,7 @@ function appBundlePath(): string | undefined {
  */
 async function installMac(dmg: string, markInstalled: () => Promise<void>): Promise<void> {
   const target = appBundlePath()
-  if (!target) throw new Error('Non riesco a capire dove è installata l’app.')
+  if (!target) throw new Error('Cannot find where the app is installed.')
 
   const mount = join(tmpdir(), `charliecode-dmg-${Date.now()}`)
   await mkdir(mount, { recursive: true })
@@ -234,7 +243,7 @@ async function installMac(dmg: string, markInstalled: () => Promise<void>): Prom
 
     const entries = await readdir(mount)
     const bundle = entries.find((entry) => entry.endsWith('.app'))
-    if (!bundle) throw new Error('Il dmg non contiene CharlieCode.app.')
+    if (!bundle) throw new Error('The dmg does not contain CharlieCode.app.')
 
     const staging = `${target}.update`
     const previous = `${target}.old`
@@ -324,24 +333,25 @@ async function askToUpdate(
   if (process.env.CHARLIECODE_UPDATE_ACCEPT === '1') return true
 
   const notes = summarizeReleaseNotes(context.releaseNotes)
+  const language = context.language ?? 'en'
   const detail = [
     candidate.sameVersion
-      ? `La tua build è del ${formatDate(buildTime())}.`
-      : `Hai la versione ${app.getVersion()}.`,
-    `La nuova build è del ${formatDate(candidate.releasedAt)}.`,
-    ...(notes ? ['', 'Novità:', notes] : []),
+      ? tr(context, 'La tua build è del {0}.', [formatDate(buildTime(), language)])
+      : tr(context, 'Hai la versione {0}.', [app.getVersion()]),
+    tr(context, 'La nuova build è del {0}.', [formatDate(candidate.releasedAt, language)]),
+    ...(notes ? ['', tr(context, 'Novità:'), notes] : []),
     '',
     process.platform === 'darwin'
-      ? 'Scarico il dmg e sostituisco l’app: si riapre da sola.'
-      : 'Scarico il programma di installazione: l’app si chiude e si riapre aggiornata.'
+      ? tr(context, 'Scarico il dmg e sostituisco l’app: si riapre da sola.')
+      : tr(context, 'Scarico il programma di installazione: l’app si chiude e si riapre aggiornata.')
   ].join('\n')
 
   const options: Electron.MessageBoxOptions = {
     type: 'info',
-    title: 'Aggiornamento disponibile',
-    message: `CharlieCode ${candidate.version} è disponibile`,
+    title: tr(context, 'Aggiornamento disponibile'),
+    message: tr(context, 'CharlieCode {0} è disponibile', [candidate.version]),
     detail,
-    buttons: ['Aggiorna ora', 'Più tardi'],
+    buttons: [tr(context, 'Aggiorna ora'), tr(context, 'Più tardi')],
     defaultId: 0,
     cancelId: 1,
     noLink: true
@@ -364,12 +374,12 @@ export async function checkForUpdates(
   request: CheckOptions = {}
 ): Promise<UpdateCheckResult> {
   if (!app.isPackaged) {
-    return { state: 'unavailable', message: 'Il controllo gira solo nell’app installata.' }
+    return { state: 'unavailable', message: tr(context, 'Il controllo gira solo nell’app installata.') }
   }
 
   const release = await fetchRelease().catch(() => undefined)
   if (!release) {
-    return { state: 'unavailable', message: 'Il repository non ha risposto.' }
+    return { state: 'unavailable', message: tr(context, 'Il repository non ha risposto.') }
   }
   // Notes belong to the release, not to the candidate: the dialog reads them
   // from here, so the question says what changed before anything is downloaded.
@@ -437,16 +447,16 @@ export async function checkForUpdates(
       process.platform === 'darwin' && /\.dmg$/i.test(target) && (await exists(target))
     const failure: Electron.MessageBoxOptions = {
       type: 'error',
-      title: 'Aggiornamento non riuscito',
-      message: 'Non sono riuscito a installare l’aggiornamento.',
+      title: tr(context, 'Aggiornamento non riuscito'),
+      message: tr(context, 'Non sono riuscito a installare l’aggiornamento.'),
       detail: `${message}\n\n${
         canOpenDmg
-          ? 'Posso aprire il dmg già scaricato: trascina CharlieCode nella cartella Applicazioni.'
-          : 'Puoi scaricarlo a mano dalla pagina della release.'
+          ? tr(context, 'Posso aprire il dmg già scaricato: trascina CharlieCode nella cartella Applicazioni.')
+          : tr(context, 'Puoi scaricarlo a mano dalla pagina della release.')
       }`,
       buttons: canOpenDmg
-        ? ['Apri il dmg', 'Apri la pagina della release', 'Chiudi']
-        : ['Apri la pagina della release', 'Chiudi'],
+        ? [tr(context, 'Apri il dmg'), tr(context, 'Apri la pagina della release'), tr(context, 'Chiudi')]
+        : [tr(context, 'Apri la pagina della release'), tr(context, 'Chiudi')],
       defaultId: 0,
       cancelId: canOpenDmg ? 2 : 1,
       noLink: true

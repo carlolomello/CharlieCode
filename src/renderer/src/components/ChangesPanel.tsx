@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import type { FileDiff } from '../../../engine/types'
 import type { WorkspaceChange, WorkspaceChanges } from '../../../shared/ipc'
 import { DiffView } from './DiffView'
+import { t } from '../i18n'
 
 /**
  * "Modifiche": every uncommitted change in the project, read from git.
@@ -30,10 +31,10 @@ const STATUS_LABEL: Record<WorkspaceChange['status'], string> = {
 
 const STATUS_TITLE: Record<WorkspaceChange['status'], string> = {
   modified: 'Modificato',
-  added: 'Aggiunto all’indice',
-  deleted: 'Eliminato',
+  added: t("Aggiunto all’indice"),
+  deleted: t("Eliminato"),
   renamed: 'Rinominato',
-  untracked: 'Nuovo file, non tracciato'
+  untracked: t("Nuovo file, non tracciato")
 }
 
 function previewKey(workspace: string): string {
@@ -108,7 +109,7 @@ export function ChangesPanel({ workspace, onClose }: ChangesPanelProps): React.J
   const initGit = async (): Promise<void> => {
     if (
       !window.confirm(
-        `Inizializzo un repository git in:\n${workspace}\n\nViene creata solo la cartella .git: nessun file viene committato.`
+        t("Inizializzo un repository git in:\n{0}\n\nViene creata solo la cartella .git: nessun file viene committato.", [workspace])
       )
     ) {
       return
@@ -127,9 +128,9 @@ export function ChangesPanel({ workspace, onClose }: ChangesPanelProps): React.J
   const revert = async (change: WorkspaceChange): Promise<void> => {
     const what =
       change.status === 'untracked' || change.status === 'added'
-        ? `Elimino ${change.path} (file nuovo, mai committato).`
-        : `Riporto ${change.path} all’ultima versione committata.`
-    if (!window.confirm(`${what}\n\nLe modifiche locali a questo file vanno perse.`)) return
+        ? t("Elimino {0} (file nuovo, mai committato).", [change.path])
+        : t("Riporto {0} all’ultima versione committata.", [change.path])
+    if (!window.confirm(t("{0}\n\nLe modifiche locali a questo file vanno perse.", [what]))) return
     setBusy(change.path)
     try {
       const next = await window.charliecode.revertChange({ workspace, change })
@@ -152,7 +153,7 @@ export function ChangesPanel({ workspace, onClose }: ChangesPanelProps): React.J
   const totalRemoved = changes.reduce((sum, change) => sum + change.removed, 0)
 
   return (
-    <aside className="changes-panel" aria-label="Modifiche del progetto">
+    <aside className="changes-panel" aria-label={t("Modifiche del progetto")}>
       <header className="changes-head">
         <div>
           <h2>Modifiche</h2>
@@ -160,20 +161,20 @@ export function ChangesPanel({ workspace, onClose }: ChangesPanelProps): React.J
             {data?.git
               ? [
                   data.branch ? `branch ${data.branch}` : null,
-                  `${changes.length} file`,
+                  t("{0} file", [changes.length]),
                   totalAdded > 0 ? `+${totalAdded}` : null,
                   totalRemoved > 0 ? `-${totalRemoved}` : null
                 ]
                   .filter(Boolean)
                   .join(' · ')
-              : 'Questo progetto non è un repository git'}
+              : t("Questo progetto non è un repository git")}
           </p>
         </div>
         <div className="changes-head-actions">
           <button className="ghost small" onClick={() => void load()} disabled={loading}>
             {loading ? '…' : '↻'}
           </button>
-          <button className="ghost small" onClick={onClose} title="Chiudi">
+          <button className="ghost small" onClick={onClose} title={t("Chiudi")}>
             ✕
           </button>
         </div>
@@ -185,24 +186,18 @@ export function ChangesPanel({ workspace, onClose }: ChangesPanelProps): React.J
         {!data?.git && !loading && (
           <div className="changes-empty">
             <p className="muted small">
-              Senza git non posso dire cosa è cambiato: il pannello legge lo stato reale del
-              repository, non la memoria dell’agente.
-            </p>
+              {t("Senza git non posso dire cosa è cambiato: il pannello legge lo stato reale del repository, non la memoria dell’agente.")}</p>
             <button className="primary small" onClick={() => void initGit()} disabled={gitBusy}>
               {gitBusy ? 'inizializzo…' : 'Inizializza git'}
             </button>
             <p className="muted small">
-              Viene creata solo la cartella <code>.git</code>: nessun file viene committato o
-              aggiunto all’indice.
-            </p>
+              {t("Viene creata solo la cartella")}{' '}<code>.git</code>{t(": nessun file viene committato o aggiunto all’indice.")}</p>
           </div>
         )}
 
         {data?.git && changes.length === 0 && !loading && (
           <p className="muted small changes-empty">
-            Nessuna modifica non committata. Quando l’agente scrive un file, compare qui con il suo
-            diff.
-          </p>
+            {t("Nessuna modifica non committata. Quando l’agente scrive un file, compare qui con il suo diff.")}</p>
         )}
 
         {changes.map((change) => (
@@ -228,7 +223,7 @@ export function ChangesPanel({ workspace, onClose }: ChangesPanelProps): React.J
                 ) : (
                   <>
                     {change.added > 0 && <span className="add">+{change.added}</span>}
-                    {change.removed > 0 && <span className="del">-{change.removed}</span>}
+                    {change.removed > 0 && <span className={t("del")}>-{change.removed}</span>}
                   </>
                 )}
               </span>
@@ -236,24 +231,22 @@ export function ChangesPanel({ workspace, onClose }: ChangesPanelProps): React.J
                 <button
                   className="ghost small"
                   onClick={() => void window.charliecode.openFile({ workspace, path: change.path })}
-                  title="Apri nell’editor"
+                  title={t("Apri nell’editor")}
                 >
-                  apri
-                </button>
+                  {t("apri")}</button>
                 <button
                   className="ghost small"
                   onClick={() => void revert(change)}
                   disabled={busy === change.path}
-                  title="Annulla le modifiche locali a questo file"
+                  title={t("Annulla le modifiche locali a questo file")}
                 >
-                  annulla
-                </button>
+                  {t("annulla")}</button>
               </span>
             </div>
 
             {open === change.path && (
               <div className="change-diff">
-                {busy === change.path && <p className="muted small">Carico il diff…</p>}
+                {busy === change.path && <p className="muted small">{t("Carico il diff…")}</p>}
                 {diffs[change.path] && (
                   <DiffView diff={diffs[change.path] as FileDiff} bare defaultOpen />
                 )}
@@ -264,8 +257,7 @@ export function ChangesPanel({ workspace, onClose }: ChangesPanelProps): React.J
 
         {data?.truncated && (
           <p className="muted small changes-empty">
-            Ci sono più file di quelli mostrati: committa o annulla qualcosa.
-          </p>
+            {t("Ci sono più file di quelli mostrati: committa o annulla qualcosa.")}</p>
         )}
       </div>
 
@@ -275,7 +267,7 @@ export function ChangesPanel({ workspace, onClose }: ChangesPanelProps): React.J
             <strong>Anteprima</strong>
             {data.previewScripts.length > 0 && (
               <span className="muted small">
-                avvia con{' '}
+                {t("avvia con")}{' '}
                 {data.previewScripts.map((script) => (
                   <code key={script}>
                     {script === 'dev' ? 'pnpm dev' : `pnpm ${script}`}
@@ -296,9 +288,8 @@ export function ChangesPanel({ workspace, onClose }: ChangesPanelProps): React.J
               onClick={() => previewUrl && void window.charliecode.openExternal(previewUrl)}
               disabled={!previewUrl}
             >
-              Apri
-            </button>
-            <label className="provider-toggle small-toggle" title="Alcuni siti vietano di essere incorniciati">
+              {t("Apri")}</button>
+            <label className="provider-toggle small-toggle" title={t("Alcuni siti vietano di essere incorniciati")}>
               <input
                 type="checkbox"
                 checked={embed}
@@ -307,7 +298,7 @@ export function ChangesPanel({ workspace, onClose }: ChangesPanelProps): React.J
                   setFrameKey((key) => key + 1)
                 }}
               />
-              <span>qui dentro</span>
+              <span>{t("qui dentro")}</span>
             </label>
           </div>
           {embed && previewUrl && (
@@ -315,7 +306,7 @@ export function ChangesPanel({ workspace, onClose }: ChangesPanelProps): React.J
               key={frameKey}
               className="changes-frame"
               src={previewUrl}
-              title="Anteprima del progetto"
+              title={t("Anteprima del progetto")}
               sandbox="allow-scripts allow-same-origin allow-forms"
             />
           )}

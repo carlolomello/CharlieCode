@@ -1,4 +1,5 @@
 import type { FileDiff } from './types'
+import { tr } from './i18n'
 
 /**
  * Minimal line diff, good enough for the permission prompt and the viewer.
@@ -136,12 +137,12 @@ export function createDiff(path: string, before: string, after: string, displayP
     added,
     removed,
     created: before.length === 0 && after.length > 0,
-    unified: unified.length > 0 ? unified : 'Nessuna differenza.'
+    unified: unified.length > 0 ? unified : tr("Nessuna differenza.")
   }
 }
 
 export function diffSummary(diff: FileDiff): string {
-  if (diff.created) return `${diff.displayPath} · nuovo file (+${diff.added})`
+  if (diff.created) return tr("{0} · nuovo file (+{1})", [diff.displayPath, diff.added])
   if (diff.removed === 0) return `${diff.displayPath} · +${diff.added}`
   if (diff.added === 0) return `${diff.displayPath} · -${diff.removed}`
   return `${diff.displayPath} · +${diff.added} / -${diff.removed}`

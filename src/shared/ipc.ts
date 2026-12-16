@@ -17,6 +17,7 @@ import type {
   ContextStats,
   EffortLevel,
   EngineEvent,
+  Language,
   ExternalWorkerConfig,
   FileDiff,
   ModelEntry,
@@ -26,6 +27,7 @@ import type {
 
 export interface AppInfo {
   version: string
+  language: Language
   platform: string
   configDir: string
   configPath: string
@@ -174,6 +176,7 @@ export interface UpdateCheckResult {
 
 export interface CharlieCodeApi {
   info(): Promise<AppInfo>
+  setLanguage(language: Language): Promise<AppInfo>
   models(): Promise<ModelsResponse>
 
   pickWorkspace(): Promise<{ path?: string }>

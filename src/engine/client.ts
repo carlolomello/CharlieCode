@@ -6,6 +6,7 @@ import { resolveApiKey } from './config'
 import { getDetectedBaseUrl } from './discovery'
 import type { Platform } from './platform'
 import { sleep, toUsage } from './util'
+import { tr } from './i18n'
 import type {
   CharlieCodeConfig,
   EffortLevel,
@@ -70,19 +71,19 @@ function friendlyError(
     const status = error.statusCode
     const base = `${provider.label} · ${modelId}`
     if (status === 401 || status === 403) {
-      return { message: `${base}: API key non valida (HTTP ${status}). Controlla la key di ${provider.label}.`, retryable: false }
+      return { message: tr("{0}: API key non valida (HTTP {1}). Controlla la key di {2}.", [base, status, provider.label]), retryable: false }
     }
     if (status === 402) {
       return { message: `${base}: quota esaurita (HTTP 402).`, retryable: true }
     }
     if (status === 404) {
-      return { message: `${base}: modello non trovato (HTTP 404).`, retryable: true }
+      return { message: tr("{0}: modello non trovato (HTTP 404).", [base]), retryable: true }
     }
     if (status === 429) {
       return { message: `${base}: rate limit (HTTP 429).`, retryable: true }
     }
     if (status && status >= 500) {
-      return { message: `${base}: errore del provider (HTTP ${status}).`, retryable: true }
+      return { message: tr("{0}: errore del provider (HTTP {1}).", [base, status]), retryable: true }
     }
     return { message: `${base}: ${error.message}`, retryable: true }
   }
@@ -90,7 +91,7 @@ function friendlyError(
   const raw = error instanceof Error ? error.message : String(error)
   if (/ECONNREFUSED|fetch failed|ENOTFOUND|EAI_AGAIN|timeout|timed out/i.test(raw)) {
     return {
-      message: `${provider.label} non raggiungibile su ${provider.baseUrl}. Avvia il router e riprova.`,
+      message: tr("{0} non raggiungibile su {1}. Avvia il router e riprova.", [provider.label, provider.baseUrl]),
       retryable: true
     }
   }
@@ -141,7 +142,7 @@ export function resolveCandidates(
 ): { candidates: Candidate[]; error?: string } {
   const requested = findModel(deps.models, request.modelKey)
   if (!requested) {
-    return { candidates: [], error: `Modello "${request.modelKey}" non presente nel catalog.` }
+    return { candidates: [], error: tr("Modello \"{0}\" non presente nel catalog.", [request.modelKey]) }
   }
 
   const ordered: ModelEntry[] = [requested]
@@ -206,12 +207,12 @@ export async function* streamChat(
 ): AsyncGenerator<EngineEvent> {
   const { candidates, error } = resolveCandidates(request, deps)
   if (error || candidates.length === 0) {
-    yield { type: 'error', message: error ?? 'Nessun modello disponibile.' }
+    yield { type: 'error', message: error ?? tr("Nessun modello disponibile.") }
     return
   }
 
   if (request.messages.length === 0) {
-    yield { type: 'error', message: 'Nessun messaggio da inviare.' }
+    yield { type: 'error', message: tr("Nessun messaggio da inviare.") }
     return
   }
 
@@ -308,8 +309,8 @@ export async function* streamChat(
   yield {
     type: 'error',
     message: previousFailed
-      ? `Tutti i modelli hanno fallito. Ultimo errore: ${previousFailed}`
-      : 'Nessun modello ha prodotto una risposta.'
+      ? tr("Tutti i modelli hanno fallito. Ultimo errore: {0}", [previousFailed])
+      : tr("Nessun modello ha prodotto una risposta.")
   }
 }
 

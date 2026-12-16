@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs'
 import { mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { join, relative, sep } from 'node:path'
 import type { Platform } from './platform'
+import { tr } from './i18n'
 
 /**
  * A local index of the project: files, symbols and term counts.
@@ -575,5 +576,5 @@ export function projectOutline(index: ProjectIndex, limit: number): string[] {
 
 export function indexSummary(index: ProjectIndex): string {
   const symbols = index.files.reduce((total, file) => total + file.symbols.length, 0)
-  return `${index.files.length} file indicizzati, ${symbols} simboli${index.truncated ? ' (indice troncato: progetto oltre il limite di file)' : ''}`
+  return tr("{0} file indicizzati, {1} simboli{2}", [index.files.length, symbols, index.truncated ? ' (indice troncato: progetto oltre il limite di file)' : ''])
 }

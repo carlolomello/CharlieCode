@@ -1,5 +1,6 @@
 import { BUILTIN_PLUGINS } from './plugins'
-import type { AgentSettings, CharlieCodeConfig, EffortLevel, ModelOverride } from './types'
+import type { AgentSettings, CharlieCodeConfig, EffortLevel, Language, ModelOverride } from './types'
+import { tr } from './i18n'
 
 /**
  * The app's own configuration is part of the product surface: the agent may be
@@ -40,6 +41,8 @@ function isLocalHost(hostname: string): boolean {
 }
 
 export interface AppConfigPatch {
+  /** Interface and reply language. */
+  language?: Language
   /** Native model key (`provider::model`); null clears the default. */
   defaultModel?: string | null
   effort?: EffortLevel
@@ -75,23 +78,23 @@ function isEffort(value: unknown): value is EffortLevel {
 
 function requireEffort(value: unknown, field: string): EffortLevel {
   if (!isEffort(value)) {
-    throw new Error(`${field}: effort non valido "${String(value)}". Usa none, low, high o max.`)
+    throw new Error(tr("{0}: effort non valido \"{1}\". Usa none, low, high o max.", [field, String(value)]))
   }
   return value
 }
 
 function requireInteger(value: unknown, field: string, min: number, max: number): number {
   if (typeof value !== 'number' || !Number.isInteger(value) || value < min || value > max) {
-    throw new Error(`${field} deve essere un intero tra ${min} e ${max}.`)
+    throw new Error(tr("{0} deve essere un intero tra {1} e {2}.", [field, min, max]))
   }
   return value
 }
 
 function uniqueStrings(value: unknown, field: string): string[] {
-  if (!Array.isArray(value)) throw new Error(`${field} deve essere una lista di stringhe.`)
+  if (!Array.isArray(value)) throw new Error(tr("{0} deve essere una lista di stringhe.", [field]))
   const result: string[] = []
   for (const entry of value) {
-    if (typeof entry !== 'string') throw new Error(`${field} deve essere una lista di stringhe.`)
+    if (typeof entry !== 'string') throw new Error(tr("{0} deve essere una lista di stringhe.", [field]))
     const trimmed = entry.trim()
     if (trimmed && !result.includes(trimmed)) result.push(trimmed)
   }
@@ -99,7 +102,7 @@ function uniqueStrings(value: unknown, field: string): string[] {
 }
 
 function showList(values: string[]): string {
-  return values.length > 0 ? values.join(', ') : '(nessuno)'
+  return values.length > 0 ? values.join(', ') : tr('(nessuno)')
 }
 
 function sameList(a: string[], b: string[]): boolean {
@@ -122,16 +125,27 @@ export function applyConfigPatch(
 
   const modelKey = (value: unknown, field: string): string => {
     if (typeof value !== 'string' || !value.trim()) {
-      throw new Error(`${field}: serve una chiave modello.`)
+      throw new Error(tr("{0}: serve una chiave modello.", [field]))
     }
     const key = value.trim()
     if (validKeys && !validKeys.has(key)) {
       throw new Error(
-        `${field}: modello sconosciuto "${key}". Usa una delle chiavi elencate da ` +
-          '`charliecode_config` con action "read".'
+        tr("{0}: modello sconosciuto \"{1}\". Usa una delle chiavi elencate da ", [field, key]) +
+          tr("`charliecode_config` con action \"read\".")
       )
     }
     return key
+  }
+
+  if (patch.language !== undefined) {
+    if (patch.language !== 'en' && patch.language !== 'it') {
+      throw new Error('language must be "en" or "it".')
+    }
+    const current = next.language ?? 'en'
+    if (current !== patch.language) {
+      changes.push(`language: ${current} → ${patch.language}`)
+      next.language = patch.language
+    }
   }
 
   if (patch.defaultModel !== undefined) {
@@ -140,13 +154,13 @@ export function applyConfigPatch(
       (typeof patch.defaultModel === 'string' && patch.defaultModel.trim() === '')
     ) {
       if (next.defaultModel !== undefined) {
-        changes.push(`modello predefinito: ${next.defaultModel} → (nessuno)`)
+        changes.push(tr("modello predefinito: {0} → (nessuno)", [next.defaultModel]))
         delete next.defaultModel
       }
     } else {
       const key = modelKey(patch.defaultModel, 'defaultModel')
       if (next.defaultModel !== key) {
-        changes.push(`modello predefinito: ${next.defaultModel ?? '(nessuno)'} → ${key}`)
+        changes.push(tr("modello predefinito: {0} → {1}", [next.defaultModel ?? tr('(nessuno)'), key]))
         next.defaultModel = key
       }
     }
@@ -173,12 +187,12 @@ export function applyConfigPatch(
 
   if (patch.modelOverrides !== undefined) {
     if (!patch.modelOverrides || typeof patch.modelOverrides !== 'object') {
-      throw new Error('modelOverrides deve essere una mappa.')
+      throw new Error(tr("modelOverrides deve essere una mappa."))
     }
     for (const [rawKey, rawOverride] of Object.entries(patch.modelOverrides)) {
       const key = modelKey(rawKey, 'modelOverrides')
       if (!rawOverride || typeof rawOverride !== 'object') {
-        throw new Error(`modelOverrides["${key}"] deve essere una mappa.`)
+        throw new Error(tr("modelOverrides[\"{0}\"] deve essere una mappa.", [key]))
       }
 
       const override = rawOverride as { effort?: unknown; efforts?: unknown }
@@ -191,7 +205,7 @@ export function applyConfigPatch(
       }
       if (override.efforts !== undefined) {
         if (!Array.isArray(override.efforts)) {
-          throw new Error(`modelOverrides["${key}"].efforts deve essere una lista.`)
+          throw new Error(tr("modelOverrides[\"{0}\"].efforts deve essere una lista.", [key]))
         }
         merged.efforts = [
           ...new Set(
@@ -206,7 +220,7 @@ export function applyConfigPatch(
       if (!touched) continue
       next.modelOverrides[key] = merged
       changes.push(
-        `modello ${key}: effort ${merged.effort ?? '(default)'}` +
+        tr("modello {0}: effort {1}", [key, merged.effort ?? '(default)']) +
           (merged.efforts ? ` · livelli ${merged.efforts.join(', ')}` : '')
       )
     }
@@ -214,14 +228,14 @@ export function applyConfigPatch(
 
   if (patch.agents !== undefined) {
     if (!patch.agents || typeof patch.agents !== 'object') {
-      throw new Error('agents deve essere una mappa.')
+      throw new Error(tr("agents deve essere una mappa."))
     }
     const agents: AgentSettings = next.agents
 
     if (patch.agents.maxSteps !== undefined) {
       const value = requireInteger(patch.agents.maxSteps, 'agents.maxSteps', 1, 200)
       if (agents.maxSteps !== value) {
-        changes.push(`agenti.maxSteps: ${agents.maxSteps} → ${value}`)
+        changes.push(tr("agenti.maxSteps: {0} → {1}", [agents.maxSteps, value]))
         agents.maxSteps = value
       }
     }
@@ -229,7 +243,7 @@ export function applyConfigPatch(
     if (patch.agents.subagentMaxSteps !== undefined) {
       const value = requireInteger(patch.agents.subagentMaxSteps, 'agents.subagentMaxSteps', 1, 200)
       if (agents.subagentMaxSteps !== value) {
-        changes.push(`agenti.subagentMaxSteps: ${agents.subagentMaxSteps} → ${value}`)
+        changes.push(tr("agenti.subagentMaxSteps: {0} → {1}", [agents.subagentMaxSteps, value]))
         agents.subagentMaxSteps = value
       }
     }
@@ -240,13 +254,13 @@ export function applyConfigPatch(
         (typeof patch.agents.subagentModel === 'string' && patch.agents.subagentModel.trim() === '')
       ) {
         if (agents.subagentModel !== undefined) {
-          changes.push(`modello dei subagenti: ${agents.subagentModel} → (modello corrente)`)
+          changes.push(tr("modello dei subagenti: {0} → (modello corrente)", [agents.subagentModel]))
           delete agents.subagentModel
         }
       } else {
         const key = modelKey(patch.agents.subagentModel, 'agents.subagentModel')
         if (agents.subagentModel !== key) {
-          changes.push(`modello dei subagenti: ${agents.subagentModel ?? '(corrente)'} → ${key}`)
+          changes.push(tr("modello dei subagenti: {0} → {1}", [agents.subagentModel ?? '(corrente)', key]))
           agents.subagentModel = key
         }
       }
@@ -258,7 +272,7 @@ export function applyConfigPatch(
       const list = requested.filter((tool) => !ALWAYS_CONFIRM_TOOLS.has(tool))
       if (blocked.length > 0) {
         changes.push(
-          `⚠ ${blocked.join(', ')} restano sempre confermati: non possono essere auto-approvati dalla configurazione.`
+          tr("⚠ {0} restano sempre confermati: non possono essere auto-approvati dalla configurazione.", [blocked.join(', ')])
         )
       }
       if (!sameList(list, agents.autoApprove)) {
@@ -283,7 +297,7 @@ export function applyConfigPatch(
 
   if (patch.plugins !== undefined) {
     if (!patch.plugins || typeof patch.plugins !== 'object') {
-      throw new Error('plugins deve essere una mappa.')
+      throw new Error(tr("plugins deve essere una mappa."))
     }
     const known = new Set(BUILTIN_PLUGINS.map((plugin) => plugin.id))
     for (const [id, state] of Object.entries(patch.plugins)) {
@@ -293,7 +307,7 @@ export function applyConfigPatch(
         )
       }
       if (!state || typeof state.enabled !== 'boolean') {
-        throw new Error(`plugins["${id}"].enabled deve essere true o false.`)
+        throw new Error(tr("plugins[\"{0}\"].enabled deve essere true o false.", [id]))
       }
       const definition = BUILTIN_PLUGINS.find((plugin) => plugin.id === id)!
       const current = next.plugins?.[id]?.enabled ?? definition.defaultEnabled
@@ -305,21 +319,21 @@ export function applyConfigPatch(
   }
 
   if (patch.providers !== undefined) {
-    if (!Array.isArray(patch.providers)) throw new Error('providers deve essere una lista.')
+    if (!Array.isArray(patch.providers)) throw new Error(tr("providers deve essere una lista."))
     for (const entry of patch.providers) {
       if (!entry || typeof entry.id !== 'string') {
-        throw new Error('Ogni provider deve avere un id.')
+        throw new Error(tr("Ogni provider deve avere un id."))
       }
       const provider = next.providers.find((candidate) => candidate.id === entry.id)
       if (!provider) {
         throw new Error(
-          `Provider sconosciuto: "${entry.id}". Aggiungilo prima dalle Impostazioni.`
+          tr("Provider sconosciuto: \"{0}\". Aggiungilo prima dalle Impostazioni.", [entry.id])
         )
       }
 
       if (entry.enabled !== undefined) {
         if (typeof entry.enabled !== 'boolean') {
-          throw new Error(`providers["${entry.id}"].enabled deve essere true o false.`)
+          throw new Error(tr("providers[\"{0}\"].enabled deve essere true o false.", [entry.id]))
         }
         if (provider.enabled !== entry.enabled) {
           changes.push(`provider ${entry.id}: ${provider.enabled ? 'attivo' : 'spento'} → ${entry.enabled ? 'attivo' : 'spento'}`)
@@ -329,14 +343,14 @@ export function applyConfigPatch(
 
       if (entry.baseUrl !== undefined) {
         if (typeof entry.baseUrl !== 'string' || !/^https?:\/\//i.test(entry.baseUrl.trim())) {
-          throw new Error(`providers["${entry.id}"].baseUrl deve iniziare con http:// o https://.`)
+          throw new Error(tr("providers[\"{0}\"].baseUrl deve iniziare con http:// o https://.", [entry.id]))
         }
         const baseUrl = entry.baseUrl.trim().replace(/\/+$/, '')
         let parsed: URL
         try {
           parsed = new URL(baseUrl)
         } catch {
-          throw new Error(`providers["${entry.id}"].baseUrl non è un URL valido.`)
+          throw new Error(tr("providers[\"{0}\"].baseUrl non è un URL valido.", [entry.id]))
         }
         if (provider.baseUrl !== baseUrl) {
           changes.push(`provider ${entry.id}: base URL ${provider.baseUrl} → ${baseUrl}`)
@@ -344,7 +358,7 @@ export function applyConfigPatch(
             // The saved API key follows the base URL. Moving it to a remote
             // host is a decision the user must see before approving the diff.
             changes.push(
-              `⚠ provider ${entry.id}: la nuova base URL è remota (${parsed.hostname}). La API key salvata verrà inviata a quell'host: conferma solo se è il tuo endpoint.`
+              tr("⚠ provider {0}: la nuova base URL è remota ({1}). La API key salvata verrà inviata a quell'host: conferma solo se è il tuo endpoint.", [entry.id, parsed.hostname])
             )
           }
           provider.baseUrl = baseUrl
@@ -353,11 +367,11 @@ export function applyConfigPatch(
 
       if (entry.showAllModels !== undefined) {
         if (typeof entry.showAllModels !== 'boolean') {
-          throw new Error(`providers["${entry.id}"].showAllModels deve essere true o false.`)
+          throw new Error(tr("providers[\"{0}\"].showAllModels deve essere true o false.", [entry.id]))
         }
         if (Boolean(provider.showAllModels) !== entry.showAllModels) {
           changes.push(
-            `provider ${entry.id}: mostra tutti i modelli ${entry.showAllModels ? 'on' : 'off'}`
+            tr("provider {0}: mostra tutti i modelli {1}", [entry.id, entry.showAllModels ? 'on' : 'off'])
           )
           provider.showAllModels = entry.showAllModels
         }

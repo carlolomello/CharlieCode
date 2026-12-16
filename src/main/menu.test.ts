@@ -44,12 +44,12 @@ describe('appMenuTemplate su macOS', () => {
     const app = submenu(template[0])
     expect(app.some((item) => item.role === 'about')).toBe(true)
 
-    const preferences = byLabel(app, 'Preferenze…')
+    const preferences = byLabel(app, 'Preferences…')
     expect(preferences?.accelerator).toBe('Cmd+,')
     click(preferences)
     expect(onCommand).toHaveBeenCalledWith('settings')
 
-    click(byLabel(app, 'Controlla aggiornamenti…'))
+    click(byLabel(app, 'Check for updates…'))
     expect(onCommand).toHaveBeenCalledWith('check-updates')
 
     expect(app.some((item) => item.role === 'services')).toBe(true)
@@ -59,7 +59,7 @@ describe('appMenuTemplate su macOS', () => {
   it('tiene le Preferenze fuori da File e chiude la finestra, non l’app', () => {
     const { template } = menu('darwin')
     const file = submenu(byLabel(template, 'File'))
-    expect(byLabel(file, 'Preferenze…')).toBeUndefined()
+    expect(byLabel(file, 'Preferences…')).toBeUndefined()
     expect(file.some((item) => item.role === 'close')).toBe(true)
     expect(file.some((item) => item.role === 'quit')).toBe(false)
   })
@@ -71,25 +71,25 @@ describe('appMenuTemplate su Windows e Linux', () => {
     expect(template[0]?.label).toBe('File')
 
     const file = submenu(template[0])
-    const preferences = byLabel(file, 'Preferenze…')
+    const preferences = byLabel(file, 'Preferences…')
     expect(preferences?.accelerator).toBe('Ctrl+,')
     click(preferences)
     expect(onCommand).toHaveBeenCalledWith('settings')
     expect(file.some((item) => item.role === 'quit')).toBe(true)
 
-    const help = submenu(byLabel(template, 'Aiuto'))
-    expect(byLabel(help, 'Informazioni su CharlieCode')).toBeDefined()
-    click(byLabel(help, 'Informazioni su CharlieCode'))
+    const help = submenu(byLabel(template, 'Help'))
+    expect(byLabel(help, 'About CharlieCode')).toBeDefined()
+    click(byLabel(help, 'About CharlieCode'))
     expect(onCommand).toHaveBeenCalledWith('about')
-    expect(byLabel(help, 'Controlla aggiornamenti…')).toBeDefined()
+    expect(byLabel(help, 'Check for updates…')).toBeDefined()
   })
 
   it('le scorciatoie usano Ctrl', () => {
     const { template } = menu('win32')
     const file = submenu(byLabel(template, 'File'))
-    expect(byLabel(file, 'Nuova chat')?.accelerator).toBe('Ctrl+N')
-    expect(byLabel(file, 'Cerca chat')?.accelerator).toBe('Ctrl+K')
-    expect(byLabel(file, 'Apri progetto…')?.accelerator).toBe('Ctrl+O')
+    expect(byLabel(file, 'New chat')?.accelerator).toBe('Ctrl+N')
+    expect(byLabel(file, 'Search chats')?.accelerator).toBe('Ctrl+K')
+    expect(byLabel(file, 'Open project…')?.accelerator).toBe('Ctrl+O')
   })
 })
 
@@ -97,9 +97,9 @@ describe('voci comuni', () => {
   it('Nuova chat, Cerca chat e Apri progetto chiamano il comando giusto', () => {
     const { template, onCommand } = menu('darwin')
     const file = submenu(byLabel(template, 'File'))
-    click(byLabel(file, 'Nuova chat'))
-    click(byLabel(file, 'Cerca chat'))
-    click(byLabel(file, 'Apri progetto…'))
+    click(byLabel(file, 'New chat'))
+    click(byLabel(file, 'Search chats'))
+    click(byLabel(file, 'Open project…'))
     expect(onCommand.mock.calls.map(([command]) => command)).toEqual([
       'new-chat',
       'search-chats',
@@ -110,7 +110,7 @@ describe('voci comuni', () => {
   it('Modifica porta i role di testo su entrambe le piattaforme', () => {
     for (const platform of ['darwin', 'win32'] as const) {
       const { template } = menu(platform)
-      const roles = submenu(byLabel(template, 'Modifica')).map((item) => item.role)
+      const roles = submenu(byLabel(template, 'Edit')).map((item) => item.role)
       expect(roles).toEqual(
         expect.arrayContaining(['undo', 'redo', 'cut', 'copy', 'paste', 'selectAll'])
       )
@@ -120,7 +120,7 @@ describe('voci comuni', () => {
   it('Aiuto apre il repository, su ogni piattaforma', () => {
     for (const platform of ['darwin', 'win32'] as const) {
       const { template, onOpenRepository } = menu(platform)
-      click(byLabel(submenu(byLabel(template, 'Aiuto')), 'Repository su GitHub'))
+      click(byLabel(submenu(byLabel(template, 'Help')), 'GitHub repository'))
       expect(onOpenRepository).toHaveBeenCalledTimes(1)
     }
     expect(REPOSITORY_URL).toMatch(/github\.com\/carlolomello\/CharlieCode/)
@@ -128,7 +128,7 @@ describe('voci comuni', () => {
 
   it('Vista e Finestra ci sono sempre', () => {
     const { template } = menu('win32')
-    expect(byLabel(template, 'Vista')).toBeDefined()
-    expect(byLabel(template, 'Finestra')).toBeDefined()
+    expect(byLabel(template, 'View')).toBeDefined()
+    expect(byLabel(template, 'Window')).toBeDefined()
   })
 })

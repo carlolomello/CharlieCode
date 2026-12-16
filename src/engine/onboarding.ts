@@ -4,6 +4,7 @@ import { basename, join } from 'node:path'
 import type { Platform } from './platform'
 import { autoApprovePrefixes, scanProject, type ProjectScan } from './project-scan'
 import { listSkills, writeLocalSkill } from './skills'
+import { tr } from './i18n'
 import type {
   OnboardingAnswers,
   OnboardingApplyPayload,
@@ -27,10 +28,10 @@ const MARKER = join('.charliecode', 'onboarded.json')
 const MAX_AGENTS_CHARS = 32_000
 
 const KINDS: { id: string; label: string; hint: string }[] = [
-  { id: 'web', label: 'Web app', hint: 'frontend, componenti, stato' },
+  { id: 'web', label: 'Web app', hint: tr("frontend, componenti, stato") },
   { id: 'api', label: 'API / backend', hint: 'endpoint, database, servizi' },
   { id: 'cli', label: 'CLI / tool', hint: 'comandi, argomenti, output' },
-  { id: 'library', label: 'Libreria', hint: 'API pubblica, compatibilità' },
+  { id: 'library', label: 'Libreria', hint: tr("API pubblica, compatibilità") },
   { id: 'data', label: 'Data / ML', hint: 'dataset, training, notebook' },
   { id: 'mobile', label: 'Mobile', hint: 'iOS, Android, schermate' },
   { id: 'other', label: 'Altro', hint: 'descrivilo tu' }
@@ -109,33 +110,33 @@ export function draftAgentsMd(scan: ProjectScan, answers: OnboardingAnswers): st
   lines.push('## Stack', '')
   if (scan.languages.length > 0) lines.push(`- Linguaggi: ${scan.languages.join(', ')}`)
   if (scan.packageManager) lines.push(`- Package manager: ${scan.packageManager}`)
-  if (scan.isGit) lines.push('- Repository git: sì')
+  if (scan.isGit) lines.push(tr("- Repository git: sì"))
   lines.push('')
 
   lines.push('## Comandi', '')
   if (scan.commands.length > 0) {
     for (const command of scan.commands) lines.push(`- \`${command}\``)
   } else {
-    lines.push('- (nessun comando rilevato: aggiungi qui come si testa il progetto)')
+    lines.push(tr("- (nessun comando rilevato: aggiungi qui come si testa il progetto)"))
   }
   lines.push('')
 
   lines.push('## Regole', '')
-  lines.push('- Prima di modificare un file, leggilo.')
-  lines.push('- Dopo una modifica, verifica con il comando più stretto disponibile.')
+  lines.push(tr("- Prima di modificare un file, leggilo."))
+  lines.push(tr("- Dopo una modifica, verifica con il comando più stretto disponibile."))
   if (scan.commands.some((command) => command.includes('test'))) {
-    lines.push('- Non modificare i test per farli passare: correggi il codice.')
+    lines.push(tr("- Non modificare i test per farli passare: correggi il codice."))
   }
   if (scan.isGit) {
-    lines.push('- Non fare `git push --force` e non firmare i commit per conto mio.')
+    lines.push(tr("- Non fare `git push --force` e non firmare i commit per conto mio."))
   }
   lines.push('')
 
-  lines.push('## Come lavorare', '')
-  lines.push('- Cambi piccoli e verificabili, un problema per volta.')
-  lines.push('- Se una richiesta è ambigua, fai una domanda invece di indovinare.')
+  lines.push(tr("## Come lavorare"), '')
+  lines.push(tr("- Cambi piccoli e verificabili, un problema per volta."))
+  lines.push(tr("- Se una richiesta è ambigua, fai una domanda invece di indovinare."))
   if (/web|sito|frontend|api|backend|server|app\b|mobile/.test(kindText)) {
-    lines.push('- Rispetta le convenzioni già presenti nel codice invece di introdurne di nuove.')
+    lines.push(tr("- Rispetta le convenzioni già presenti nel codice invece di introdurne di nuove."))
   }
 
   return `${lines.join('\n').trimEnd()}\n`
@@ -163,18 +164,18 @@ function skillFromCommand(command: string): SkillDraft | undefined {
   const body = [
     `# ${action}`,
     '',
-    `Esegui \`${command}\` e leggi l'output per intero prima di rispondere.`,
+    tr("Esegui `{0}` e leggi l'output per intero prima di rispondere.", [command]),
     '',
-    '1. Lancia il comando.',
-    '2. Se fallisce, correggi la causa nel codice: non disattivare la verifica.',
-    '3. Rilancia lo stesso comando finché non passa.',
-    '4. Riporta il comando eseguito e l\'esito in una riga.'
+    tr("1. Lancia il comando."),
+    tr("2. Se fallisce, correggi la causa nel codice: non disattivare la verifica."),
+    tr("3. Rilancia lo stesso comando finché non passa."),
+    tr("4. Riporta il comando eseguito e l'esito in una riga.")
   ].join('\n')
 
   return {
     id: `run-${id}`,
     name: `run-${id}`,
-    description: `Come lanciare e interpretare \`${command}\` in questo progetto`,
+    description: tr("Come lanciare e interpretare `{0}` in questo progetto", [command]),
     body,
     origin: 'generated',
     warnings: warningsFor(body)
@@ -196,22 +197,22 @@ function catalogSkills(scan: ProjectScan, answers: OnboardingAnswers): SkillDraf
       /(test|typecheck|lint)/.test(command)
     )
     const body = [
-      '# Prima di consegnare',
+      tr("# Prima di consegnare"),
       '',
-      'Verifica nell\'ordine più stretto, fermandoti al primo errore:',
+      tr("Verifica nell'ordine più stretto, fermandoti al primo errore:"),
       '',
       ...(commands.length > 0
         ? commands.map((command) => `- \`${command}\``)
-        : ['- il comando di test del progetto']),
+        : [tr("- il comando di test del progetto")]),
       '',
-      'Se un test fallisce, leggi il messaggio e correggi la causa. Non commentare il test,',
-      'non allentare l\'asserzione, non aggiungere `skip`.'
+      tr("Se un test fallisce, leggi il messaggio e correggi la causa. Non commentare il test,"),
+      tr("non allentare l'asserzione, non aggiungere `skip`.")
     ].join('\n')
 
     drafts.push({
       id: 'verify-before-commit',
       name: 'verify-before-commit',
-      description: 'La sequenza di verifica da eseguire prima di dire che una modifica è pronta',
+      description: tr("La sequenza di verifica da eseguire prima di dire che una modifica è pronta"),
       body,
       origin: 'catalog',
       warnings: warningsFor(body)
@@ -220,21 +221,21 @@ function catalogSkills(scan: ProjectScan, answers: OnboardingAnswers): SkillDraf
 
   if (scan.isGit) {
     const body = [
-      '# Revisione di un diff',
+      tr("# Revisione di un diff"),
       '',
-      '1. `git status` e `git diff` per vedere cosa è cambiato davvero.',
-      '2. Per ogni file: la modifica risponde alla richiesta o è rumore?',
-      '3. Cerca i casi limite: input vuoto, errore di rete, path relativo, permessi.',
-      '4. Elenca i problemi come `file:riga — problema`, dal più grave.',
-      '5. Se non trovi problemi, dillo in una riga: non inventare.',
+      tr("1. `git status` e `git diff` per vedere cosa è cambiato davvero."),
+      tr("2. Per ogni file: la modifica risponde alla richiesta o è rumore?"),
+      tr("3. Cerca i casi limite: input vuoto, errore di rete, path relativo, permessi."),
+      tr("4. Elenca i problemi come `file:riga — problema`, dal più grave."),
+      tr("5. Se non trovi problemi, dillo in una riga: non inventare."),
       '',
-      'Non fare commit, non fare push, non toccare lo staging: la revisione è sola lettura.'
+      tr("Non fare commit, non fare push, non toccare lo staging: la revisione è sola lettura.")
     ].join('\n')
 
     drafts.push({
       id: 'review-diff',
       name: 'review-diff',
-      description: 'Come rivedere un diff prima di consegnarlo, con i problemi in file:riga',
+      description: tr("Come rivedere un diff prima di consegnarlo, con i problemi in file:riga"),
       body,
       origin: 'catalog',
       warnings: warningsFor(body)
@@ -243,20 +244,20 @@ function catalogSkills(scan: ProjectScan, answers: OnboardingAnswers): SkillDraf
 
   if (/web|sito|frontend|mobile|app\b|interfaccia/.test(kindText)) {
     const body = [
-      '# Interfaccia: cosa controllare',
+      tr("# Interfaccia: cosa controllare"),
       '',
-      '- Gli stati vuoto, caricamento ed errore esistono davvero, o solo quello felice?',
-      '- Il testo entra nei contenitori a 320px di larghezza?',
-      '- I controlli hanno un nome accessibile (label, aria-label)?',
-      '- Il focus resta visibile da tastiera?',
+      tr("- Gli stati vuoto, caricamento ed errore esistono davvero, o solo quello felice?"),
+      tr("- Il testo entra nei contenitori a 320px di larghezza?"),
+      tr("- I controlli hanno un nome accessibile (label, aria-label)?"),
+      tr("- Il focus resta visibile da tastiera?"),
       '',
-      'Verifica nel browser o nell\'emulatore, non solo nel codice.'
+      tr("Verifica nel browser o nell'emulatore, non solo nel codice.")
     ].join('\n')
 
     drafts.push({
       id: 'ui-checklist',
       name: 'ui-checklist',
-      description: 'Controlli minimi prima di dichiarare finita una schermata',
+      description: tr("Controlli minimi prima di dichiarare finita una schermata"),
       body,
       origin: 'catalog',
       warnings: warningsFor(body)
@@ -297,7 +298,7 @@ export async function planOnboarding(
       .split('\n')
       .filter((line) => line.trim() && !current.includes(line.trim()))
       .join('\n')
-    agentsMd = `${current.trimEnd()}\n\n<!-- aggiunto dal wizard di CharlieCode -->\n${additions}\n`
+    agentsMd = tr("{0}\n\n<!-- aggiunto dal wizard di CharlieCode -->\n{1}\n", [current.trimEnd(), additions])
   }
 
   return {
@@ -342,7 +343,7 @@ export async function applyOnboarding(
       written.push(result.skill.path)
       installed.push(result.skill)
     } else {
-      skipped.push(`${id} (già presente)`)
+      skipped.push(tr("{0} (già presente)", [id]))
     }
   }
 

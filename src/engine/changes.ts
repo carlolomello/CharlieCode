@@ -7,6 +7,7 @@ import { createDiff } from './diff'
 import { readPackageJson } from './project-scan'
 import type { FileDiff } from './types'
 import type { ChangeStatus, WorkspaceChange, WorkspaceChanges } from '../shared/ipc'
+import { tr } from './i18n'
 
 /**
  * "What changed in this project", as git sees it.
@@ -56,7 +57,7 @@ export function workspacePath(workspace: string, relative: string): string {
   const root = resolve(workspace)
   const target = resolve(root, relative)
   if (target !== root && !target.startsWith(`${root}${sep}`)) {
-    throw new Error(`Percorso fuori dal progetto: ${relative}`)
+    throw new Error(tr("Percorso fuori dal progetto: {0}", [relative]))
   }
   return target
 }
@@ -154,9 +155,9 @@ function previewHints(
  * files staged: `git init` only writes `.git`, and the user clicked the button.
  */
 export async function initRepository(workspace: string): Promise<WorkspaceChanges> {
-  if (!existsSync(workspace)) throw new Error(`La cartella non esiste: ${workspace}`)
+  if (!existsSync(workspace)) throw new Error(tr("La cartella non esiste: {0}", [workspace]))
   const result = await git(workspace, ['init'])
-  if (!result.ok) throw new Error(result.stderr || 'git init non è riuscito')
+  if (!result.ok) throw new Error(result.stderr || tr("git init non è riuscito"))
   return listChanges(workspace)
 }
 
@@ -168,7 +169,7 @@ export async function listChanges(workspace: string): Promise<WorkspaceChanges> 
 
   const branch = (await git(workspace, ['rev-parse', '--abbrev-ref', 'HEAD'])).stdout.trim()
   const status = await git(workspace, ['status', '--porcelain=v1', '-z', '--untracked-files=all'])
-  if (!status.ok) throw new Error(status.stderr || 'git status non è riuscito')
+  if (!status.ok) throw new Error(status.stderr || tr("git status non è riuscito"))
 
   // numstat against HEAD covers staged and unstaged changes at once. In a repo
   // with no commits yet HEAD does not exist, so fall back to index + worktree.
@@ -262,7 +263,7 @@ export async function changeDiff(workspace: string, relative: string): Promise<F
       added: 0,
       removed: 0,
       deleted: true,
-      unified: 'Il file non esiste più.'
+      unified: tr("Il file non esiste più.")
     }
   }
   const content = await readFile(absolute, 'utf8').catch(() => '')
@@ -325,7 +326,7 @@ export async function revertChange(
       '--',
       change.from
     ])
-    if (!restored.ok) throw new Error(restored.stderr || `Non riesco a ripristinare ${change.from}`)
+    if (!restored.ok) throw new Error(restored.stderr || tr("Non riesco a ripristinare {0}", [change.from]))
     await rm(absolute, { force: true })
     return
   }
@@ -338,5 +339,5 @@ export async function revertChange(
     '--',
     change.path
   ])
-  if (!result.ok) throw new Error(result.stderr || `Non riesco a ripristinare ${change.path}`)
+  if (!result.ok) throw new Error(result.stderr || tr("Non riesco a ripristinare {0}", [change.path]))
 }

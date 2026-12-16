@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from 'react'
 import type { AppInfo } from '../../../shared/ipc'
 import { baseName } from '../format'
+import { t } from '../i18n'
 
 /**
  * The project list: the open folder plus the recent ones.
@@ -68,7 +69,7 @@ export function useProjects({
       if (path === workspace) return
       if (
         !window.confirm(
-          `Rimuovere «${baseName(path)}» dalla lista dei progetti?\n\nLa cartella e le sue chat restano salvate: per riaprirla basta sceglierla di nuovo.`
+          t("Rimuovere «{0}» dalla lista dei progetti?\n\nLa cartella e le sue chat restano salvate: per riaprirla basta sceglierla di nuovo.", [baseName(path)])
         )
       ) {
         return

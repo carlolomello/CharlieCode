@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from 're
 import { createPortal } from 'react-dom'
 import type { TeamStatus } from '../../../shared/ipc'
 import { MascotAvatar, resolveLook } from './Mascot'
+import { t } from '../i18n'
 
 /**
  * Team selector shown in the topbar before and during a chat.
@@ -96,18 +97,18 @@ export function TeamPicker({
         aria-expanded={open}
         title={
           selected
-            ? `Squadra attiva: ${selected.name} (${selected.scope === 'project' ? 'questo progetto' : 'tutti i progetti'})`
-            : 'Scegli la squadra che Charlie può usare con task'
+            ? t("Squadra attiva: {0} ({1})", [selected.name, selected.scope === 'project' ? 'questo progetto' : 'tutti i progetti'])
+            : t("Scegli la squadra che Charlie può usare con task")
         }
       >
         <span className="tp-glyph" aria-hidden="true">
           ⬡
         </span>
         <span className="tp-trigger-text">
-          <span className="tp-trigger-label">{selected ? selected.name : 'Squadra automatica'}</span>
+          <span className="tp-trigger-label">{selected ? selected.name : t("Squadra automatica")}</span>
           {selected && (
             <span className="tp-trigger-sub">
-              {selected.scope === 'project' ? 'questo progetto' : 'tutti i progetti'} ·{' '}
+              {selected.scope === 'project' ? t("questo progetto") : t("tutti i progetti")} ·{' '}
               {selected.agents.length} agent{selected.agents.length === 1 ? 'e' : 'i'}
             </span>
           )}
@@ -123,7 +124,7 @@ export function TeamPicker({
           ref={popRef}
           className="tp-pop"
           role="listbox"
-          aria-label="Scegli la squadra"
+          aria-label={t("Scegli la squadra")}
           style={popStyle}
         >
           <button
@@ -141,13 +142,13 @@ export function TeamPicker({
             </span>
             <span className="tp-option-body">
               <strong>Automatica</strong>
-              <small>La prima squadra attiva: progetto prima, poi globale.</small>
+              <small>{t("La prima squadra attiva: progetto prima, poi globale.")}</small>
             </span>
           </button>
 
           {project.length > 0 && (
             <div className="tp-group">
-              <span className="tp-group-label">Questo progetto</span>
+              <span className="tp-group-label">{t("Questo progetto")}</span>
               {project.map((team) => (
                 <TeamOption
                   key={team.key}
@@ -164,7 +165,7 @@ export function TeamPicker({
 
           {global.length > 0 && (
             <div className="tp-group">
-              <span className="tp-group-label">Tutti i progetti</span>
+              <span className="tp-group-label">{t("Tutti i progetti")}</span>
               {global.map((team) => (
                 <TeamOption
                   key={team.key}
@@ -181,9 +182,7 @@ export function TeamPicker({
 
           {teams.length === 0 && (
             <p className="tp-empty">
-              Nessuna squadra ancora. Creane una con il wizard: vale per questo progetto o per
-              tutti.
-            </p>
+              {t("Nessuna squadra ancora. Creane una con il wizard: vale per questo progetto o per tutti.")}</p>
           )}
 
           <div className="tp-pop-foot">
@@ -234,11 +233,11 @@ function TeamOption({
       <span className="tp-option-body">
         <strong>
           {team.name}
-          {!team.enabled && <em> · spenta</em>}
+          {!team.enabled && <em> {t("· spenta")}</em>}
         </strong>
         <small>
           {team.agents.length === 0
-            ? 'Nessun agente'
+            ? t("Nessun agente")
             : team.agents
                 .slice(0, 4)
                 .map((agent) => agent.name)

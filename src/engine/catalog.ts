@@ -7,6 +7,7 @@ import {
 import { describeNetworkError } from './errors'
 import type { Platform } from './platform'
 import { asRecord } from './util'
+import { tr } from './i18n'
 import type {
   CatalogError,
   EffortLevel,
@@ -114,8 +115,8 @@ export interface ProviderModelsResult {
 }
 
 const UNAVAILABLE_REASONS: Record<string, string> = {
-  no_key: 'nessuna key del provider',
-  no_models: 'nessun modello abilitato',
+  no_key: tr("nessuna key del provider"),
+  no_models: tr("nessun modello abilitato"),
   rate_limited: 'rate limit',
   disabled: 'provider disabilitato'
 }
@@ -171,7 +172,7 @@ export async function fetchProviderModels(
   } catch {
     const snippet = text.replace(/<[^>]+>/g, '').trim().slice(0, 160)
     throw new Error(
-      `${provider.label} ha risposto con HTML anziché JSON (${response.status})${snippet ? `: ${snippet}` : ''}. Verifica che il router sia in ascolto sulla porta corretta.`
+      tr("{0} ha risposto con HTML anziché JSON ({1}){2}. Verifica che il router sia in ascolto sulla porta corretta.", [provider.label, response.status, snippet ? `: ${snippet}` : ''])
     )
   }
   const bodyRecord = asRecord(body)
@@ -229,8 +230,8 @@ export async function fetchProviderModels(
       .map(([reason, count]) => `${reason} (${count})`)
       .join(', ')
     notice =
-      `${unavailable.length} modelli del router non sono utilizzabili (${detail}). ` +
-      `Apri la dashboard di ${provider.label} → Keys e aggiungi almeno una chiave gratuita ` +
+      tr("{0} modelli del router non sono utilizzabili ({1}). ", [unavailable.length, detail]) +
+      tr("Apri la dashboard di {0} → Keys e aggiungi almeno una chiave gratuita ", [provider.label]) +
       `(Google AI Studio, Groq, Cerebras, OpenRouter…).`
   }
 
@@ -352,7 +353,7 @@ export function collapseRouterModels(models: ModelEntry[], provider: ProviderCon
         providerId: provider.id,
         providerLabel: provider.label,
         id: 'auto',
-        label: 'Automatico (il router sceglie il modello)',
+        label: tr("Automatico (il router sceglie il modello)"),
         caps: { tools: true, vision: false, contextWindow: DEFAULT_CONTEXT },
         capsConfidence: 'guess',
         effort: 'none',
@@ -360,7 +361,7 @@ export function collapseRouterModels(models: ModelEntry[], provider: ProviderCon
       }
     ]
   }
-  return [{ ...auto, label: 'Automatico (il router sceglie il modello)' }]
+  return [{ ...auto, label: tr("Automatico (il router sceglie il modello)") }]
 }
 
 export function applyOverrides(models: ModelEntry[], config: CharlieCodeConfig): ModelEntry[] {

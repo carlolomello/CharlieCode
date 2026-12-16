@@ -5,6 +5,7 @@ import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import type { Platform } from './platform'
 import type { SkillInfo, SkillSource } from '../shared/ipc'
+import { tr } from './i18n'
 
 /**
  * Skills: reusable procedures the agent loads only when it needs them.
@@ -95,7 +96,7 @@ async function readSkillsIn(dir: string, source: SkillSource): Promise<SkillInfo
     skills.push({
       id,
       name: meta.name ?? entry.name,
-      description: meta.description ?? firstLine(body) ?? 'Nessuna descrizione.',
+      description: meta.description ?? firstLine(body) ?? tr("Nessuna descrizione."),
       source,
       path,
       dir: join(dir, entry.name)
@@ -160,8 +161,8 @@ export async function skillsSystemPrompt(
   if (skills.length === 0) return ''
 
   return [
-    'Skill disponibili (procedure riutilizzabili). Quando una è pertinente alla richiesta,',
-    'caricala con il tool `skill` prima di improvvisare: contiene i passi già verificati.',
+    tr("Skill disponibili (procedure riutilizzabili). Quando una è pertinente alla richiesta,"),
+    tr("caricala con il tool `skill` prima di improvvisare: contiene i passi già verificati."),
     ...skills.map((skill) => `- ${skill.id}: ${skill.description}`)
   ].join('\n')
 }
@@ -186,9 +187,9 @@ export async function installSkillFromGit(
 ): Promise<InstallSkillResult> {
   const trimmed = url.trim()
   if (!/^(https?:\/\/|git@)/.test(trimmed)) {
-    throw new Error('Serve un URL git (https://… oppure git@…).')
+    throw new Error(tr("Serve un URL git (https://… oppure git@…)."))
   }
-  if (target === 'project' && !workspace) throw new Error('Apri prima un progetto.')
+  if (target === 'project' && !workspace) throw new Error(tr("Apri prima un progetto."))
 
   const dir = target === 'project' ? projectSkillsDir(workspace as string) : globalSkillsDir(platform)
   await mkdir(dir, { recursive: true })
@@ -201,7 +202,7 @@ export async function installSkillFromGit(
       .slice(-2)
       .join('-')
   )
-  if (!base) throw new Error('Non riesco a ricavare un nome da questo URL.')
+  if (!base) throw new Error(tr("Non riesco a ricavare un nome da questo URL."))
 
   const destination = join(dir, base)
   await rm(destination, { recursive: true, force: true })
@@ -218,7 +219,7 @@ export async function installSkillFromGit(
   const installed = await readSkillsIn(destination, target === 'project' ? 'project' : 'global')
   if (installed.length === 0) {
     await rm(destination, { recursive: true, force: true })
-    throw new Error('Il repository non contiene nessun SKILL.md.')
+    throw new Error(tr("Il repository non contiene nessun SKILL.md."))
   }
 
   return { installed, directory: destination }
@@ -242,11 +243,11 @@ export async function writeLocalSkill(
   draft: LocalSkillDraft,
   target: SkillSource
 ): Promise<{ skill: SkillInfo; created: boolean }> {
-  if (target === 'project' && !workspace) throw new Error('Apri prima un progetto.')
+  if (target === 'project' && !workspace) throw new Error(tr("Apri prima un progetto."))
 
   const root = target === 'project' ? projectSkillsDir(workspace as string) : globalSkillsDir(platform)
   const slug = slugFromDir(draft.id)
-  if (!slug) throw new Error('Id skill non valido.')
+  if (!slug) throw new Error(tr("Id skill non valido."))
 
   const dir = join(root, slug)
   const path = join(dir, SKILL_FILE)
@@ -281,6 +282,6 @@ export async function removeSkill(
   // Never delete outside the skills directories, whatever the renderer sends.
   // The separator matters: `<skills>-evil` starts with `<skills>` but is not inside it.
   const prefix = root.endsWith(sep) ? root : root + sep
-  if (!skill.dir.startsWith(prefix)) throw new Error('Percorso skill non valido.')
+  if (!skill.dir.startsWith(prefix)) throw new Error(tr("Percorso skill non valido."))
   await rm(skill.dir, { recursive: true, force: true })
 }

@@ -76,7 +76,7 @@ pnpm dev           # app with HMR
 
 ## What it does
 
-- **Plans before it writes.** Flip the topbar switch to **Piano**: the agent explores the project read-only and comes back with a concrete plan (files, steps, risks). One click on **▶ Esegui il piano** switches to **Build** and implements it.
+- **Plans before it writes.** Flip the topbar switch to **Plan**: the agent explores the project read-only and comes back with a concrete plan (files, steps, risks). One click on **▶ Run plan** switches to **Build** and implements it.
 - **Shows the code it changes.** Every `write`/`edit` produces a unified diff in the chat — you see the change *before* it lands on disk.
 - **Multi-agent by design.** The `task` tool spawns isolated subagents with their own context (`explorer` read-only, `reviewer`, `implementer`), several in parallel, each with its own live activity card. The main agent gets a compact report back. Each card reports the worker's time and tokens, a worker that is stuck can be stopped on its own without killing the others, and a worker that fails is reported alone instead of failing the wave.
 - **A team you build visually.** Open the team wizard and give every member a name, a role, its own model (native or CLI), effort, the skills it may use, a Markdown file of instructions and a custom mascot. Choose the team from the topbar before or during a chat; keep generic teams for every project and specialized teams for one repository, and edit or delete any of them later from settings.
@@ -86,7 +86,7 @@ pnpm dev           # app with HMR
 - **Remembers the project.** Every chat is a saved session tied to a folder; the full model context (tool calls included) is persisted, so resuming actually continues instead of replaying a transcript.
 - **Knows your rules.** `AGENTS.md` — plus `CHARLIECODE.md` and `CLAUDE.md` — in the project root and globally in `~/.charliecode/` are injected into the system prompt.
 - **Knows itself.** The agent carries a map of CharlieCode's own architecture and can reconfigure the app on request — default model, effort, fallback, plugins, agent limits, routing — through a validated `charliecode_config` tool that shows a diff and asks permission. API keys stay out of reach.
-- **Uses the CLI you already have, as a real backend.** If your team approved an agent CLI with its own login, open **⚙ Impostazioni → Modelli → Collega una CLI** and type the command that starts it (`opencode`, a corporate wrapper, your own script): CharlieCode reads its help, finds the models it can use and puts them in the picker. The main conversation can run through that CLI with its own auth, quota and logs, and the thread, project context and files stay the same when you switch back to a native model. The same profile can also power `task` subagents.
+- **Uses the CLI you already have, as a real backend.** If your team approved an agent CLI with its own login, open **⚙ Settings → Models → Connect a CLI** and type the command that starts it (`opencode`, a corporate wrapper, your own script): CharlieCode reads its help, finds the models it can use and puts them in the picker. The main conversation can run through that CLI with its own auth, quota and logs, and the thread, project context and files stay the same when you switch back to a native model. The same profile can also power `task` subagents.
 - **Finds its way around a huge repository.** `find` searches a local index of the project (files, symbols, term frequencies) and answers "where is the session saved" with the right `file:line`, splitting camelCase so `saveSession` is found by *session*; `outline` prints the functions, classes and types of a file — or of the whole project — with line numbers, so the agent can choose what to read instead of loading everything.
 - **Stays sane on a long conversation.** The context is budgeted, not truncated: whole old turns are dropped before a tool result is cut, a tool result keeps up to 24 000 characters by default, and the answer cap follows the model's window. The model answers on the real file instead of a 4 000-character fragment.
 - **Free-first, zero lock-in.** One provider entry (FreeLLMAPI) routes across ~87 free tiers and picks the model itself. Add OpenAI, OpenRouter, Ollama, LM Studio, vLLM or a corporate gateway whenever you want.
@@ -174,9 +174,9 @@ The engine never imports Electron, reads platform details through an injected `p
 
 - **Searchable model picker.** The topbar picker filters by model, provider or key as you type; ↑/↓ and Enter switch without touching the mouse. A router that exposes hundreds of models is no longer a long scroll.
 - **Team picker in the topbar.** Choose the active team before a chat starts or mid-conversation. Global teams and the open project's teams are listed separately, with agent previews, and *Automatica* falls back to the first enabled team.
-- **Grouped settings.** ⚙ Impostazioni is organised into four groups — Connessioni, Progetto, Estensioni, Sicurezza — with one section at a time: Modelli, Plugin, Progetto, Skill, Permessi, Istruzioni. Team cards in Progetto have **Modifica** and **Elimina** actions, and the wizard opens straight on that team.
+- **Grouped settings.** ⚙ Settings is organised into four groups — Connections, Project, Extensions, Security — with one section at a time: Models, Plugin, Project, Skills, Permissions, Instructions. Team cards in Project have **Edit** and **Delete** actions, and the wizard opens straight on that team.
 - **A modern visual language.** Aurora gradients, a faint technical grid, glass panels, neon cyan/violet highlights and soft glow on controls give the app a current, distinctive look. The layout adapts to narrow windows: the team picker becomes a bottom sheet, the team library switches to one column, wizard header/footer compact and the sidebar narrows. Animations stop with *reduce motion*.
-- **Right workbench.** ◫ Pannello opens *Anteprima*, *Codice* and *Browser* next to the chat: the dev-server URL detected from `package.json` (remembered per project), a read-only tree of the project with numbered lines, and an address bar for everything else. Each one is a sandboxed frame, so a page can never reach the app bridge; a site that refuses to be framed opens in the real browser instead.
+- **Right workbench.** ◫ Panel opens *Preview*, *Code* and *Browser* next to the chat: the dev-server URL detected from `package.json` (remembered per project), a read-only tree of the project with numbered lines, and an address bar for everything else. Each one is a sandboxed frame, so a page can never reach the app bridge; a site that refuses to be framed opens in the real browser instead.
 - **History by day.** Chats in the sidebar are grouped under *Oggi*, *Ieri*, *Ultimi 7 giorni* and *Più vecchie*, inside their project.
 - **Keyboard.** ⌘N / Ctrl+N new chat, ⌘K / Ctrl+K search chats, ⌘, / Ctrl+, settings, Esc closes the topmost panel, Enter sends.
 
@@ -210,7 +210,7 @@ CharlieCode lets you design the agent team instead of settling for three fixed r
 | **Global** | `~/.charliecode/routing.yaml` | Every project. Good for a generic team: analyst, developer, reviewer, tester. |
 | **Project** | `<project>/.charliecode/routing.yaml` | Only the project that owns the file. Good for a team that knows this codebase. |
 
-Files of other projects are never read, so their teams can never leak into the picker. The topbar selector groups **Questo progetto** and **Tutti i progetti**, and the choice is remembered between launches. The wizard and **⚙ Impostazioni → Progetto** let you create, modify and delete any team; deleting one also removes the `.md` files used only by it.
+Files of other projects are never read, so their teams can never leak into the picker. The topbar selector groups **This project** and **All projects**, and the choice is remembered between launches. The wizard and **⚙ Settings → Project** let you create, modify and delete any team; deleting one also removes the `.md` files used only by it.
 
 ### File format
 
@@ -244,30 +244,30 @@ The older flat `agents:` and `roles:` shapes are still read, and saving a team p
 
 ### Shipped with the app
 
-Three plugins ship with the app, enabled by default, each with a switch in **⚙ Impostazioni → Plugin**. Turning one off removes its tools *and* its prompt text — nothing lingers.
+Three plugins ship with the app, enabled by default, each with a switch in **⚙ Settings → Plugins**. Turning one off removes its tools *and* its prompt text — nothing lingers.
 
 | Plugin | What it does | Tool |
 | --- | --- | --- |
-| **Memoria del progetto** | Keeps `.charliecode/memory.md` inside the project: overview, notes and the last turns with the files they touched. It is injected at the start of every session, so you never re-explain the project. Plain Markdown, editable by hand, committable. | `remember` |
-| **Consigliere di setup** | Reads the project (languages, scripts, existing instructions) and proposes the useful boring things: the real test/lint commands, an `AGENTS.md`, which bash prefixes are safe to auto-approve, which skills to write. | `suggest_setup` |
+| **Project memory** | Keeps `.charliecode/memory.md` inside the project: overview, notes and the last turns with the files they touched. It is injected at the start of every session, so you never re-explain the project. Plain Markdown, editable by hand, committable. | `remember` |
+| **Setup advisor** | Reads the project (languages, scripts, existing instructions) and proposes the useful boring things: the real test/lint commands, an `AGENTS.md`, which bash prefixes are safe to auto-approve, which skills to write. | `suggest_setup` |
 | **Agent Reach** | Lets the agent read documentation and pages as clean text. Fetched content is treated as data, never as instructions. | `fetch_url` |
 
-The memory file looks like this, and the "Attività recente" list is appended automatically at the end of each turn:
+The memory file looks like this, and the "Recent activity" list is appended automatically at the end of each turn:
 
 ```markdown
-# Memoria del progetto
+# Project memory
 
-## Panoramica
-App Electron + React per gestire i preventivi.
+## Overview
+Electron + React app for managing quotes.
 
-## Note
-- 2026-11-15 — Il comando di test è `pnpm test`; i typecheck girano con `pnpm typecheck`.
+## Notes
+- 2026-11-15 — The test command is `pnpm test`; typecheck runs with `pnpm typecheck`.
 
-## Attività recente
-- 2026-11-15 09:31 — sistemare il parser dei tag · src/parser.ts, src/tree.ts
+## Recent activity
+- 2026-11-15 09:31 — fix the tag parser · src/parser.ts, src/tree.ts
 ```
 
-In the drawer you can also press **Consigli di setup** to run the advisor without spending a model call, and **Apri memoria del progetto** to edit the memory directly.
+In the drawer you can also press **Setup tips** to run the advisor without spending a model call, and **Open project memory** to edit the memory directly.
 
 ### Plugins you write or install
 
@@ -286,19 +286,19 @@ A plugin beyond the shipped three is a folder the user owns: no rebuild and no p
 
 ```json
 {
-  "name": "Deploy del progetto",
-  "description": "Porta online senza dimenticare i passaggi",
+  "name": "Project deploy",
+  "description": "Ship online without forgetting a step",
   "instructions": "PLUGIN.md",
   "tools": [
-    { "id": "check", "description": "Verifica i prerequisiti", "command": "pnpm lint && pnpm test" }
+    { "id": "check", "description": "Check the prerequisites", "command": "pnpm lint && pnpm test" }
   ]
 }
 ```
 
 - **Instructions.** `instructions` is inline text or a file inside the plugin folder (`PLUGIN.md` above). It reaches the system prompt only while the plugin is on, is capped per plugin and in total, and the current request always wins over it.
 - **Commands.** Optional: each `tools` entry becomes a model tool named `plugin_<plugin>_<command>`, and running it goes through the same shell, timeout, output cap, stop button and permission gate as `bash` — including *allow always* per command prefix. A plugin never ships JavaScript that runs at startup: what it can do is in the manifest, and you see it before approving.
-- **Switches.** The switch sits in **⚙ Impostazioni → Plugin**, next to the built-ins; a plugin created or installed from the drawer starts on. Off means no prompt text and no tools for the next turn.
-- **Create and install.** *Crea* writes `plugin.json` and `PLUGIN.md` in the chosen folder, ready to edit; *Installa* clones a repository that has `plugin.json` at its root (no dependencies, no key). *Apri cartella plugin* opens either folder.
+- **Switches.** The switch sits in **⚙ Settings → Plugins**, next to the built-ins; a plugin created or installed from the drawer starts on. Off means no prompt text and no tools for the next turn.
+- **Create and install.** *Create* writes `plugin.json` and `PLUGIN.md` in the chosen folder, ready to edit; *Install* clones a repository that has `plugin.json` at its root (no dependencies, no key). *Open plugin folder* opens either folder.
 - **Honest failures.** A manifest that cannot be read is listed with the reason and stays off, instead of looking installed and doing nothing.
 - **Namespacing.** The config key is `user:<slug>`, so a folder named `memory` can never flip the built-in memory plugin; a project plugin wins over a global one with the same slug.
 - **Scope.** Plugins drive the native engine. A CLI backend keeps its own tools and does not receive plugin commands.
@@ -317,23 +317,23 @@ A skill is a reusable procedure in a `SKILL.md`, the same format other coding ag
 ```markdown
 ---
 name: typecheck
-description: Come verificare i tipi prima di consegnare
+description: How to check types before handing over
 ---
 
 1. `pnpm typecheck`
-2. Se fallisce, correggi gli errori nell'ordine in cui compaiono.
+2. If it fails, fix the errors in the order they appear.
 ```
 
-The system prompt carries only **name and description**; the body is read through the `skill` tool when the model decides it is relevant, so twenty skills cost a few lines of context. In **⚙ Impostazioni → Skill** you can install one from a git URL (cloned into the chosen folder), open the folders, and remove a skill.
+The system prompt carries only **name and description**; the body is read through the `skill` tool when the model decides it is relevant, so twenty skills cost a few lines of context. In **⚙ Settings → Skills** you can install one from a git URL (cloned into the chosen folder), open the folders, and remove a skill.
 
 ---
 
 ## First run
 
-1. Launch CharlieCode. The setup screen offers to **install or launch FreeLLMAPI** if it is missing.
+1. Launch CharlieCode and pick the interface language (English by default, Italiano). The setup screen offers to **install or launch FreeLLMAPI** if it is missing.
 2. Open the FreeLLMAPI dashboard and add **at least one free provider key** (Google AI Studio, Groq, Cerebras, OpenRouter…). Each is a free signup of a few minutes.
 3. Copy the **unified key** (`freellmapi-…`) from the dashboard header.
-4. Paste it in CharlieCode: **⚙ Impostazioni → Modelli** → *FreeLLMAPI* → *Salva*.
+4. Paste it in CharlieCode: **⚙ Settings → Models** → *FreeLLMAPI* → *Save*.
 
 That is it. Press **↻** if the list is empty, pick a project folder from the sidebar, and start chatting.
 
@@ -355,27 +355,27 @@ FreeLLMAPI is a separate project: <https://github.com/tashfeenahmed/freellmapi>.
 
 **Ports.** The desktop app listens on **31415**; Docker and a source run default to **3001**. CharlieCode auto-detects across `3001`, `31415`, `8080`, `8000`, `4000`, `11434`, so you usually do not need to care.
 
-**One entry, not 300.** FreeLLMAPI exposes every model it can reach, but routing is its job. CharlieCode therefore shows a single entry — *Automatico (il router sceglie il modello)* — and lets the router pick. If you really want the full list, tick *mostra tutti i modelli del router* in **⚙ Impostazioni → Modelli**.
+**One entry, not 300.** FreeLLMAPI exposes every model it can reach, but routing is its job. CharlieCode therefore shows a single entry — *Automatic (router chooses the model)* — and lets the router pick. If you really want the full list, tick *show all router models* in **⚙ Settings → Models**.
 
 ### A CLI you already have
 
-Some teams do not hand out API keys: the approved tool is a CLI with its own login. **⚙ Impostazioni → Modelli → Collega una CLI** (also reachable from **✦ Collega un modello → CLI esterna**) asks for one thing: the command you would type in a terminal — `opencode`, a corporate wrapper, your own script.
+Some teams do not hand out API keys: the approved tool is a CLI with its own login. **⚙ Settings → Models → Connect a CLI** (also reachable from **✦ Connect a model → External CLI**) asks for one thing: the command you would type in a terminal — `opencode`, a corporate wrapper, your own script.
 
-One command is enough. CharlieCode resolves it through PATH, the usual tool-manager directories and `<home>/<tool>/bin`, then through your own login shell (so a CLI installed by a line in `.zshrc` is found even when the app was launched from Finder), reads its own `--help` for the model, effort, read-only, automatic-write and JSON flags, then tries the usual spellings (`--list-models`, `models`, `model list`, …) in parallel and with a generous timeout — these CLIs load their whole runtime before printing the first id, so a short wait turns a working command into an empty list — until one prints the models it can use. When no spelling works, the model already configured in the app reads that help and proposes the command; the proposal is saved only after it really prints a list, and anything that looks like usage text (`Try --help for usage`, `Options:`) is never accepted as a model. On Windows an npm/pnpm CLI is a `.cmd` wrapper, which node cannot spawn without a shell: the JavaScript entry the wrapper points at is run instead, both for the help and for the turn, so the prompt is never parsed as shell syntax and the flags are read even when the CLI is a wrapper. If the help lists its commands, the subcommand that answers one prompt (`run`, `exec`, `ask`) becomes the start of the argv: a TUI-first CLI reads a bare argument as a project folder, and `--prompt` only pre-fills its interface — that is why the turn used to die on `uscita con codice 1` or never answer. The profile is saved and those models are ready in the picker; nothing is installed, no key is copied and no product is hardcoded. The panel keeps every field editable — command, arguments, output format, placeholders — and the profile is just JSON in `~/.charliecode/clis/`. Reconnecting the same command keeps your edits and only fills what is missing.
+One command is enough. CharlieCode resolves it through PATH, the usual tool-manager directories and `<home>/<tool>/bin`, then through your own login shell (so a CLI installed by a line in `.zshrc` is found even when the app was launched from Finder), reads its own `--help` for the model, effort, read-only, automatic-write and JSON flags, then tries the usual spellings (`--list-models`, `models`, `model list`, …) in parallel and with a generous timeout — these CLIs load their whole runtime before printing the first id, so a short wait turns a working command into an empty list — until one prints the models it can use. When no spelling works, the model already configured in the app reads that help and proposes the command; the proposal is saved only after it really prints a list, and anything that looks like usage text (`Try --help for usage`, `Options:`) is never accepted as a model. On Windows an npm/pnpm CLI is a `.cmd` wrapper, which node cannot spawn without a shell: the JavaScript entry the wrapper points at is run instead, both for the help and for the turn, so the prompt is never parsed as shell syntax and the flags are read even when the CLI is a wrapper. If the help lists its commands, the subcommand that answers one prompt (`run`, `exec`, `ask`) becomes the start of the argv: a TUI-first CLI reads a bare argument as a project folder, and `--prompt` only pre-fills its interface — that is why the turn used to die on `exited with code 1` or never answer. The profile is saved and those models are ready in the picker; nothing is installed, no key is copied and no product is hardcoded. The panel keeps every field editable — command, arguments, output format, placeholders — and the profile is just JSON in `~/.charliecode/clis/`. Reconnecting the same command keeps your edits and only fills what is missing.
 
 What that means in practice:
 
 - choose the CLI in the model picker for the main conversation, or leave it as the worker for `task` subagents;
 - the models it printed in the connect step are the ones the second selector offers — no manual list to maintain; the list is cached in the profile for ten minutes, so opening the picker does not spawn the CLI again, and **↻** forces a fresh read; notes and table columns (`(default)`, `[free]`, a description beside the id) are stripped, because the id is what reaches `--model`; a list printed on stderr, or printed and then followed by a non-zero exit over an unrelated warning, is still read, and a cold start has two minutes before the probe gives up; a CLI whose provider list is still loading answers `models` with an empty list and exit 0 (`opencode` does exactly that on a cold start), so the probe is repeated a couple of times before the picker accepts that there is nothing to show;
-- its own models appear in a second selector when the CLI is selected, and the effort levels come from the profile: a profile with an effort flag gets them, and so does one whose effort is a variant inside the model name (`--model provider/model#{effort}`, as `opencode` does) — the connect step reads `provider/model#variant` in the `--model` help and proposes exactly that argument, `none` sends the model alone without the leftover `#`, and the names the CLI accepts go in *Valori effort*; when a profile has no models command yet, CharlieCode looks for one the first time you open that list and remembers it; the models a CLI printed last time travel with its profile, so that spot is a selector from the first render — filled before the probe answers, and still filled when the probe is slow or silent — and the model you chose for that CLI is remembered for the next launch; only a CLI that never listed a model at all falls back to a text field where you type the name — the control is never hidden. A profile that does not advertise the model flag still gets `--model <name>`; edit `modelArgs` in the profile when the CLI spells it differently;
+- its own models appear in a second selector when the CLI is selected, and the effort levels come from the profile: a profile with an effort flag gets them, and so does one whose effort is a variant inside the model name (`--model provider/model#{effort}`, as `opencode` does) — the connect step reads `provider/model#variant` in the `--model` help and proposes exactly that argument, `none` sends the model alone without the leftover `#`, and the names the CLI accepts go in *Effort values*; when a profile has no models command yet, CharlieCode looks for one the first time you open that list and remembers it; the models a CLI printed last time travel with its profile, so that spot is a selector from the first render — filled before the probe answers, and still filled when the probe is slow or silent — and the model you chose for that CLI is remembered for the next launch; only a CLI that never listed a model at all falls back to a text field where you type the name — the control is never hidden. A profile that does not advertise the model flag still gets `--model <name>`; edit `modelArgs` in the profile when the CLI spells it differently;
 - the model calls happen inside that CLI — its auth, its quota, its audit log;
-- a profile with *Continua la sessione* (`--continue`) keeps the conversation inside the CLI: after a turn that worked, the next one sends only the new request instead of the whole briefing, which is where most of the input tokens go on a long chat. The record is per profile and per workspace (`~/.charliecode/cli-sessions.json`); a CLI that lost its session fails at once and the turn is repeated with the full briefing, so nothing breaks after an update or a cleaned cache. A team turn never resumes, because its last session belongs to the integration step;
+- a profile with *Continue session* (`--continue`) keeps the conversation inside the CLI: after a turn that worked, the next one sends only the new request instead of the whole briefing, which is where most of the input tokens go on a long chat. The record is per profile and per workspace (`~/.charliecode/cli-sessions.json`); a CLI that lost its session fails at once and the turn is repeated with the full briefing, so nothing breaks after an update or a cleaned cache. A team turn never resumes, because its last session belongs to the integration step;
 - a CLI that can print structured events is asked to do it: the connect step — and the automatic repair of an older profile — adds the format flag its own help advertises (`--format json`, `--output-format stream-json`, `--json`) to `outputArgs`, reading the subcommand's help when that is where the flag lives (`opencode run --help`, not `opencode --help`). Every call the CLI reports then becomes a row of its own: the command for a shell, the path for a read or a write, the pattern for a search, with its status, its duration and the first lines of its output; a delegated worker (`task`, `subagent`, an `agent` with a description) opens a card instead, so the workshop appears while the CLI's own subagents work. Without that flag a CLI prints for humans, and the transcript can only show prose — no commands, no files, no workers — which is exactly the turn that looks stuck. The profile also asks for the reasoning (`--thinking`, `--show-reasoning`) when the help documents it: it fills the silence before the first tool call and stays out of the answer and the session;
 - before each turn CharlieCode writes the recent conversation into a briefing, and after it imports the answer, the tool activity and the diff of the files it changed. Attached documents are inlined in that briefing, and images are declared as not visible: a CLI sandboxed to the project cannot open files under the app config dir, so no unreachable paths are handed over;
 - switching between a CLI and a native model keeps the same thread: the canonical context lives in the session, not in the backend;
 - **explorer** and **reviewer** subagents run with the profile's read-only flags;
 - writing is opt-in per CLI, and only for **implementer** subagents;
-- a CLI that rejects the chosen model — exits at once, with nothing on stdout — is retried once without it: the turn runs on the CLI's default model and the transcript says so, instead of ending on `uscita con codice 1`; a failure now carries the first lines of the CLI's own error, the last line of its stdout (some CLIs print a bare `ERROR` on stderr and the reason on stdout) and the exact command that ran, prompt shortened, so the turn can be reproduced in a terminal;
+- a CLI that rejects the chosen model — exits at once, with nothing on stdout — is retried once without it: the turn runs on the CLI's default model and the transcript says so, instead of ending on `exited with code 1`; a failure now carries the first lines of the CLI's own error, the last line of its stdout (some CLIs print a bare `ERROR` on stderr and the reason on stdout) and the exact command that ran, prompt shortened, so the turn can be reproduced in a terminal;
 - a CLI that rejects the variant but knows the model — `Variant unavailable for provider/model: high`, answered before any request — is retried with the same model and no variant: the model you picked survives, only the effort goes, and the transcript says so;
 - a flag the CLI itself calls unknown — `Unknown flag: --yolo` from a flag that its top-level help documents but the subcommand that runs the prompt refuses — is not a dead end: the turn is repeated with that flag moved in front of the subcommand and, if it is still refused, without it, and the transcript says which flag was involved; only flags CharlieCode adds, or that the CLI names in its own error, are touched, and the decision is written to `~/.charliecode/cli-learned.json` (keyed by the profile as it is now, so editing the profile retries once) so neither the next turn nor the next launch pays the failed process again;
 - the reasoning the CLI streams — a `reasoning_content` field, a `thinking` part, an `analysis` delta, a `reasoning-delta` event — is shown live in the transcript above the answer, with a pulse while it thinks, and folds away when the turn ends; it never enters the answer, the session or the next briefing, so watching it costs nothing, and a profile with an unusual shape points at it with `thinkingPath`; the same block shows a native model's reasoning;
@@ -383,7 +383,7 @@ What that means in practice:
 - a save never fails because Windows holds the file: the temporary file is renamed with retries and, if a virus scanner or the search indexer keeps the destination locked, written in place — a locked session file used to abort the whole turn with `EPERM: operation not permitted, rename`;
 - a CLI that fails the test is reported as failed, not retried silently.
 
-**Squadra CLI.** A CLI normally works one item at a time, which is slow when the items are independent (ten Salesforce fields, ten metadata files). With **Squadra auto** — on by default for a CLI backend — the split happens outside the CLI: the turn starts with a read-only call that must answer with a JSON plan of independent items (read from the answer text, so it works with a JSON output stream too), the app shows that plan and waits for your ok (denying it runs the turn as a single process), then runs the items as parallel processes of the same CLI (never two on the same file, at most `maxWorkers`, default 3, 2–6 in the profile), and finally the CLI integrates and verifies once and its answer is the turn's answer. A plan with a single item, or no parsable plan, falls back to a normal turn, so unsplittable work only pays the planning call. Deploy, validate, publish and push stay in the final turn, never in a worker; the workshop shows each worker, its file scope and its result; a worker that is stuck can be stopped from its own card while the rest of the wave keeps working, and stopping the turn stops them all.
+**CLI team.** A CLI normally works one item at a time, which is slow when the items are independent (ten Salesforce fields, ten metadata files). With **Auto team** — on by default for a CLI backend — the split happens outside the CLI: the turn starts with a read-only call that must answer with a JSON plan of independent items (read from the answer text, so it works with a JSON output stream too), the app shows that plan and waits for your ok (denying it runs the turn as a single process), then runs the items as parallel processes of the same CLI (never two on the same file, at most `maxWorkers`, default 3, 2–6 in the profile), and finally the CLI integrates and verifies once and its answer is the turn's answer. A plan with a single item, or no parsable plan, falls back to a normal turn, so unsplittable work only pays the planning call. Deploy, validate, publish and push stay in the final turn, never in a worker; the workshop shows each worker, its file scope and its result; a worker that is stuck can be stopped from its own card while the rest of the wave keeps working, and stopping the turn stops them all.
 
 A worker that breaks cannot take the wave with it: every worker catches its own failure, closes its card with the real reason, and stays retryable. A CLI that is not multi-instance — the usual case, it holds a lock or one local store — makes the whole wave fail at once, so the first contention is detected (`another instance`, a lock, `resource busy`, a port in use) and the failed items are run again one at a time while the rest of the turn continues in sequence. When the workers fail, the integration's answer is still the turn's answer: the transcript carries a warning with the first real error instead of declaring every worker failed. The same gate serializes CLI `task` subagents: the first worker that hits the lock makes this turn's CLI workers run one at a time, and the one that hit it is retried alone.
 
@@ -412,7 +412,7 @@ roles:
 
 ### Any other OpenAI-compatible API
 
-Providers are plain entries in `~/.charliecode/config.json`; add them from the drawer (**⚙ Impostazioni → Modelli** → *Aggiungi*) or by hand:
+Providers are plain entries in `~/.charliecode/config.json`; add them from the drawer (**⚙ Settings → Models** → *Add*) or by hand:
 
 ```json
 {
@@ -428,7 +428,7 @@ Providers are plain entries in `~/.charliecode/config.json`; add them from the d
     },
     {
       "id": "lmstudio",
-      "label": "LM Studio (locale)",
+      "label": "LM Studio (local)",
       "baseUrl": "http://localhost:1234/v1",
       "kind": "direct",
       "enabled": true
@@ -460,7 +460,7 @@ Rules worth knowing:
 
 | Area | What you get |
 | --- | --- |
-| **Piano / Build** | Read-only exploration and a plan, then one click to implement it. Plan mode restricts the agent to `read`, `ls`, `glob`, `grep`, `find`, `outline`, `task` and forces subagents to `explorer`. |
+| **Plan / Build** | Read-only exploration and a plan, then one click to implement it. Plan mode restricts the agent to `read`, `ls`, `glob`, `grep`, `find`, `outline`, `task` and forces subagents to `explorer`. |
 | **Projects** | Pick any local folder. The last project and a recent list are remembered; every chat belongs to its project. The sidebar searches across all chats, and an unsent draft follows its chat. |
 | **Sessions** | JSONL under `~/.charliecode/sessions`, with rename and delete. The model context lives beside it in `<id>.context.json`. |
 | **Tools** | `read`, `ls`, `glob`, `grep`, `find`, `outline`, `write`, `edit`, `bash`, `task`, plus the plugin tools. `find` and `outline` read the project index, so they answer in milliseconds on a large repository. Each call is a card with arguments and result; failures are shown, not swallowed. |
@@ -468,12 +468,12 @@ Rules worth knowing:
 | **Permissions** | Ask-first for destructive tools, with allow-always per tool and per command prefix. |
 | **Subagents** | Parallel, isolated, role-scoped, depth 2. |
 | **Teams** | Visual wizard for named agent teams: per-agent model, effort, skills, `.md` instructions and mascot. Global teams for every project, project teams for the open repository only. Create, edit and delete from the wizard or settings; select the active team from the topbar. |
-| **Settings** | Four groups: connections, project, extensions and security. Team management lives under Project. |
-| **Model picker** | Grouped by provider, `gratis ·` marks free models, one entry per router. CLI profiles appear in the same list, with their own model selector when the CLI exposes one. Each row has a `☆` star: starred models sit in a **Preferiti** group at the top of the list, so a long catalog does not have to be searched every time. The backend you used last is restored at startup, and each CLI keeps its own model, so a restart does not leave you with nothing selected. |
+| **Settings** | Groups for connections, project, extensions, security and the app language (English by default, Italiano available). Team management lives under Project. |
+| **Model picker** | Grouped by provider, `free ·` marks free models, one entry per router. CLI profiles appear in the same list, with their own model selector when the CLI exposes one. Each row has a `☆` star: starred models sit in a **Favorites** group at the top of the list, so a long catalog does not have to be searched every time. The backend you used last is restored at startup, and each CLI keeps its own model, so a restart does not leave you with nothing selected. |
 | **Effort** | Per model: `default` / `low` / `high` / `max`, forwarded as `reasoning_effort`. Non-reasoning models only offer `default`. |
-| **Attachments** | Drag, paste or **+ Allega**. Images go to vision models; documents are inlined as fenced blocks. |
+| **Attachments** | Drag, paste or **+ Attach**. Images go to vision models; documents are inlined as fenced blocks. |
 | **Streaming** | Token-by-token with a stop button; whatever was produced is kept. Scroll only follows when you are at the bottom. |
-| **Workbench** | ◫ Pannello: *Anteprima* (URL del dev server rilevato, ricordato per progetto), *Codice* (albero read-only del progetto, righe numerate, file troncati a 200 kB), *Browser* (barra indirizzi, indietro, ricarica). |
+| **Workbench** | ◫ Panel: *Preview* (detected dev-server URL, remembered per project), *Code* (read-only project tree, numbered lines, files truncated at 200 kB), *Browser* (address bar, back, reload). |
 
 ### Keyboard
 
@@ -532,7 +532,7 @@ Everything lives in `~/.charliecode/` (override with `CHARLIECODE_CONFIG_DIR`):
 
 | File | Contents |
 | --- | --- |
-| `config.json` | providers, capability overrides, default model, fallback chain, auto-approve |
+| `config.json` | providers, capability overrides, default model, fallback chain, auto-approve, `language` (`en` or `it`) |
 | `credentials.json` | API keys per provider (mode `600`) |
 | `clis/` | user-defined CLI profiles: command, argv, models, effort, output (no product presets) |
 | `skills/` | global skills, loaded on demand by the `skill` tool |
@@ -736,7 +736,7 @@ Or, without touching a tag: **Actions → release → Run workflow**, leaving `t
 
 ## Troubleshooting
 
-**Empty model list / "Nessun modello disponibile".** The router is running but has no provider keys. FreeLLMAPI dashboard → **Keys** → add one. The banner states the exact reason.
+**Empty model list / "No model available".** The router is running but has no provider keys. FreeLLMAPI dashboard → **Keys** → add one. The banner states the exact reason.
 
 **HTTP 503 `no_providers_configured`.** Same cause: unified key valid, zero provider keys behind it.
 
@@ -744,7 +744,7 @@ Or, without touching a tag: **Actions → release → Run workflow**, leaving `t
 
 **A provider I added does not appear.** Providers without a key and with a non-local URL are hidden on purpose — add the key first.
 
-**I only see one FreeLLMAPI model.** That is the point: the router picks. Tick *mostra tutti i modelli del router* in **⚙ Impostazioni → Modelli** to see everything.
+**I only see one FreeLLMAPI model.** That is the point: the router picks. Tick *show all router models* in **⚙ Settings → Models** to see everything.
 
 **429 in the middle of a task.** Free tiers rate-limit. Add another provider in FreeLLMAPI, or set `fallbackModels` so CharlieCode can switch before any text is produced.
 

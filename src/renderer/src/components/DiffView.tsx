@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { FileDiff } from '../../../engine/types'
+import { t } from '../i18n'
 
 interface DiffViewProps {
   diff: FileDiff
@@ -41,13 +42,13 @@ export function DiffView({
         {shown.map((line, index) => (
           <div key={index} className={`diff-line ${line.kind}`}>
             <span className="diff-sign">
-              {line.kind === 'add' ? '+' : line.kind === 'del' ? '-' : ' '}
+              {line.kind === 'add' ? '+' : line.kind === t("del") ? '-' : ' '}
             </span>
             <span className="diff-text">{line.text.replace(/^[+-]/, '')}</span>
           </div>
         ))}
         {lines.length > maxLines && (
-          <div className="diff-more">… {lines.length - maxLines} righe non mostrate</div>
+          <div className="diff-more">… {lines.length - maxLines} {t("righe non mostrate")}</div>
         )}
       </div>
     )
@@ -60,10 +61,10 @@ export function DiffView({
         <span className="diff-path" title={diff.path}>
           {diff.displayPath}
         </span>
-        {diff.created && <span className="diff-badge new">nuovo</span>}
+        {diff.created && <span className="diff-badge new">{t("nuovo")}</span>}
         <span className="diff-stats">
           <span className="add">+{diff.added}</span>
-          <span className="del">-{diff.removed}</span>
+          <span className={t("del")}>-{diff.removed}</span>
         </span>
       </button>
 
@@ -72,13 +73,13 @@ export function DiffView({
           {shown.map((line, index) => (
             <div key={index} className={`diff-line ${line.kind}`}>
               <span className="diff-sign">
-                {line.kind === 'add' ? '+' : line.kind === 'del' ? '-' : ' '}
+                {line.kind === 'add' ? '+' : line.kind === t("del") ? '-' : ' '}
               </span>
               <span className="diff-text">{line.text.replace(/^[+-]/, '')}</span>
             </div>
           ))}
           {lines.length > maxLines && (
-            <div className="diff-more">… {lines.length - maxLines} righe non mostrate</div>
+            <div className="diff-more">… {lines.length - maxLines} {t("righe non mostrate")}</div>
           )}
         </div>
       )}

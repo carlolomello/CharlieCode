@@ -2063,6 +2063,12 @@ input[type='checkbox'] {
 }
 
 .wizard-nav,
+.wizard-head-side {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
 .wizard-foot,
 .team-preview-foot {
   border-color: var(--border-subtle);

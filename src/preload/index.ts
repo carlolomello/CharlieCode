@@ -40,6 +40,8 @@ import type { ContextStats, ExternalWorkerConfig, FileDiff, PermissionDecision }
 
 const api: CharlieCodeApi = {
   info: () => ipcRenderer.invoke('charliecode:info') as Promise<AppInfo>,
+  setLanguage: (language) =>
+    ipcRenderer.invoke('charliecode:config:set-language', language) as Promise<AppInfo>,
   models: () => ipcRenderer.invoke('charliecode:models') as Promise<ModelsResponse>,
 
   pickWorkspace: () => ipcRenderer.invoke('charliecode:workspace:pick') as Promise<{ path?: string }>,

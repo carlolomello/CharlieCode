@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs'
 import { readFile, stat } from 'node:fs/promises'
 import type { Platform } from './platform'
+import { tr } from './i18n'
 
 /**
  * Project instructions: plain markdown the user drops in a repo to steer the
@@ -100,14 +101,14 @@ export async function loadProjectContext(
     const remaining = MAX_TOTAL - total
     const body = section.text.length > remaining ? section.text.slice(0, remaining) : section.text
     total += body.length
-    const label = section.source.scope === 'global' ? 'istruzioni globali' : 'istruzioni del progetto'
+    const label = section.source.scope === 'global' ? 'istruzioni globali' : tr("istruzioni del progetto")
     blocks.push(`## ${label} — ${section.source.path}\n\n${body}`)
   }
 
   return {
     system:
       blocks.length > 0
-        ? `# Istruzioni dell'utente\n\n${blocks.join('\n\n---\n\n')}`
+        ? tr("# Istruzioni dell'utente\n\n{0}", [blocks.join('\n\n---\n\n')])
         : '',
     sources: sections.map((section) => section.source)
   }

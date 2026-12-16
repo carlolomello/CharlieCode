@@ -9,6 +9,7 @@ import { asRecord, oneLine, sleep } from './util'
 import type { CliProfile, EffortLevel } from './types'
 
 import { findBinary, resolveBinaryViaShell } from './cli-discovery'
+import { tr } from './i18n'
 export { candidatePathsFor, findBinary, resolveBinaryViaShell, searchBinaries } from './cli-discovery'
 export type { BinaryMatch } from './cli-discovery'
 
@@ -1311,7 +1312,7 @@ export async function runExternalAgent(
       ms: 0,
       timedOut: false,
       aborted: false,
-      error: `${profile.label}: comando "${profile.command}" non trovato. Controlla il percorso nel profilo.`
+      error: tr("{0}: comando \"{1}\" non trovato. Controlla il percorso nel profilo.", [profile.label, profile.command])
     }
   }
 
@@ -1377,13 +1378,13 @@ export async function runExternalAgent(
     const removed = refused.some((entry) =>
       entry.group === 'args' ? true : placements[entry.group] === 'off'
     )
-    const how = removed ? 'senza quel flag' : 'con il flag prima del sottocomando'
+    const how = removed ? 'senza quel flag' : tr("con il flag prima del sottocomando")
     const outcome =
       result.code === 0 && !result.error
-        ? 'e il turno è andato a buon fine'
-        : `ma la CLI è ancora uscita con codice ${result.code}`
+        ? tr("e il turno è andato a buon fine")
+        : tr("ma la CLI è ancora uscita con codice {0}", [result.code])
     notes.push(
-      `${profile.label} ha rifiutato ${flags} (uscita ${refusedCode}): ho ripetuto il turno ${how}, ${outcome}.${removed ? ' La scelta resta memorizzata: i prossimi turni non riprovano il flag.' : ''}`
+      tr("{0} ha rifiutato {1} (uscita {2}): ho ripetuto il turno {3}, {4}.{5}", [profile.label, flags, refusedCode, how, outcome, removed ? ' La scelta resta memorizzata: i prossimi turni non riprovano il flag.' : ''])
     )
   }
 
@@ -1406,7 +1407,7 @@ export async function runExternalAgent(
     )
     if (!retry.error && !retry.aborted) {
       notes.push(
-        `${profile.label} non ha accettato l'effort "${options.effort}" per "${options.model ?? 'il modello predefinito'}" (uscita ${result.code}): ho ripetuto il turno con lo stesso modello e la variant predefinita.`
+        tr("{0} non ha accettato l'effort \"{1}\" per \"{2}\" (uscita {3}): ho ripetuto il turno con lo stesso modello e la variant predefinita.", [profile.label, options.effort, options.model ?? 'il modello predefinito', result.code])
       )
       return { ...retry, warning: notes.join(' ') }
     }
@@ -1425,7 +1426,7 @@ export async function runExternalAgent(
     )
     if (!retry.error && !retry.aborted) {
       notes.push(
-        `${profile.label} non ha accettato il modello "${options.model}" (uscita ${result.code}): ho ripetuto il turno con il modello predefinito della CLI.`
+        tr("{0} non ha accettato il modello \"{1}\" (uscita {2}): ho ripetuto il turno con il modello predefinito della CLI.", [profile.label, options.model, result.code])
       )
       return { ...retry, warning: notes.join(' ') }
     }
@@ -1483,7 +1484,7 @@ function attempt(
       ms: 0,
       timedOut: false,
       aborted: false,
-      error: `${profile.label}: "${basename(binary)}" è uno script .cmd senza entry JavaScript. Installa la versione nativa della CLI o indica il percorso del suo eseguibile nel profilo.`
+      error: tr("{0}: \"{1}\" è uno script .cmd senza entry JavaScript. Installa la versione nativa della CLI o indica il percorso del suo eseguibile nel profilo.", [profile.label, basename(binary)])
     })
   }
 
@@ -1650,11 +1651,11 @@ function attempt(
       ).slice(0, 400)
 
       const failure = timedOut
-        ? `${profile.label} non ha risposto entro ${Math.round(timeoutMs / 1000)}s`
+        ? tr("{0} non ha risposto entro {1}s", [profile.label, Math.round(timeoutMs / 1000)])
         : aborted
           ? `${profile.label} interrotta`
           : exitCode !== 0
-            ? `${profile.label} è uscita con codice ${exitCode}${detail ? `: ${detail}` : ''}\nComando: ${displayCommand}`
+            ? tr("{0} è uscita con codice {1}{2}\nComando: {3}", [profile.label, exitCode, detail ? `: ${detail}` : '', displayCommand])
             : undefined
 
       resolve({

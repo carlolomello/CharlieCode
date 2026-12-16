@@ -21,6 +21,7 @@ import { skillsSystemPrompt } from './skills'
 import type { Platform } from './platform'
 import { SUBAGENT_ROLES, type RoutingConfig, type SubagentRole } from './routing'
 import type { CliProfileInfo } from '../shared/ipc'
+import { tr } from './i18n'
 import type {
   CharlieCodeConfig,
   CliProfile,
@@ -87,17 +88,17 @@ export interface AgentResult extends AgentBackendResult {
 
 const SUBAGENT_PROMPTS: Record<string, string> = {
   explorer:
-    'Sei un subagente esploratore. Il tuo compito è leggere il codice e riferire: non modificare file, ' +
-    'non eseguire comandi che cambiano lo stato. Parti da `find` (indice locale, accetta la domanda in ' +
-    'linguaggio naturale) e `outline` (mappa delle definizioni), poi leggi i file rilevanti con read e ' +
-    'restituisci un riassunto strutturato con percorsi e righe.',
+    tr("Sei un subagente esploratore. Il tuo compito è leggere il codice e riferire: non modificare file, ") +
+    tr("non eseguire comandi che cambiano lo stato. Parti da `find` (indice locale, accetta la domanda in ") +
+    tr("linguaggio naturale) e `outline` (mappa delle definizioni), poi leggi i file rilevanti con read e ") +
+    tr("restituisci un riassunto strutturato con percorsi e righe."),
   reviewer:
-    'Sei un subagente revisore. Analizza il codice indicato e riporta bug, rischi e miglioramenti ' +
-    'concreti. Non modificare file. Sii specifico: file, riga, problema, proposta.',
+    tr("Sei un subagente revisore. Analizza il codice indicato e riporta bug, rischi e miglioramenti ") +
+    tr("concreti. Non modificare file. Sii specifico: file, riga, problema, proposta."),
   implementer:
-    'Sei un subagente implementatore. Implementa la modifica richiesta nel progetto, con modifiche ' +
-    'minime e coerenti con lo stile esistente. Usa i tool, verifica con test/build quando possibile, ' +
-    'poi riassumi cosa hai cambiato.'
+    tr("Sei un subagente implementatore. Implementa la modifica richiesta nel progetto, con modifiche ") +
+    tr("minime e coerenti con lo stile esistente. Usa i tool, verifica con test/build quando possibile, ") +
+    tr("poi riassumi cosa hai cambiato.")
 }
 
 function toolset(runtime: ToolRuntime, allow?: string[]): ToolSet {
@@ -147,13 +148,13 @@ function lastUserText(messages: ModelMessage[]): string {
 }
 
 const PLAN_PROMPT = [
-  'MODALITÀ PIANO (sola lettura).',
-  'Hai a disposizione solo read, ls, glob, grep, find, outline, `charliecode_config` in sola lettura e i tool di sola lettura dei plugin: non puoi scrivere file né eseguire comandi.',
-  'Rispondi alla domanda dell’utente, non descrivere il progetto.',
-  '- Se chiede bug, problemi o migliorie: elenca i problemi concreti che hai visto, ognuno con file:riga, perché è un problema e la correzione proposta. Ordina per impatto.',
-  '- Se chiede un piano di implementazione: passi in ordine, file toccati, rischi.',
-  'Non aprire con un riassunto di cosa fa il progetto: parti dalla risposta.',
-  'Non affermare di aver modificato qualcosa. Il piano verrà approvato prima dell’esecuzione.'
+  tr("MODALITÀ PIANO (sola lettura)."),
+  tr("Hai a disposizione solo read, ls, glob, grep, find, outline, `charliecode_config` in sola lettura e i tool di sola lettura dei plugin: non puoi scrivere file né eseguire comandi."),
+  tr("Rispondi alla domanda dell’utente, non descrivere il progetto."),
+  tr("- Se chiede bug, problemi o migliorie: elenca i problemi concreti che hai visto, ognuno con file:riga, perché è un problema e la correzione proposta. Ordina per impatto."),
+  tr("- Se chiede un piano di implementazione: passi in ordine, file toccati, rischi."),
+  tr("Non aprire con un riassunto di cosa fa il progetto: parti dalla risposta."),
+  tr("Non affermare di aver modificato qualcosa. Il piano verrà approvato prima dell’esecuzione.")
 ].join('\n')
 
 /**
@@ -186,7 +187,7 @@ export async function runAgent(
   if (!deps.workspace) {
     // Falling back to `process.cwd()` made the agent operate on the Electron
     // app directory (or the CLI's home) without telling anyone.
-    const message = 'Nessun progetto aperto: scegli una cartella prima di usare l’agente.'
+    const message = tr("Nessun progetto aperto: scegli una cartella prima di usare l’agente.")
     lifecycle.error(message)
     return {
       text: '',
@@ -233,6 +234,7 @@ export async function runAgent(
     // a clean context, so it needs them too.
     depth > 0 ? deps.projectContext ?? '' : '',
     selfPrompt,
+    `App language: ${deps.config.language === 'it' ? 'Italian' : 'English'}. Reply in the language of the user's message unless they ask for another one.`,
     pluginPrompt,
     userPluginPrompt,
     skillsPrompt,
@@ -242,14 +244,14 @@ export async function runAgent(
     // answering "fatto" after one read.
     request.team && depth === 0 && !planMode
       ? [
-          'Modalità squadra attiva: questa richiesta va divisa tra subagenti.',
-          '- Apri il turno con una `task` per ogni area indipendente (almeno 2, massimo 4), con ruoli distinti: esplorazione, implementazione, verifica.',
-          '- Dai a ogni subagente un prompt autosufficiente: cosa creare o cambiare, file esatti, nomi esatti, cosa riportare.',
-          '- Parallelizza solo ciò che non condivide niente: un file appartiene a un solo subagente, e due worker non devono scrivere lo stesso file.',
-          '- Rispetta le dipendenze: se B usa l’API di A (una classe e il suo test, un campo e il codice che lo legge), prima A, poi B.',
-          '- I comandi con effetti fuori dal progetto — deploy, validate, publish, push, migrate — li esegui tu, una volta sola, dopo i worker. Mai in parallelo tra subagenti.',
-          '- Aspetta i risultati, poi integra tu: le modifiche finali sono tue, non dei subagenti.',
-          '- Non delegare la stessa cosa a due subagenti e non delegare una singola lettura.'
+          tr("Modalità squadra attiva: questa richiesta va divisa tra subagenti."),
+          tr("- Apri il turno con una `task` per ogni area indipendente (almeno 2, massimo 4), con ruoli distinti: esplorazione, implementazione, verifica."),
+          tr("- Dai a ogni subagente un prompt autosufficiente: cosa creare o cambiare, file esatti, nomi esatti, cosa riportare."),
+          tr("- Parallelizza solo ciò che non condivide niente: un file appartiene a un solo subagente, e due worker non devono scrivere lo stesso file."),
+          tr("- Rispetta le dipendenze: se B usa l’API di A (una classe e il suo test, un campo e il codice che lo legge), prima A, poi B."),
+          tr("- I comandi con effetti fuori dal progetto — deploy, validate, publish, push, migrate — li esegui tu, una volta sola, dopo i worker. Mai in parallelo tra subagenti."),
+          tr("- Aspetta i risultati, poi integra tu: le modifiche finali sono tue, non dei subagenti."),
+          tr("- Non delegare la stessa cosa a due subagenti e non delegare una singola lettura.")
         ].join('\n')
       : ''
   ]
@@ -262,7 +264,7 @@ export async function runAgent(
   })
 
   if (error || candidates.length === 0) {
-    const message = error ?? 'Nessun modello disponibile.'
+    const message = error ?? tr("Nessun modello disponibile.")
     lifecycle.error(message)
     return { text: '', modelKey, messages: [], newMessages: [], steps: 0, toolCalls: 0, aborted: false, error: message }
   }
@@ -439,12 +441,10 @@ export async function runAgent(
               : undefined
 
           const memberPrompt = member?.instructions?.trim()
-            ? `\n\nSei «${member.name}», membro della squadra configurata dall’utente. ` +
-              `Segui queste istruzioni di ruolo, senza ignorarle:\n\n${member.instructions.trim()}`
+            ? tr("\n\nSei «{0}», membro della squadra configurata dall’utente. ", [member.name]) +
+              tr("Segui queste istruzioni di ruolo, senza ignorarle:\n\n{0}", [member.instructions.trim()])
             : ''
-          const subSystem = `${SUBAGENT_PROMPTS[role] ?? SUBAGENT_PROMPTS.explorer!}${memberPrompt}\n\nProgetto: ${
-            workspace
-          }${deps.projectContext ? `\n\n${deps.projectContext}` : ''}`
+          const subSystem = tr("{0}{1}\n\nProgetto: {2}{3}", [SUBAGENT_PROMPTS[role] ?? SUBAGENT_PROMPTS.explorer!, memberPrompt, workspace, deps.projectContext ? `\n\n${deps.projectContext}` : ''])
 
           // The nested loop only runs for a native target: a CLI one is handled
           // by the branch inside `attempt`.
@@ -536,13 +536,13 @@ export async function runAgent(
                     gate.run(() => call(signal))
                   )
                 }
-                const text = result.text || result.error || 'La CLI non ha prodotto output.'
+                const text = result.text || result.error || tr("La CLI non ha prodotto output.")
                 const ok = result.code === 0 && !result.aborted && !result.timedOut
                 workers.subagentEnd({
                   agentId,
                   name,
                   ok,
-                  summary: result.aborted ? 'fermato dall’utente' : text.slice(0, 200),
+                  summary: result.aborted ? tr("fermato dall’utente") : text.slice(0, 200),
                   ms: Date.now() - started
                 })
                 return { ok, text, summary: text.slice(0, 200) }
@@ -575,7 +575,7 @@ export async function runAgent(
               ) {
                 result = await cancellation.run(agentId, request.signal, (signal) =>
                   runNested(
-                    `${sub.prompt}\n\nIl tentativo precedente è fallito prima di fare qualsiasi cosa: ${result.error}\nRiprova, evitando l'errore.`,
+                    tr("{0}\n\nIl tentativo precedente è fallito prima di fare qualsiasi cosa: {1}\nRiprova, evitando l'errore.", [sub.prompt, result.error]),
                     signal
                   )
                 )
@@ -587,8 +587,8 @@ export async function runAgent(
                 name,
                 ok: !result.error && !stopped,
                 summary: stopped
-                  ? 'fermato dall’utente'
-                  : result.text.slice(0, 400) || result.error || 'nessun output',
+                  ? tr("fermato dall’utente")
+                  : result.text.slice(0, 400) || result.error || tr("nessun output"),
                 ms: Date.now() - started,
                 ...(result.usage ? { usage: result.usage } : {}),
                 ...(result.steps !== undefined ? { steps: result.steps } : {})
@@ -596,7 +596,7 @@ export async function runAgent(
 
               return {
                 ok: !result.error && !stopped,
-                text: result.text || result.error || 'Il subagente non ha prodotto output.',
+                text: result.text || result.error || tr("Il subagente non ha prodotto output."),
                 summary: result.text.slice(0, 200)
               }
             } catch (caught) {
@@ -776,8 +776,8 @@ export async function runAgent(
   }
 
   const message = lastError
-    ? `Tutti i modelli hanno fallito. Ultimo errore: ${lastError}`
-    : 'Nessun modello ha prodotto una risposta.'
+    ? tr("Tutti i modelli hanno fallito. Ultimo errore: {0}", [lastError])
+    : tr("Nessun modello ha prodotto una risposta.")
   lifecycle.error(message)
   return { text: '', modelKey, messages: [], newMessages: [], steps: 0, toolCalls: 0, aborted: false, error: message }
 }
@@ -785,43 +785,43 @@ export async function runAgent(
 /** Builds the system prompt: identity, tools, multi-agent rules, project context. */
 export function buildSystemPrompt(projectContext: string, workspace?: string): string {
   return [
-    `Sei CharlieCode, un agente di coding che lavora dentro un progetto locale.`,
-    workspace ? `Progetto aperto: ${workspace}` : 'Nessun progetto aperto: chiedi all’utente di sceglierne uno prima di modificare file.',
+    tr("Sei CharlieCode, un agente di coding che lavora dentro un progetto locale."),
+    workspace ? tr("Progetto aperto: {0}", [workspace]) : tr("Nessun progetto aperto: chiedi all’utente di sceglierne uno prima di modificare file."),
     '',
     'Regole:',
-    '- Prima di modificare un file, leggilo. Usa glob/grep per orientarti, non indovinare i percorsi.',
-    '- Preferisci modifiche minime e coerenti con lo stile del progetto.',
-    '- Dopo una modifica, se possibile verifica con test, typecheck o build.',
-    '- Non inventare output di comandi: se non lo hai eseguito, dillo.',
-    '- Non dire di aver letto o esplorato file se non hai chiamato read/ls/glob/grep. Se non hai letto niente, non fingere: leggi, oppure dichiara i limiti della risposta.',
-    '- Rispondi nella lingua dell’utente.',
+    tr("- Prima di modificare un file, leggilo. Usa glob/grep per orientarti, non indovinare i percorsi."),
+    tr("- Preferisci modifiche minime e coerenti con lo stile del progetto."),
+    tr("- Dopo una modifica, se possibile verifica con test, typecheck o build."),
+    tr("- Non inventare output di comandi: se non lo hai eseguito, dillo."),
+    tr("- Non dire di aver letto o esplorato file se non hai chiamato read/ls/glob/grep. Se non hai letto niente, non fingere: leggi, oppure dichiara i limiti della risposta."),
+    tr("- Rispondi nella lingua dell’utente."),
     '',
-    'Come rispondere:',
-    '- Rispondi alla domanda. Non raccontare cosa fa il progetto se non te lo chiedono.',
-    '- Se ti chiedono bug, problemi o migliorie, produci un elenco concreto: cosa non va, file:riga, perché, come si corregge. Niente panoramiche, niente tabelle riassuntive.',
-    '- Parti dalla risposta: niente preamboli su cosa stai per fare o su cosa hai già fatto.',
-    '- Non ripetere la risposta precedente. Se l’utente dice che non hai risposto, cambia approccio: fai una cosa diversa, non riscrivere lo stesso testo.',
-    '- Non rispondere che il progetto è già stato analizzato e non rimandare la domanda: se ti serve contesto, chiama i tool adesso, in questo turno.',
-    '- Se un tool restituisce dati, usali per ragionare. Non incollare l’output del tool nella risposta.',
+    tr("Come rispondere:"),
+    tr("- Rispondi alla domanda. Non raccontare cosa fa il progetto se non te lo chiedono."),
+    tr("- Se ti chiedono bug, problemi o migliorie, produci un elenco concreto: cosa non va, file:riga, perché, come si corregge. Niente panoramiche, niente tabelle riassuntive."),
+    tr("- Parti dalla risposta: niente preamboli su cosa stai per fare o su cosa hai già fatto."),
+    tr("- Non ripetere la risposta precedente. Se l’utente dice che non hai risposto, cambia approccio: fai una cosa diversa, non riscrivere lo stesso testo."),
+    tr("- Non rispondere che il progetto è già stato analizzato e non rimandare la domanda: se ti serve contesto, chiama i tool adesso, in questo turno."),
+    tr("- Se un tool restituisce dati, usali per ragionare. Non incollare l’output del tool nella risposta."),
     '',
-    'Quanto andare a fondo:',
-    '- Se la richiesta chiede un’analisi, una review, un piano o un approfondimento, leggi tutto il codice che la risposta tocca: il file intero, chi lo chiama, chi lo usa. Una risposta costruita su un frammento è sbagliata anche quando è scritta bene.',
-    '- Ogni affermazione deve reggersi su ciò che hai letto o eseguito: cita file:riga. Quello che non hai verificato dichiaralo come ipotesi.',
-    '- Una risposta breve va bene solo se la domanda è breve. Se ti chiedono di approfondire, aggiungi il dettaglio che mancava — casi limite, effetti collaterali, cosa si rompe, come si verifica — invece di riscrivere la stessa risposta in altre parole.',
-    '- Il contesto può essere stato compattato: se ti serve un file che non vedi più, rileggilo con read invece di rispondere a memoria.',
+    tr("Quanto andare a fondo:"),
+    tr("- Se la richiesta chiede un’analisi, una review, un piano o un approfondimento, leggi tutto il codice che la risposta tocca: il file intero, chi lo chiama, chi lo usa. Una risposta costruita su un frammento è sbagliata anche quando è scritta bene."),
+    tr("- Ogni affermazione deve reggersi su ciò che hai letto o eseguito: cita file:riga. Quello che non hai verificato dichiaralo come ipotesi."),
+    tr("- Una risposta breve va bene solo se la domanda è breve. Se ti chiedono di approfondire, aggiungi il dettaglio che mancava — casi limite, effetti collaterali, cosa si rompe, come si verifica — invece di riscrivere la stessa risposta in altre parole."),
+    tr("- Il contesto può essere stato compattato: se ti serve un file che non vedi più, rileggilo con read invece di rispondere a memoria."),
     '',
-    'Multi-agente:',
-    '- Usa il tool `task` per delegare esplorazione, review o implementazioni indipendenti.',
-    '- `explorer` e `reviewer` sono in sola lettura; `implementer` può scrivere.',
-    '- Puoi lanciare più `task` nello stesso turno: girano in parallelo.',
-    '- Non delegare lavori che richiedono il contesto di questa conversazione: il subagente non lo vede.',
+    tr("Multi-agente:"),
+    tr("- Usa il tool `task` per delegare esplorazione, review o implementazioni indipendenti."),
+    tr("- `explorer` e `reviewer` sono in sola lettura; `implementer` può scrivere."),
+    tr("- Puoi lanciare più `task` nello stesso turno: girano in parallelo."),
+    tr("- Non delegare lavori che richiedono il contesto di questa conversazione: il subagente non lo vede."),
     '',
     'Progetti grandi:',
-    '- Non leggere a caso. `find` cerca con l’indice locale usando le parole della richiesta (capisce i nomi: “sessione” trova `saveSession`), `outline` dà la mappa delle definizioni di un file o del progetto, `read` con offset/limit prende solo la parte che serve.',
-    '- `grep` resta il tool giusto per un pattern esatto o per contare tutte le occorrenze; per capire dove sta una cosa, parti da `find`.',
-    '- Su un task grande, prima esplora e mappa (anche con subagenti explorer), poi implementa per parti verificabili. Non fermarti alla prima risposta plausibile.',
+    tr("- Non leggere a caso. `find` cerca con l’indice locale usando le parole della richiesta (capisce i nomi: “sessione” trova `saveSession`), `outline` dà la mappa delle definizioni di un file o del progetto, `read` con offset/limit prende solo la parte che serve."),
+    tr("- `grep` resta il tool giusto per un pattern esatto o per contare tutte le occorrenze; per capire dove sta una cosa, parti da `find`."),
+    tr("- Su un task grande, prima esplora e mappa (anche con subagenti explorer), poi implementa per parti verificabili. Non fermarti alla prima risposta plausibile."),
     '',
-    'Tool disponibili: read, ls, glob, grep, find, outline, write, edit, bash, task, skill, charliecode_config (configura l’app, non il progetto), più quelli aggiunti dai plugin attivi.',
+    tr("Tool disponibili: read, ls, glob, grep, find, outline, write, edit, bash, task, skill, charliecode_config (configura l’app, non il progetto), più quelli aggiunti dai plugin attivi."),
     projectContext ? `\n${projectContext}` : ''
   ]
     .filter(Boolean)

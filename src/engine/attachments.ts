@@ -3,6 +3,7 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import type { ModelMessage } from 'ai'
 import type { Platform } from './platform'
 import type { AttachmentRef, ChatMessage, IncomingAttachment } from './types'
+import { tr } from './i18n'
 
 export type { IncomingAttachment } from './types'
 
@@ -93,7 +94,7 @@ export async function saveAttachments(
 ): Promise<AttachmentRef[]> {
   if (incoming.length === 0) return []
   if (incoming.length > MAX_ATTACHMENTS) {
-    throw new Error(`Massimo ${MAX_ATTACHMENTS} allegati per messaggio.`)
+    throw new Error(tr("Massimo {0} allegati per messaggio.", [MAX_ATTACHMENTS]))
   }
 
   const dir = attachmentsDir(platform, sessionId, messageId)
@@ -103,7 +104,7 @@ export async function saveAttachments(
   for (const item of incoming) {
     const kind = item.kind ?? detectKind(item.name, item.mime)
     if (!kind) {
-      throw new Error(`Formato non supportato: ${item.name} (${item.mime || 'tipo sconosciuto'})`)
+      throw new Error(tr("Formato non supportato: {0} ({1})", [item.name, item.mime || 'tipo sconosciuto']))
     }
 
     const size = item.size || item.data.length

@@ -1,3 +1,4 @@
+import { tr } from './i18n'
 /**
  * "Squadra CLI": one turn split across several processes of the same CLI.
  *
@@ -266,20 +267,20 @@ export function planPrompt(input: {
   context?: string
 }): string {
   return [
-    'Stai pianificando un turno di lavoro, non eseguendolo.',
-    'Non modificare file, non creare file, non eseguire comandi che scrivono.',
+    tr("Stai pianificando un turno di lavoro, non eseguendolo."),
+    tr("Non modificare file, non creare file, non eseguire comandi che scrivono."),
     '',
-    'Rispondi SOLO con un oggetto JSON, senza testo prima o dopo:',
+    tr("Rispondi SOLO con un oggetto JSON, senza testo prima o dopo:"),
     '{"items":[{"title":"...","files":["percorso/relativo"],"instructions":"..."}]}',
     '',
     'Regole:',
-    `- una voce per ogni unità di lavoro indipendente, al massimo ${input.maxWorkers};`,
-    '- se la richiesta è una sola modifica coerente, una sola voce;',
-    '- "files" elenca i file che quella voce toccherà, percorsi relativi al progetto;',
-    '- due voci non devono elencare lo stesso file: se lo condividono, sono una voce sola;',
-    '- "instructions" deve essere autosufficiente: cosa creare o cambiare, nomi esatti, cosa riportare;',
-    '- non pianificare deploy, validate, publish, push o migrate: li esegue il turno finale.',
-    input.context ? `\nRegole del progetto:\n${input.context}` : '',
+    tr("- una voce per ogni unità di lavoro indipendente, al massimo {0};", [input.maxWorkers]),
+    tr("- se la richiesta è una sola modifica coerente, una sola voce;"),
+    tr("- \"files\" elenca i file che quella voce toccherà, percorsi relativi al progetto;"),
+    tr("- due voci non devono elencare lo stesso file: se lo condividono, sono una voce sola;"),
+    tr("- \"instructions\" deve essere autosufficiente: cosa creare o cambiare, nomi esatti, cosa riportare;"),
+    tr("- non pianificare deploy, validate, publish, push o migrate: li esegue il turno finale."),
+    input.context ? tr("\nRegole del progetto:\n{0}", [input.context]) : '',
     `\nRichiesta da pianificare:\n${input.prompt}`
   ]
     .filter(Boolean)
@@ -295,14 +296,14 @@ export function workerPrompt(input: {
 }): string {
   const scope =
     input.item.files.length > 0
-      ? `File di questo lavoro (sono gli unici che puoi toccare):\n${input.item.files
+      ? tr("File di questo lavoro (sono gli unici che puoi toccare):\n{0}", [input.item.files
           .map((file) => `- ${file}`)
-          .join('\n')}`
-      : 'Nessun file specifico: crea solo i file che questa parte richiede.'
+          .join('\n')])
+      : tr("Nessun file specifico: crea solo i file che questa parte richiede.")
 
   return [
-    `Sei il worker ${input.index} di ${input.total} di un turno diviso tra più processi.`,
-    'Gli altri worker stanno lavorando su altre parti in parallelo: non toccare il loro lavoro.',
+    tr("Sei il worker {0} di {1} di un turno diviso tra più processi.", [input.index, input.total]),
+    tr("Gli altri worker stanno lavorando su altre parti in parallelo: non toccare il loro lavoro."),
     '',
     `Lavoro: ${input.item.title}`,
     scope,
@@ -311,13 +312,13 @@ export function workerPrompt(input: {
     input.item.instructions,
     '',
     'Regole:',
-    '- modifica solo i file elencati sopra; se serve un file fuori da questo elenco, dillo e fermati;',
-    '- non eseguire deploy, validate, publish, push, migrate: li esegue il turno finale;',
-    '- non creare file di riepilogo o di appunti;',
-    `- il progetto è ${input.workspace}.`,
-    input.context ? `\nRegole del progetto:\n${input.context}` : '',
+    tr("- modifica solo i file elencati sopra; se serve un file fuori da questo elenco, dillo e fermati;"),
+    tr("- non eseguire deploy, validate, publish, push, migrate: li esegue il turno finale;"),
+    tr("- non creare file di riepilogo o di appunti;"),
+    tr("- il progetto è {0}.", [input.workspace]),
+    input.context ? tr("\nRegole del progetto:\n{0}", [input.context]) : '',
     '',
-    'Alla fine riporta in poche righe: file toccati, cosa hai fatto, cosa resta da verificare.'
+    tr("Alla fine riporta in poche righe: file toccati, cosa hai fatto, cosa resta da verificare.")
   ]
     .filter(Boolean)
     .join('\n')
@@ -330,23 +331,23 @@ export function integrationPrompt(input: {
   const reports = input.workers
     .map((worker, index) => {
       const outcome = worker.error
-        ? `ERRORE: ${worker.error}`
-        : worker.text.trim().slice(0, 1_500) || '(nessun rapporto)'
+        ? tr("ERRORE: {0}", [worker.error])
+        : worker.text.trim().slice(0, 1_500) || tr("(nessun rapporto)")
       return `${index + 1}. ${worker.item.title}\n${outcome}`
     })
     .join('\n\n')
 
   return [
-    'Il turno è stato diviso tra più worker che hanno lavorato in parallelo. Ecco i loro rapporti:',
+    tr("Il turno è stato diviso tra più worker che hanno lavorato in parallelo. Ecco i loro rapporti:"),
     '',
     reports,
     '',
     `Richiesta originale:\n${input.prompt}`,
     '',
-    'Ora chiudi tu il turno:',
-    '- leggi i file toccati e verifica che il risultato sia coerente e completo;',
-    '- correggi le incoerenze e completa ciò che manca;',
-    '- esegui una volta sola le validazioni del progetto, se servono;',
-    '- non rifare il lavoro già fatto e non ripetere i rapporti: riporta il risultato.'
+    tr("Ora chiudi tu il turno:"),
+    tr("- leggi i file toccati e verifica che il risultato sia coerente e completo;"),
+    tr("- correggi le incoerenze e completa ciò che manca;"),
+    tr("- esegui una volta sola le validazioni del progetto, se servono;"),
+    tr("- non rifare il lavoro già fatto e non ripetere i rapporti: riporta il risultato.")
   ].join('\n')
 }

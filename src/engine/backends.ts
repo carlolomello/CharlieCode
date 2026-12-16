@@ -28,6 +28,7 @@ import { TurnEmitter, type AgentRef } from './turn-emitter'
 import type { AgentBackend, AgentBackendResult } from './agent-backend'
 import type { SubagentRetries } from './subagent-retry'
 import { cliModelKey } from '../shared/cli-key'
+import { tr } from './i18n'
 import {
   integrationPrompt,
   maxWorkersOf,
@@ -124,24 +125,24 @@ export function buildCliBriefing(input: {
   )
 
   return [
-    'Sei il motore di una conversazione gestita da CharlieCode. Lavora sul progetto nella directory corrente e rispondi alla richiesta finale.',
-    input.system ? `Istruzioni del progetto:\n${input.system}` : '',
+    tr("Sei il motore di una conversazione gestita da CharlieCode. Lavora sul progetto nella directory corrente e rispondi alla richiesta finale."),
+    input.system ? tr("Istruzioni del progetto:\n{0}", [input.system]) : '',
     input.mode === 'plan'
-      ? 'Modalità piano: esplora e proponi, non modificare file.'
-      : 'Modalità build: puoi modificare il progetto.',
+      ? tr("Modalità piano: esplora e proponi, non modificare file.")
+      : tr("Modalità build: puoi modificare il progetto."),
     omitted.length > 0
-      ? `(${omitted.length} messaggi precedenti non entrano nel briefing. Riepilogo automatico:)\n${buildSummary(omitted, 4000)}`
+      ? tr("({0} messaggi precedenti non entrano nel briefing. Riepilogo automatico:)\n{1}", [omitted.length, buildSummary(omitted, 4000)])
       : '',
-    recent.length > 0 ? `Conversazione finita qui:\n\n${recent.join('\n\n')}` : '',
+    recent.length > 0 ? tr("Conversazione finita qui:\n\n{0}", [recent.join('\n\n')]) : '',
     input.attachments?.length
-      ? `Allegati di questo turno (file su disco):\n${input.attachments
+      ? tr("Allegati di questo turno (file su disco):\n{0}", [input.attachments
           .map((item) => `- ${item.name}: ${item.path}`)
-          .join('\n')}`
+          .join('\n')])
       : '',
     // A CLI is usually sandboxed to the project: a path under the app config
     // dir is unreadable there, so images are declared instead of linked.
     images > 0
-      ? `Nota: questa conversazione contiene ${images} immagine/i che questa CLI non può vedere. Non descriverne il contenuto e non dire che mancano.`
+      ? tr("Nota: questa conversazione contiene {0} immagine/i che questa CLI non può vedere. Non descriverne il contenuto e non dire che mancano.", [images])
       : '',
     `Richiesta attuale:\n${prompt}`
   ]
@@ -160,14 +161,14 @@ export function buildCliResumePrompt(input: {
   attachments?: { name: string; path: string }[]
 }): string {
   return [
-    'Continui la sessione precedente in questo progetto: non ripetere lavoro già fatto e non rileggere tutto da capo.',
+    tr("Continui la sessione precedente in questo progetto: non ripetere lavoro già fatto e non rileggere tutto da capo."),
     input.mode === 'plan'
-      ? 'Modalità piano: esplora e proponi, non modificare file.'
-      : 'Modalità build: puoi modificare il progetto.',
+      ? tr("Modalità piano: esplora e proponi, non modificare file.")
+      : tr("Modalità build: puoi modificare il progetto."),
     input.attachments?.length
-      ? `Allegati di questo turno (file su disco):\n${input.attachments
+      ? tr("Allegati di questo turno (file su disco):\n{0}", [input.attachments
           .map((item) => `- ${item.name}: ${item.path}`)
-          .join('\n')}`
+          .join('\n')])
       : '',
     `Richiesta attuale:\n${input.prompt.trim()}`
   ]
@@ -348,11 +349,11 @@ async function runCliTurnOnWorkspace(
   // build mode after the user chose "Piano" would be worse than saying so.
   if (input.mode === 'plan' && !input.profile.planArgs?.length && !planCopy) {
     const message =
-      `La modalità Piano richiede una CLI in sola lettura, ma il profilo di ${input.profile.label} non dichiara come ottenerla ` +
-      'e non sono riuscito a preparare una copia temporanea del progetto in cui isolare il turno. ' +
-      'Aggiungi a `planArgs` gli argomenti di sola lettura (per esempio un agente dedicato con i permessi di modifica negati) ' +
-      'oppure usa un modello nativo per la modalità Piano.' +
-      (planFailure ? `\n\nCopia non riuscita: ${planFailure}` : '')
+      tr("La modalità Piano richiede una CLI in sola lettura, ma il profilo di {0} non dichiara come ottenerla ", [input.profile.label]) +
+      tr("e non sono riuscito a preparare una copia temporanea del progetto in cui isolare il turno. ") +
+      tr("Aggiungi a `planArgs` gli argomenti di sola lettura (per esempio un agente dedicato con i permessi di modifica negati) ") +
+      tr("oppure usa un modello nativo per la modalità Piano.") +
+      (planFailure ? tr("\n\nCopia non riuscita: {0}", [planFailure]) : '')
     turn.error(message, modelKey)
     turn.done({ modelKey, ms: 0, ttftMs: 0, steps: 0, toolCalls: 0 })
     return { text: '', modelKey, error: message, aborted: false, steps: 0, toolCalls: 0 }
@@ -372,7 +373,7 @@ async function runCliTurnOnWorkspace(
   turn.start({ modelKey, label: input.profile.label })
   if (planCopy) {
     turn.activity(
-      `Il profilo di ${input.profile.label} non ha un flag di sola lettura: eseguo su una copia temporanea del progetto, che cancello alla fine.`
+      tr("Il profilo di {0} non ha un flag di sola lettura: eseguo su una copia temporanea del progetto, che cancello alla fine.", [input.profile.label])
     )
   }
 
@@ -400,7 +401,7 @@ async function runCliTurnOnWorkspace(
         agentId,
         name: entry.name,
         ok: true,
-        summary: 'lavoro delegato concluso con il turno',
+        summary: tr("lavoro delegato concluso con il turno"),
         ms: 0
       })
     }
@@ -481,7 +482,7 @@ async function runCliTurnOnWorkspace(
                 agentId,
                 name: tool.subagent.name,
                 ok: false,
-                summary: tool.output?.slice(0, 200) || 'errore del subagente',
+                summary: tool.output?.slice(0, 200) || tr("errore del subagente"),
                 ms: tool.ms ?? 0
               })
               delegated.delete(agentId)
@@ -601,7 +602,7 @@ async function runCliTurnOnWorkspace(
       // Planning spawns the same binary the turn would spawn: if it cannot even
       // start, saying so once is better than failing with a team error.
       const message = caught instanceof Error ? caught.message : String(caught)
-      turn.warning(`Squadra non avviata (${message}); eseguo il turno in un processo solo.`)
+      turn.warning(tr("Squadra non avviata ({0}); eseguo il turno in un processo solo.", [message]))
       return runSingle(false)
     }
 
@@ -619,7 +620,7 @@ async function runCliTurnOnWorkspace(
       const decision = await input.askPermission({
         id: `cli-team-${Date.now()}`,
         tool: 'cli-team',
-        title: `Dividere il turno in ${plan.items.length} parti in parallelo?`,
+        title: tr("Dividere il turno in {0} parti in parallelo?", [plan.items.length]),
         detail: plan.items
           .map(
             (item, index) =>
@@ -637,7 +638,7 @@ async function runCliTurnOnWorkspace(
       type: 'tool-call',
       id: `cli-plan-${Date.now()}`,
       name: 'cli-plan',
-      title: `Squadra: ${plan.items.length} lavori indipendenti`,
+      title: tr("Squadra: {0} lavori indipendenti", [plan.items.length]),
       input: { items: plan.items.map((entry) => entry.title) }
     })
 
@@ -687,7 +688,7 @@ async function runCliTurnOnWorkspace(
         )
         const failed =
           result.error ??
-          (result.aborted ? 'fermato dall’utente' : result.timedOut ? 'timeout' : undefined)
+          (result.aborted ? tr("fermato dall’utente") : result.timedOut ? 'timeout' : undefined)
         turn.subagentEnd({
           agentId,
           name: item.title,
@@ -756,7 +757,7 @@ async function runCliTurnOnWorkspace(
             entry.error ? redo.shift() ?? entry : entry
           )
           turn.warning(
-            `La CLI non ha retto ${wave.length} processi insieme (${failed[0]?.error ?? 'contesa'}): ho ripetuto i lavori falliti uno alla volta. Il resto del turno continua in sequenza.`
+            tr("La CLI non ha retto {0} processi insieme ({1}): ho ripetuto i lavori falliti uno alla volta. Il resto del turno continua in sequenza.", [wave.length, failed[0]?.error ?? 'contesa'])
           )
         }
       }
@@ -794,8 +795,8 @@ async function runCliTurnOnWorkspace(
       const first = failedReports[0]?.error ?? 'errore'
       turn.warning(
         failedReports.length === reports.length
-          ? `Nessuno dei ${reports.length} worker ha completato il suo lavoro (${first}). Il turno è stato chiuso dall’integrazione.`
-          : `${failedReports.length} worker su ${reports.length} non hanno completato il lavoro (${first}); il resto è stato integrato.`
+          ? tr("Nessuno dei {0} worker ha completato il suo lavoro ({1}). Il turno è stato chiuso dall’integrazione.", [reports.length, first])
+          : tr("{0} worker su {1} non hanno completato il lavoro ({2}); il resto è stato integrato.", [failedReports.length, reports.length, first])
       )
     }
 
@@ -848,7 +849,7 @@ async function runCliTurnOnWorkspace(
           title: `Scrittura tramite CLI: ${change.displayPath}`,
           summary: diff
             ? `${diff.added} aggiunte, ${diff.removed} rimosse`
-            : 'file modificato',
+            : tr("file modificato"),
           ...(diff ? { diff } : {})
         })
       }
@@ -870,8 +871,8 @@ async function runCliTurnOnWorkspace(
         path,
         title: `Scrittura tramite CLI: ${path}`,
         summary: removed.includes(path)
-          ? 'file rimosso (progetto senza git)'
-          : 'file modificato (progetto senza git)'
+          ? tr("file rimosso (progetto senza git)")
+          : tr("file modificato (progetto senza git)")
       })
     }
   }
