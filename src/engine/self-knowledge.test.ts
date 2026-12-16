@@ -57,6 +57,38 @@ describe('selfKnowledgePrompt', () => {
     expect(prompt).toContain('agent-one')
     expect(prompt).toContain('charliecode_config')
     expect(prompt).toContain('Non leggerle')
+    // Conoscenza operativa per estendere l’app: squadre, plugin, skill, architettura.
+    expect(prompt).toContain('teams:')
+    expect(prompt).toContain('plugin.json')
+    expect(prompt).toContain('user:<slug>')
+    expect(prompt).toContain('SKILL.md')
+    expect(prompt).toContain('src/engine/')
+    expect(prompt).toContain('src/main/ipc/')
+    expect(prompt).toContain('0.0.1')
+  })
+
+  it('elenca le squadre del routing nello stato attuale', () => {
+    const prompt = selfKnowledgePrompt(defaultConfig(), {
+      platform,
+      canApply: true,
+      routing: {
+        enabled: true,
+        roles: {},
+        agents: [],
+        teams: [
+          {
+            id: 'studio',
+            name: 'Studio',
+            enabled: true,
+            scope: 'project',
+            agents: [{ id: 'analista', name: 'Analista', role: 'reviewer', skills: [] }]
+          }
+        ]
+      }
+    })
+
+    expect(prompt).toContain('project:studio')
+    expect(prompt).toContain('«Studio»')
   })
 
   it('nel backend CLI dice di guidare l’utente invece di applicare', () => {

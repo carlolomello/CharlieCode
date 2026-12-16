@@ -13,6 +13,7 @@ import type {
 } from '../../../shared/ipc'
 import type { EffortLevel } from '../../../engine/types'
 import { cliModelKey } from '../../../shared/cli-key'
+import { ConfirmDialog } from './ConfirmDialog'
 
 /**
  * The team manager: build, edit and delete agent teams visually.
@@ -337,6 +338,11 @@ export function TeamWizard({
   const [editIndex, setEditIndex] = useState<number | null>(null)
   const [newName, setNewName] = useState('')
   const [newScope, setNewScope] = useState<TeamScope>('project')
+  const [confirmDelete, setConfirmDelete] = useState<{
+    id: string
+    name: string
+    scope: TeamScope
+  } | null>(null)
   const openedInitial = useRef(false)
 
   const applyTeam = useCallback((team: TeamStatus): void => {
@@ -596,13 +602,7 @@ export function TeamWizard({
   }
 
   const removeTeam = async (team: { id: string; name: string; scope: TeamScope }): Promise<void> => {
-    if (
-      !window.confirm(
-        `Eliminare la squadra «${team.name}»? Gli agenti e i file .md usati solo da lei vengono rimossi.`
-      )
-    ) {
-      return
-    }
+    setConfirmDelete(null)
     setError(null)
     try {
       const next = await window.charliecode.deleteTeam({ scope: team.scope, id: team.id })
@@ -771,7 +771,7 @@ export function TeamWizard({
               teams={projectTeams}
               empty="Nessuna squadra per questo progetto."
               onEdit={applyTeam}
-              onDelete={(team) => void removeTeam(team)}
+              onDelete={(team) => setConfirmDelete({ id: team.id, name: team.name, scope: team.scope })}
             />
             <TeamGroup
               title="Tutti i progetti"
@@ -779,7 +779,7 @@ export function TeamWizard({
               teams={globalTeams}
               empty="Nessuna squadra globale."
               onEdit={applyTeam}
-              onDelete={(team) => void removeTeam(team)}
+              onDelete={(team) => setConfirmDelete({ id: team.id, name: team.name, scope: team.scope })}
             />
           </div>
         ) : view === 'team' && editingTeam ? (
@@ -1245,7 +1245,7 @@ export function TeamWizard({
                   className="ghost danger-text"
                   onClick={() => {
                     if (!editingTeam) return
-                    void removeTeam({
+                    setConfirmDelete({
                       id: editingTeam.id,
                       name: editingTeam.name,
                       scope: editingTeam.scope
@@ -1286,6 +1286,14 @@ export function TeamWizard({
           </div>
         </footer>
       </div>
+      {confirmDelete && (
+        <ConfirmDialog
+          title={`Eliminare la squadra «${confirmDelete.name}»?`}
+          message="Gli agenti e i file .md usati solo da questa squadra vengono rimossi. L’operazione non si può annullare."
+          onCancel={() => setConfirmDelete(null)}
+          onConfirm={() => void removeTeam(confirmDelete)}
+        />
+      )}
     </div>
   )
 }

@@ -374,6 +374,7 @@ ipcMain.handle(
               projectContext.system,
               selfKnowledgePrompt(config, {
                 platform,
+                appVersion: app.getVersion(),
                 modelKey: payload.modelKey,
                 ...(workspace ? { workspace } : {}),
                 cliProfiles: cliInfo.profiles,

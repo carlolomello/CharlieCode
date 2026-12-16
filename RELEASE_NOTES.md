@@ -20,6 +20,11 @@ No Apple Developer ID and no code signing certificate, so both platforms warn on
 3. A router collapses to a single entry — **Automatico (il router sceglie il modello)** — and picks per request. Tick *mostra tutti i modelli del router* to choose by hand.
 4. Open a project, then ask. **Plan** explores and reports; **Build** writes, always with a diff and a permission prompt.
 
+## Changes in 0.3.3
+
+- **Conferma prima di eliminare una squadra:** elimina squadra dal wizard e da Impostazioni → Progetto ora apre un dialogo nell’app con «Annulla» preimpostato; un clic accidentale non cancella più nulla. Il vecchio `window.confirm` non è affidabile nella finestra in sandbox.
+- **Charlie conosce CharlieCode:** il prompt di sistema descrive ora architettura, funzioni, formati di squadre (`teams:`), skill (`SKILL.md`) e plugin dell’utente (`plugin.json` con istruzioni e comandi), così l’agente può creare squadre, skill e plugin ad hoc e modificarli al posto tuo. Lo stato attuale elenca anche le squadre configurate.
+
 ## Changes in 0.3.2
 
 - **Ricerca web vera e gratuita:** nuovo strumento `web_search` (plugin Agent Reach, già attivo) che cerca sul web con DuckDuckGo senza account né chiave e restituisce titolo, URL ed estratto dei primi risultati. Charlie usa poi `fetch_url` per aprire le pagine utili e cita le fonti.

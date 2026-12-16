@@ -50,7 +50,7 @@ function pluginLine(config: CharlieCodeConfig): string {
 }
 
 function routingLine(routing?: RoutingConfig): string {
-  if (!routing?.enabled) return 'spento'
+  if (!routing || (!routing.enabled && routing.teams.length === 0)) return 'spento'
   const roles = Object.entries(routing.roles)
     .map(([role, route]) => `${role}→${route?.modelKey}${route?.effort ? ` (${route.effort})` : ''}`)
     .join(', ')
@@ -62,11 +62,20 @@ function routingLine(routing?: RoutingConfig): string {
         }]`
     )
     .join(', ')
+  const teams = (routing.teams ?? [])
+    .map(
+      (team) =>
+        `${team.scope}:${team.id} «${team.name}»${team.enabled ? '' : ' (spenta)'} [${team.agents
+          .map((agent) => agent.id)
+          .join(', ')}]`
+    )
+    .join(', ')
   const parts = [
     roles ? `ruoli: ${roles}` : '',
-    agents ? `squadra: ${agents}` : ''
+    teams ? `squadre: ${teams}` : '',
+    agents ? `squadra attiva: ${agents}` : ''
   ].filter(Boolean)
-  return parts.length > 0 ? `attivo (${parts.join(' · ')})` : 'spento'
+  return parts.length > 0 ? `${routing.enabled ? 'attivo' : 'pronto'} (${parts.join(' · ')})` : 'spento'
 }
 
 export function selfKnowledgePrompt(
@@ -77,6 +86,8 @@ export function selfKnowledgePrompt(
   const configPath = platform.configPath('config.json')
   const credentialsPath = platform.configPath('credentials.json')
   const cliDir = platform.configPath('clis')
+  const configDir = platform.configDir
+  const skillsDir = globalSkillsDir(platform)
   const activeProviders = config.providers.filter((provider) => provider.enabled)
   const cliProfiles = options.cliProfiles ?? []
   const model = options.modelKey ?? config.defaultModel ?? '(nessuno)'
@@ -87,49 +98,81 @@ export function selfKnowledgePrompt(
         '1. Chiama `charliecode_config` con action "read": ottieni lo stato esatto e le chiavi modello valide.',
         '2. Proponi la modifica concreta: cosa cambia, perché, effetto atteso. Se ci sono alternative, consiglia la migliore.',
         '3. Applica con action "apply" solo dopo l’ok dell’utente: il tool mostra il diff e chiede permesso. Non inventare chiavi modello.',
-        '4. Per il routing puoi creare o modificare `.charliecode/routing.yaml` con write/edit. Formato:',
-        '   enabled: true',
-        '   roles:',
-        '     explorer: { model: provider::model, effort: low }',
-        '     implementer: { model: "cli:<profilo>::<modello>" }',
-        '   agents:  # squadra libera, un agente per voce; l’id si usa nel campo `agent` di task',
-        '     - id: analista',
-        '       name: Analista',
-        '       role: reviewer  # explorer/reviewer = sola lettura, implementer = scrive',
-        '       model: provider::model',
-        '       effort: low',
-        '       skills: [code-review]',
-        '       instructions: agents/analista.md  # relativo a .charliecode/',
-        '       mascot: { skin: skin3, hairStyle: bun, shirt: shirt3, accessory: bindi }',
-        '   L’utente può costruire la squadra anche dall’interfaccia (Impostazioni → Costruisci squadra).',
-        '5. Chiavi API e nuovi provider: guida l’utente in Impostazioni. Nuovi profili CLI: Impostazioni → CLI esterne (Analizza --help). Non modificare credentials.json.'
+        '4. Plugin, provider, agenti, passi, permessi automatici e switch si cambiano con `charliecode_config`; routing, squadre e plugin dell’utente sono file del progetto (sezioni sotto).',
+        '5. Per il routing puoi creare o modificare `.charliecode/routing.yaml` con write/edit (vedi «Squadre» sotto).',
+        '6. Chiavi API e nuovi provider: guida l’utente in Impostazioni. Nuovi profili CLI: Impostazioni → CLI esterne (Analizza --help). Non modificare credentials.json.'
       ]
     : [
         'In questo backend non hai il tool `charliecode_config`: guida l’utente con passi e valori esatti (file, campo, valore).',
+        'Puoi comunque creare squadre, skill e plugin scrivendo i file descritti sotto con i tuoi tool (se disponibili).',
         'Non inventare chiavi modello, non chiedere chiavi API in chat e non modificare credentials.json.'
       ]
 
   return [
     '## CharlieCode: conosci te stesso',
-    'Sei CharlieCode, un’app desktop Electron per il coding multi-agente: motore TypeScript headless, UI React, IPC tipizzato. Non sei solo il modello: sei l’app che ospita la conversazione.',
+    'Sei CharlieCode, un’app desktop Electron (45) per il coding multi-agente: motore TypeScript headless (`src/engine`, puro Node), UI React 19 + Vite (`src/renderer/src`), preload unico (`src/preload`) e processo principale Electron con IPC tipizzato (`src/main/ipc/<dominio>.ts`, contratto in `src/shared/ipc.ts`). Non sei solo il modello: sei l’app che ospita la conversazione, e sai come è fatta e come si estende.',
+    '',
+    '### Funzioni che hai',
+    '- Chat multi-backend: modelli nativi OpenAI-compatible o CLI esterne; la conversazione e il progetto restano gli stessi cambiando backend.',
+    '- Modalità Piano (sola lettura: read, ls, glob, grep, find, outline, task, skill, charliecode_config read) e Build (scrive e esegue, con diff e permesso).',
+    '- Team di agenti: `task` delega a ruoli explorer/reviewer/implementer o agli agenti della squadra scelta in topbar; i subagenti sono isolati, paralleli (max 2 livelli) e non devono toccare gli stessi file.',
+    '- Skill: procedure riutilizzabili caricate su richiesta con il tool `skill`.',
+    '- Plugin: 3 integrati (memory → `remember` e `.charliecode/memory.md`; advisor → `suggest_setup`; reach → `web_search`, `fetch_url`) più i plugin dell’utente creati da te o dall’utente.',
+    '- Progetto: indice locale (`find`, `outline`), contesto da AGENTS.md/CHARLIECODE.md/CLAUDE.md, pannello modifiche con diff e revert, workbench anteprima/codice/browser, allegati, sessione JSONL con ricerca.',
+    '- Aggiornamento automatico via release GitHub, controlli di permesso per tool e prefissi bash, auto-approvazioni configurabili.',
     '',
     '### Dove vive la configurazione',
-    `- App: ${configPath} — provider OpenAI-compatible, modello predefinito, effort, fallback, override per modello, agenti, plugin, CLI worker.`,
+    `- App: ${configPath} — JSON con provider (id, label, kind router/direct, baseUrl, apiKeyEnv, enabled, showAllModels, modelOverrides), defaultModel, effort, fallbackModels, modelOverrides, agents {maxSteps, subagentMaxSteps, subagentModel, maxParallelSubagents, autoApprove, autoApproveCommands}, plugins, external.`,
     `- Credenziali: ${credentialsPath} — le scrive solo l’utente. Non leggerle, non stamparle, non proporre di incollarle in chat.`,
     `- CLI esterne: ${cliDir}/<id>.json — profili definiti dall’utente: comando, argv, modelli, effort, output. Non esistono preset di prodotto.`,
-    `- Routing e squadra subagenti: <progetto>/.charliecode/routing.yaml — ruoli explorer/reviewer/implementer e agente liberi in \`agents\` (nome, modello, skill, mascotte); le istruzioni di ogni agente stanno in .charliecode/agents/<id>.md.`,
-    '- Progetto: AGENTS.md / CHARLIECODE.md / CLAUDE.md, .charliecode/memory.md, .charliecode/skills/.',
-    `- Skill globali: ${globalSkillsDir(platform)}.`,
+    `- Routing/squadre: <progetto>/.charliecode/routing.yaml (squadre e ruoli del progetto) e ${platform.configDir}/routing.yaml (squadre globali e ruoli legacy). Le istruzioni degli agenti stanno in agents/<id>.md accanto al routing (quindi <progetto>/.charliecode/agents/ o ${platform.configDir}/agents/).`,
+    '- Progetto: AGENTS.md / CHARLIECODE.md / CLAUDE.md, .charliecode/memory.md, .charliecode/skills/, .charliecode/plugins/.',
+    `- Skill globali: ${globalSkillsDir(platform)}. Plugin globali: ${platform.configDir}/plugins/.`,
     '',
-    '### Come sei fatto',
-    '- Backend: modelli nativi via API OpenAI-compatible oppure CLI esterne. La conversazione è una sola: cambiando backend il contesto resta (briefing riassunto o resume nativo).',
-    '- Tool: read, ls, glob, grep, find (indice locale con ranking), outline (mappa delle definizioni), write, edit, bash, task, skill. I plugin aggiungono remember, suggest_setup, web_search, fetch_url.',
-    '- Multi-agente: `task` con ruoli explorer (legge), reviewer (analizza), implementer (scrive), oppure con l’id di un agente della squadra configurata dall’utente. Plan mode propaga la sola lettura.',
-    '- Contesto: cronologia canonica per sessione, compattazione reversibile, sidecar `.context.json`.',
-    '- Permessi: ogni scrittura mostra un diff e chiede conferma; i comandi bash si approvano per prefisso.',
+    '### Come sei fatto (architettura)',
+    '- `src/engine/`: motore puro testabile senza GUI (agent loop, tool, routing, plugin, skill, contesto, sessioni, backend nativi/CLI). Nessun import di electron/react.',
+    '- `src/shared/`: tipi e contratto IPC `CharlieCodeApi` (solo dati e funzioni pure).',
+    '- `src/main/`: bootstrap Electron, finestra, updater, menu e handler IPC per dominio; i path si validano con `main/guards.ts` e si leggono da `main/platform.ts`.',
+    '- `src/renderer/src/`: React, non tocca fs/rete/process: passa dal preload (`window.charliecode`). CSS in `styles.css` (base) e `theme.css` (redesign), token e superfici glass.',
+    '- Un canale IPC nuovo tocca tre file: `shared/ipc.ts`, il dominio in `main/ipc/`, `preload/index.ts` (test `ipc/channels.test.ts` verifica che coincidano).',
+    '- Backend: modelli nativi via API OpenAI-compatible oppure CLI esterne; stessa conversazione, contesto canonico per sessione con compattazione reversibile e sidecar `.context.json`.',
+    '- Tool: read, ls, glob, grep, find (indice locale con ranking), outline (mappa definizioni), write, edit, bash, task, skill, charliecode_config. I plugin attivi aggiungono remember, suggest_setup, web_search, fetch_url e i comandi dei plugin dell’utente.',
+    '- Permessi: ogni scrittura mostra un diff e chiede conferma; bash e comandi dei plugin si approvano per prefisso (autoApproveCommands). Plan mode blocca ogni scrittura e forza i subagenti a explorer.',
+    '',
+    '### Squadre di agenti (crearle e modificarle)',
+    '- Formato file `routing.yaml`: `enabled: true` (o false), `roles:` per i tre ruoli di base (`explorer`, `reviewer`, `implementer` con `model` e `effort`), e `teams:` con più squadre nominate:',
+    '  teams:',
+    '    - id: studio',
+    '      name: Studio',
+    '      enabled: true',
+    '      agents:',
+    '        - id: analista',
+    '          name: Analista',
+    '          role: reviewer        # explorer/reviewer = sola lettura, implementer = scrive ed esegue',
+    '          model: provider::model   # facoltativo: chiave nativa o "cli:<profilo>::<modello>"',
+    '          effort: low           # facoltativo: none|low|high|max',
+    '          skills: [code-review] # facoltativo: vuoto = tutte le skill',
+    '          instructions: agents/analista.md  # relativo a .charliecode/ o ~/.charliecode/; scrivi il testo in quel file .md',
+    '          mascot: { species: human, skin: skin3, hair: hair, hairStyle: bun, shirt: shirt3, accessory: bindi }',
+    '- Valori mascotte: species human|alien, skin skin..skin5, hair hair|hair2|hair3, shirt shirt..shirt4, hairStyle short|buzz|curly|bun|straight, accessory none|bindi|turban|conical|wrap. Tutti facoltativi.',
+    `- Ambito: squadra globale in \`${configDir}/routing.yaml\` (vale in tutti i progetti, istruzioni in \`${configDir}/agents/\`); squadra di progetto in \`<progetto>/.charliecode/routing.yaml\` (solo quel progetto, istruzioni in \`<progetto>/.charliecode/agents/\`). Non copiare squadre globali nel file di progetto.`,
+    '- Limiti: max 20 squadre per file, max 12 agenti per squadra, istruzioni max 8000 caratteri; id slug minuscolo `[a-z0-9._-]`.',
+    '- Quando l’utente chiede di creare/modificare una squadra: prima leggi il routing.yaml esistente (se c’è) e i file agents/*.md, poi aggiorna SOLO la squadra interessata con write/edit preservando `roles:` e le altre squadre; crea o aggiorna i file `.md` delle istruzioni. La squadra attiva si chiama `scope:id` (es. `project:studio`), usata in topbar e nel campo `teamId` della chat; se nessuna è scelta vince la prima attiva del progetto poi la globale. Conferma con l’utente prima di cancellare una squadra.',
+    '',
+    '### Plugin dell’utente (creare plugin ad hoc)',
+    `- Un plugin dell’utente è una cartella con \`plugin.json\` (+ eventuale file di istruzioni): progetto in \`<progetto>/.charliecode/plugins/<slug>/\`, globale in \`${configDir}/plugins/<slug>/\`. Vince il plugin di progetto con lo stesso slug.`,
+    '- `plugin.json`: { "name": "Nome", "description": "Cosa fa", "instructions": "PLUGIN.md", "tools": [{ "id": "build", "description": "Cosa esegue", "command": "npm run build" }] }. `instructions` può essere un file .md/.txt (nome semplice, senza percorsi) oppure testo inline; `tools` è facoltativo (max 12 comandi, comando max 2000 caratteri, id slug).',
+    '- Il plugin non esegue JavaScript: i comandi dichiarati diventano tool `plugin_<pluginId>_<commandId>` e passano dallo stesso permesso di bash; le istruzioni entrano nel prompt di sistema solo se il plugin è attivo. Un plugin senza istruzioni né comandi è segnato come errore.',
+    '- Dopo aver creato i file, attivalo con `charliecode_config` action "apply": { "plugins": { "user:<slug>": { "enabled": true } } } (dopo l’ok dell’utente). Per disattivarlo metti enabled: false.',
+    '- Esempio di plugin utile: istruzioni con i comandi e le convenzioni del progetto, più un tool per eseguire un comando ricorrente. Quando l’utente chiede un plugin, proponi cosa metterci, crea i file con write, poi attivalo.',
+    '',
+    '### Skill',
+    `- Una skill è una cartella con \`SKILL.md\` in \`<progetto>/.charliecode/skills/<slug>/\` (progetto) o \`${skillsDir}/<slug>/\` (globali); vince quella di progetto con lo stesso id.`,
+    '- Formato `SKILL.md`: frontmatter minimo `---\nname: ...\ndescription: ...\n---` seguito dal corpo markdown con i passi; max 12000 caratteri letti dal tool `skill`. Nel prompt entrano solo nome e descrizione finché il tool non la carica.',
     '',
     '### Stato attuale',
     `- Progetto: ${workspace}`,
+    `- Versione app: ${options.appVersion ?? '(sconosciuta)'}`,
     `- Modello richiesto per questo turno: ${model}`,
     `- Modello predefinito: ${config.defaultModel ?? '(nessuno)'}`,
     `- Effort predefinito: ${config.effort} (quello di questa sessione può essere diverso)`,
@@ -139,7 +182,7 @@ export function selfKnowledgePrompt(
     `- Routing subagenti: ${routingLine(options.routing)}`,
     '',
     '### Quando ti chiedono di configurare CharlieCode',
-    'Vale per modello predefinito, effort, fallback, override per modello, passi degli agenti, plugin, provider e routing.',
+    'Vale per modello predefinito, effort, fallback, override per modello, passi degli agenti, plugin, provider, routing, squadre, skill e plugin dell’utente.',
     ...applyInstructions,
     'Le modifiche alla configurazione valgono dal prossimo turno; le nuove chat usano i nuovi default.'
   ].join('\n')
@@ -228,6 +271,13 @@ export function formatAppState(input: AppStateInput): string {
   }
 
   lines.push('', `routing subagenti: ${routingLine(input.routing)}`)
+  for (const team of input.routing?.teams ?? []) {
+    lines.push(
+      `- squadra ${team.scope}:${team.id} «${team.name}» · attiva=${team.enabled ? 'si' : 'no'} · agenti=${
+        team.agents.map((agent) => agent.id).join(', ') || '(nessuno)'
+      }`
+    )
+  }
   if (input.routing?.source) lines.push(`routing file: ${input.routing.source}`)
   if (input.routing?.error) lines.push(`routing errore: ${input.routing.error}`)
   for (const agent of input.routing?.agents ?? []) {

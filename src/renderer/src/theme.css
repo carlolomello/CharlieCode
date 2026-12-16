@@ -1976,6 +1976,51 @@ input[type='checkbox'] {
   margin-top: 14px;
 }
 
+.confirm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 220;
+  display: flex;
+}
+
+.confirm-dialog {
+  width: min(440px, 100%);
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--border-subtle);
+  background: var(--wash-panel);
+  box-shadow: var(--shadow-3);
+  padding: 20px 22px;
+}
+
+.confirm-dialog h2 {
+  margin: 0 0 8px;
+  font-size: var(--text-lg);
+}
+
+.confirm-message {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.confirm-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 18px;
+}
+
+.confirm-actions .danger {
+  background: color-mix(in srgb, var(--state-danger) 82%, #000 18%);
+  color: #fff;
+  border: 1px solid color-mix(in srgb, var(--state-danger) 70%, transparent);
+}
+
+.confirm-actions .danger:hover {
+  background: var(--state-danger);
+}
+
 .permission-foot {
   color: var(--text-muted);
   font-size: 10.5px;

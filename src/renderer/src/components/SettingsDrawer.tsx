@@ -6,6 +6,7 @@ import type {
   RoutingStatus,
   SkillInfo
 } from '../../../shared/ipc'
+import { ConfirmDialog } from './ConfirmDialog'
 import { Markdown } from './Markdown'
 import { GuideBox } from './GuideBox'
 import type { SetupPath } from './SetupWizard'
@@ -153,6 +154,11 @@ export function SettingsDrawer({
   const [newToolDraft, setNewToolDraft] = useState('')
   const [newCommandDraft, setNewCommandDraft] = useState('')
   const [routing, setRouting] = useState<RoutingStatus | null>(null)
+  const [confirmTeam, setConfirmTeam] = useState<{
+    scope: 'global' | 'project'
+    id: string
+    name: string
+  } | null>(null)
   const drawerRef = useRef<HTMLDivElement>(null)
 
   const activeSection = DRAWER_SECTIONS.find((section) => section.id === tab) ?? DRAWER_SECTIONS[0]!
@@ -191,13 +197,7 @@ export function SettingsDrawer({
 
   const removeTeam = useCallback(
     async (team: { scope: 'global' | 'project'; id: string; name: string }): Promise<void> => {
-      if (
-        !window.confirm(
-          `Eliminare la squadra «${team.name}»? Gli agenti e i file .md usati solo da lei vengono rimossi.`
-        )
-      ) {
-        return
-      }
+      setConfirmTeam(null)
       try {
         setRouting(
           await window.charliecode.deleteTeam({ scope: team.scope, id: team.id })
@@ -830,7 +830,7 @@ export function SettingsDrawer({
                           <button
                             className="ghost small danger-text"
                             onClick={() =>
-                              void removeTeam({ scope: team.scope, id: team.id, name: team.name })
+                              setConfirmTeam({ scope: team.scope, id: team.id, name: team.name })
                             }
                             title="Elimina questa squadra"
                           >
@@ -1081,6 +1081,14 @@ description: Come preparare un preventivo per un cliente
           </div>
         </div>
       </div>
+      {confirmTeam && (
+        <ConfirmDialog
+          title={`Eliminare la squadra «${confirmTeam.name}»?`}
+          message="Gli agenti e i file .md usati solo da questa squadra vengono rimossi. L’operazione non si può annullare."
+          onCancel={() => setConfirmTeam(null)}
+          onConfirm={() => void removeTeam(confirmTeam)}
+        />
+      )}
     </div>
   )
 }
