@@ -9,6 +9,8 @@ release/
 .dev/
 .env
 .env.local
+.dev.vars
+cloud/.dev.vars
 *.log
 .DS_Store
 

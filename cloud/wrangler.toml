@@ -14,7 +14,7 @@ not_found_handling = "none"
 [[d1_databases]]
 binding = "DB"
 database_name = "charliecode-remote"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "a9f976c0-8e64-45b3-a6e2-ce0a9f14e623"
 migrations_dir = "migrations"
 
 [[durable_objects.bindings]]
@@ -25,7 +25,5 @@ class_name = "DeviceChannel"
 tag = "v1"
 new_sqlite_classes = ["DeviceChannel"]
 
-[vars]
-# Cookie signing is derived from this value with the device secret hash; override
-# in production with `wrangler secret put SESSION_SECRET` to allow rotation.
-SESSION_SECRET = "dev-only-change-me"
+# SESSION_SECRET is a Wrangler secret in production and lives in cloud/.dev.vars
+# for local development. It signs the phone session cookie.

@@ -23,10 +23,13 @@ export interface StoredRemoteConfig {
   enabledProjectIds: string[]
 }
 
+/** Relay published for CharlieCode; the settings field still accepts another URL. */
+export const DEFAULT_RELAY_URL = 'https://charliecode-remote.carlo-lomello.workers.dev'
+
 const DEFAULTS: StoredRemoteConfig = {
   enabled: false,
   allowWrites: false,
-  relayUrl: '',
+  relayUrl: DEFAULT_RELAY_URL,
   enabledProjectIds: []
 }
 

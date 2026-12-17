@@ -9,7 +9,10 @@ export default defineConfig({
     cloudflareTest(async () => ({
       wrangler: { configPath: './wrangler.toml' },
       miniflare: {
-        bindings: { TEST_MIGRATIONS: await readD1Migrations(migrationsDir) }
+        bindings: {
+          TEST_MIGRATIONS: await readD1Migrations(migrationsDir),
+          SESSION_SECRET: 'test-session-secret'
+        }
       }
     }))
   ],
