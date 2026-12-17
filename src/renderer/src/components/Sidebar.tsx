@@ -21,11 +21,15 @@ export interface SidebarProps {
   providers: ProviderStatus[]
   routers: RoutersStatus | null
   mood: MascotMood
+  /** The free chat (no project) is open. */
+  chatOnly: boolean
   onTeamPreview: () => void
   onNewProject: () => void
   onSwitchProject: (path: string) => void
   onRemoveProject: (path: string) => void
   onNewChat: () => void
+  /** Opens a new free chat without a project. */
+  onNewChatOnly: () => void
   onOpenSession: (id: string) => void
   onRenameSession: (id: string, title: string) => void
   onRemoveSession: (id: string) => void
@@ -203,11 +207,13 @@ export function Sidebar({
   providers,
   routers,
   mood,
+  chatOnly,
   onTeamPreview,
   onNewProject,
   onSwitchProject,
   onRemoveProject,
   onNewChat,
+  onNewChatOnly,
   onOpenSession,
   onRenameSession,
   onRemoveSession,
@@ -216,6 +222,9 @@ export function Sidebar({
 }: SidebarProps): React.JSX.Element {
   const [query, setQuery] = useState('')
   const needle = query.trim().toLowerCase()
+  // Free chats have no project: they live in their own group, never under a
+  // folder, so switching project cannot hide or mix them.
+  const chatSessions = useMemo(() => sessions.filter((session) => session.chatOnly), [sessions])
   const matches = useMemo(() => {
     if (!needle) return []
     return sessions.filter((session) =>
@@ -276,7 +285,7 @@ export function Sidebar({
                     key={session.id}
                     session={session}
                     active={session.id === sessionId}
-                    {...(session.workspacePath ? { projectLabel: session.workspacePath } : {})}
+                    {...(session.workspacePath && !session.chatOnly ? { projectLabel: session.workspacePath } : {})}
                     onOpen={() => onOpenSession(session.id)}
                     onRename={(title) => onRenameSession(session.id, title)}
                     onRemove={() => onRemoveSession(session.id)}
@@ -287,13 +296,52 @@ export function Sidebar({
           )
         ) : (
           <>
+            <div className={`project-node chat-node ${chatOnly ? 'active' : ''}`}>
+              <div className="project-head">
+                <button
+                  className="project-row"
+                  onClick={onNewChatOnly}
+                  title={t("Chat libera: conversazione senza progetto")}
+                >
+                  <span className="project-caret">✦</span>
+                  <span className="project-label">{t("Chat libera")}</span>
+                  {chatSessions.length > 0 && (
+                    <span className="project-count">{chatSessions.length}</span>
+                  )}
+                </button>
+              </div>
+              <div className="project-children">
+                {chatSessions.length === 0 && (
+                  <div className="session-empty">{t("Nessuna chat libera")}</div>
+                )}
+                {groupByDay(chatSessions).map((group) => (
+                  <div key={group.label} className="session-group">
+                    <div className="session-group-label">{group.label}</div>
+                    {group.sessions.map((session) => (
+                      <SessionRow
+                        key={session.id}
+                        session={session}
+                        active={session.id === sessionId}
+                        onOpen={() => onOpenSession(session.id)}
+                        onRename={(title) => onRenameSession(session.id, title)}
+                        onRemove={() => onRemoveSession(session.id)}
+                      />
+                    ))}
+                  </div>
+                ))}
+                <button className="new-chat nested" onClick={onNewChatOnly}>
+                  {t("+ Nuova chat libera")}</button>
+              </div>
+            </div>
             {projects.length === 0 && <div className="session-empty">{t("Nessun progetto aperto")}</div>}
             {projects.map((project) => {
               const active = project === workspace
               // Sessions are per project: one without a workspace belongs to
-              // the project that is open now.
-              const projectSessions = sessions.filter((session) =>
-                session.workspacePath ? session.workspacePath === project : active
+              // the project that is open now; free chats never do.
+              const projectSessions = sessions.filter(
+                (session) =>
+                  !session.chatOnly &&
+                  (session.workspacePath ? session.workspacePath === project : active)
               )
               return (
                 <div key={project} className={`project-node ${active ? 'active' : ''}`}>

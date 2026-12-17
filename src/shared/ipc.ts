@@ -79,6 +79,8 @@ export interface ChatStartPayload {
   teamId?: string
   maxOutputTokens?: number
   workspacePath?: string
+  /** Free chat without a project: tools see the CharlieCode config folder. */
+  chatOnly?: boolean
   /** `plan` explores read-only; `build` can write. Defaults to build. */
   mode?: 'plan' | 'build'
   /** Images (data URL) and documents (raw text) attached to this turn. */

@@ -20,7 +20,7 @@ import { isExclusiveCommand, withExclusive } from './exclusive'
 import { suggestSetup } from './advisor'
 import { applyRememberPlan, planRememberNote } from './plugins'
 import { pluginToolName, type UserPlugin } from './user-plugins'
-import { listSkills, readSkill } from './skills'
+import { installSkillFromGit, listSkills, readSkill } from './skills'
 import { detectEol, type Platform } from './platform'
 import { resolveApiKey } from './config'
 import { applyConfigPatch, type AppConfigPatch } from './app-config'
@@ -1152,6 +1152,38 @@ export function buildTools(runtime: ToolRuntime) {
     }),
     find,
     outline,
+    ...(runtime.readOnly
+      ? {}
+      : {
+          skill_install: defineTool(runtime, {
+            name: 'skill_install',
+            description: tr(
+              "Installa una skill da un repository git (URL https:// o git@): clona il repository nella cartella globale delle skill di CharlieCode (skills/<nome>/SKILL.md), che vale in tutti i progetti. Usalo quando l’utente dà un link e chiede di installare una skill."
+            ),
+            schema: z.object({
+              url: z.string().min(1).describe(tr("URL del repository git che contiene la skill (SKILL.md)"))
+            }),
+            run: async ({ url }) => {
+              await permission(runtime, {
+                tool: 'skill_install',
+                title: tr("Installare una skill da {0}", [url]),
+                detail: tr(
+                  "Clono il repository nella cartella delle skill globali di CharlieCode ({0}) e verifico che contenga un file SKILL.md.\n\n{1}",
+                  [join(runtime.platform.configDir, 'skills'), url]
+                ),
+                risk: 'medium'
+              })
+              const result = await installSkillFromGit(runtime.platform, url, 'global')
+              return {
+                output: tr("Skill installata in {0}.\n{1}", [
+                  result.directory,
+                  result.installed.map((skill) => `- ${skill.id}: ${skill.description}`).join('\n')
+                ]),
+                summary: tr("installate: {0}", [result.installed.map((skill) => skill.id).join(', ')])
+              }
+            }
+          })
+        }),
     ...(task ? { task } : {}),
     ...(selfConfig ? { charliecode_config: selfConfig } : {}),
     ...pluginTools(runtime)

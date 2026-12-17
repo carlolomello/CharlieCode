@@ -436,6 +436,19 @@ describe('charliecode_config', () => {
   })
 })
 
+describe('skill_install', () => {
+  it('chiede permesso prima di clonare e non esiste in modalità piano', async () => {
+    decision = 'deny'
+    const output = await run('skill_install', { url: 'https://example.com/skill.git' })
+    expect(output).toContain('negata')
+    expect(requests[0]).toMatchObject({ tool: 'skill_install', risk: 'medium' })
+    expect(requests[0]?.title).toContain('https://example.com/skill.git')
+
+    const planTools = buildTools(runtime({ readOnly: true })) as unknown as Record<string, unknown>
+    expect(planTools.skill_install).toBeUndefined()
+  })
+})
+
 describe('toolLogFromEvent', () => {
   it('crea una riga running e la completa con il risultato', () => {
     const start = toolLogFromEvent(

@@ -33,6 +33,8 @@ export interface SessionHeader {
   workspacePath?: string
   modelKey?: string
   effort: EffortLevel
+  /** Free chat without a project: tools see the CharlieCode config folder. */
+  chatOnly?: boolean
 }
 
 export interface SessionSummary extends SessionHeader {
@@ -50,6 +52,7 @@ export interface NewSessionInput {
   workspacePath?: string
   modelKey?: string
   effort?: EffortLevel
+  chatOnly?: boolean
 }
 
 export interface SessionPatch {
@@ -57,4 +60,5 @@ export interface SessionPatch {
   modelKey?: string
   effort?: EffortLevel
   workspacePath?: string
+  chatOnly?: boolean
 }

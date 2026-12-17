@@ -1,3 +1,9 @@
+## Changes in 0.4.0
+
+- **Free chat (no project needed):** the sidebar now has a **Chat libera** section with its own history, like a normal chat with an AI. It uses the usual model picker and effort control, and it never mixes with project chats. In free chat the agent sees the CharlieCode base files (global skills, plugins, agents, teams, routing and config); `credentials.json` stays off-limits.
+- **Install a skill from a link:** new `skill_install` tool. Ask for example “installa questa skill: https://…” and Charlie clones the repository into the global skills folder, checks for `SKILL.md` and asks permission first. It shows the install card like any other tool.
+- **Dedicated prompt and session flag:** free-chat sessions are marked `chatOnly`, get a prompt tailored to a general assistant with the base files, and work with native models and CLI backends.
+
 ## Changes in 0.3.6
 
 - **Team instructions:** every team now has an **Instructions for the team** section in the team wizard. Write the work order there (for example analysts first for requirements and feasibility, then the architect to split the work into tasks, then the developers in parallel) and Charlie follows it when it coordinates that team. A one-click template inserts this workflow, and the text is saved as `.charliecode/teams/<id>.md` so you can edit it in any editor.

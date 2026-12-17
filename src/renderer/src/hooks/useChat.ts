@@ -205,6 +205,9 @@ export interface UseChatOptions {
   teamActive: boolean
   /** Selected team key (`scope:id`), omitted = automatic. */
   teamId?: string
+  /** Free chat without a project (tools see the CharlieCode base files). */
+  chatOnly: boolean
+  setChatOnly: (value: boolean) => void
   /** A saved chat can belong to another project: opening it moves the app. */
   setWorkspace: (path: string) => void
   setInfo: (info: AppInfo) => void
@@ -223,6 +226,8 @@ export function useChat(options: UseChatOptions) {
     mode,
     teamActive,
     teamId,
+    chatOnly,
+    setChatOnly,
     setWorkspace,
     setInfo,
     setModelKey,
@@ -358,11 +363,14 @@ export function useChat(options: UseChatOptions) {
     []
   )
 
-  const startNewChat = useCallback((): void => {
+  const startNewChat = useCallback((nextChatOnly?: boolean): void => {
     viewEpoch.current += 1
     // Leaving a running turn in the background would keep burning tokens (and
     // writing) in a chat the user can no longer see.
     if (streamingId) void window.charliecode.stopChat(streamingId)
+    // Only an explicit `true` opens the free chat: React passes a click event
+    // when this handler is used directly as `onClick`.
+    setChatOnly(nextChatOnly === true)
     setSessionId(null)
     setItems([])
     setInput('')
@@ -373,7 +381,7 @@ export function useChat(options: UseChatOptions) {
     permissionRef.current = null
     permissionQueue.current = []
     setPermission(null)
-  }, [streamingId])
+  }, [streamingId, setChatOnly])
 
   const openSession = useCallback(async (id: string): Promise<void> => {
     const epoch = ++viewEpoch.current
@@ -397,14 +405,21 @@ export function useChat(options: UseChatOptions) {
       const session: Session | null = await window.charliecode.loadSession(id)
       if (!session || epoch !== viewEpoch.current) return
 
-      // A saved chat can belong to another project: open that project too, or
-      // the drawer, skills, routing and memory keep pointing at the old one.
-      if (session.workspacePath && session.workspacePath !== workspace) {
-        const result = await window.charliecode.useWorkspace(session.workspacePath)
-        if (epoch !== viewEpoch.current) return
-        if (result.path) {
-          setWorkspace(result.path)
-          setInfo(await window.charliecode.info())
+      // A free chat stays out of the projects: its tools only see the base
+      // files of CharlieCode. A project chat may belong to another project:
+      // open that project too, or the drawer, skills and memory point at the
+      // old one.
+      if (session.chatOnly) {
+        setChatOnly(true)
+      } else {
+        setChatOnly(false)
+        if (session.workspacePath && session.workspacePath !== workspace) {
+          const result = await window.charliecode.useWorkspace(session.workspacePath)
+          if (epoch !== viewEpoch.current) return
+          if (result.path) {
+            setWorkspace(result.path)
+            setInfo(await window.charliecode.info())
+          }
         }
       }
 
@@ -431,15 +446,15 @@ export function useChat(options: UseChatOptions) {
     } finally {
       if (epoch === viewEpoch.current) setLoadingSession(false)
     }
-  }, [streamingId, workspace, setWorkspace, setInfo, setModelKey, setCliModel, setEffort, setFatal])
+  }, [streamingId, workspace, setChatOnly, setWorkspace, setInfo, setModelKey, setCliModel, setEffort, setFatal])
 
   const removeSession = useCallback(
     async (id: string): Promise<void> => {
       await window.charliecode.deleteSession(id)
-      if (sessionId === id) startNewChat()
+      if (sessionId === id) startNewChat(chatOnly)
       await refreshSessions()
     },
-    [refreshSessions, sessionId, startNewChat]
+    [refreshSessions, sessionId, startNewChat, chatOnly]
   )
 
   const renameSession = useCallback(
@@ -509,11 +524,11 @@ export function useChat(options: UseChatOptions) {
       const isOverride = overrideText !== undefined
       const sentAttachments = isOverride ? [] : attachments
       if ((!text && sentAttachments.length === 0) || streamingId || !modelKey) return
-      if (!workspace) {
+      if (!workspace && !chatOnly) {
         setFatal(t("Apri un progetto prima di inviare un messaggio."))
         return
       }
-      const activeMode = overrideMode ?? mode
+      const activeMode = chatOnly ? 'build' : overrideMode ?? mode
       const epoch = viewEpoch.current
 
       const requestId = crypto.randomUUID()
@@ -568,9 +583,9 @@ export function useChat(options: UseChatOptions) {
           text,
           effort,
           mode: activeMode,
-          team: teamActive,
-          ...(teamId ? { teamId } : {}),
-          workspacePath: workspace,
+          team: chatOnly ? false : teamActive,
+          ...(teamId && !chatOnly ? { teamId } : {}),
+          ...(chatOnly ? { chatOnly: true } : { workspacePath: workspace as string }),
           // Always an array: the main process rejects a missing list, and a
           // message without files is the normal case.
           attachments: sentAttachments.map((item) => ({
@@ -618,6 +633,7 @@ export function useChat(options: UseChatOptions) {
       streamingId,
       teamActive,
       teamId,
+      chatOnly,
       workspace,
       setFatal
     ]

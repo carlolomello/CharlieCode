@@ -2617,6 +2617,19 @@ input[type='checkbox'] {
   }
 }
 
+/* chat libera senza progetto -------------------------------------------------- */
+
+.chat-only-badge {
+  align-self: center;
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--accent-line);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
 /* costruttore della squadra (TeamWizard) ------------------------------------ */
 
 .tw-overlay {

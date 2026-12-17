@@ -121,7 +121,7 @@ export function selfKnowledgePrompt(
     tr("- Chat multi-backend: modelli nativi OpenAI-compatible o CLI esterne; la conversazione e il progetto restano gli stessi cambiando backend."),
     tr("- Modalità Piano (sola lettura: read, ls, glob, grep, find, outline, task, skill, charliecode_config read) e Build (scrive e esegue, con diff e permesso)."),
     tr("- Team di agenti: `task` delega a ruoli explorer/reviewer/implementer o agli agenti della squadra scelta in topbar; i subagenti sono isolati, paralleli (max 2 livelli) e non devono toccare gli stessi file."),
-    tr("- Skill: procedure riutilizzabili caricate su richiesta con il tool `skill`."),
+    tr("- Skill: procedure riutilizzabili caricate su richiesta con il tool `skill`; il tool `skill_install` installa una skill da un URL git nella cartella globale skills/. In chat libera (senza progetto aperto) i file base di CharlieCode in {0} sono visibili all’agente.", [configDir]),
     tr("- Plugin: 3 integrati (memory → `remember` e `.charliecode/memory.md`; advisor → `suggest_setup`; reach → `web_search`, `fetch_url`) più i plugin dell’utente creati da te o dall’utente."),
     tr("- Progetto: indice locale (`find`, `outline`), contesto da AGENTS.md/CHARLIECODE.md/CLAUDE.md, pannello modifiche con diff e revert, workbench anteprima/codice/browser, allegati, sessione JSONL con ricerca."),
     tr("- Aggiornamento automatico via release GitHub, controlli di permesso per tool e prefissi bash, auto-approvazioni configurabili."),

@@ -176,6 +176,11 @@ ipcMain.handle(
     const { config } = await loadConfig(platform)
     setEngineLanguage(config.language)
     const existing = payload.sessionId ? await readSession(platform, payload.sessionId) : undefined
+    // Free chat: no project needed. Tools work in the CharlieCode config
+    // folder so the agent sees skills, plugins, routing and config (the
+    // credentials file stays blocked inside the tools themselves).
+    const chatOnly =
+      payload.chatOnly === true || (existing?.chatOnly === true && !payload.workspacePath)
 
     // The renderer is untrusted: only projects the user actually opened are
     // accepted, so a remote page (or a bug) cannot point the agent at `~`.
@@ -195,20 +200,25 @@ ipcMain.handle(
       existing?.workspacePath && allowed.has(resolve(existing.workspacePath))
         ? existing.workspacePath
         : undefined
-    const workspace = requestedWorkspace ?? sessionWorkspace ?? config.workspace
-    if (!workspace) {
+    const workspace = chatOnly
+      ? undefined
+      : requestedWorkspace ?? sessionWorkspace ?? config.workspace
+    if (!chatOnly && !workspace) {
       return { ok: false, error: tr("Apri un progetto prima di inviare un messaggio.") }
     }
-    const workspaceInfo = await stat(workspace).catch(() => undefined)
-    if (!workspaceInfo?.isDirectory()) {
-      return { ok: false, error: tr("La cartella del progetto non esiste: {0}", [workspace]) }
+    if (workspace) {
+      const workspaceInfo = await stat(workspace).catch(() => undefined)
+      if (!workspaceInfo?.isDirectory()) {
+        return { ok: false, error: tr("La cartella del progetto non esiste: {0}", [workspace]) }
+      }
     }
+    const toolWorkspace = chatOnly ? platform.configDir : (workspace as string)
 
     const session =
       existing ??
       (await createSession(platform, {
         id: payload.sessionId,
-        workspacePath: workspace,
+        ...(chatOnly ? { chatOnly: true } : { workspacePath: toolWorkspace }),
         modelKey: payload.modelKey,
         effort: payload.effort ?? config.effort
       }))
@@ -241,7 +251,7 @@ ipcMain.handle(
     await updateSession(platform, session.id, {
       modelKey: payload.modelKey,
       effort: payload.effort ?? config.effort,
-      workspacePath: workspace
+      ...(chatOnly ? { chatOnly: true } : { workspacePath: toolWorkspace })
     })
 
     const turn = (async (): Promise<void> => {
@@ -336,7 +346,9 @@ ipcMain.handle(
           savedContext.length > 0
             ? appendCurrentUser(savedContext, currentUser)
             : await materializeModelHistory(platform, toChatHistory(stored))
-        const projectContext = await loadProjectContext(platform, workspace)
+        const projectContext = chatOnly
+          ? { system: '' }
+          : await loadProjectContext(platform, toolWorkspace)
         const cliTarget = parseCliModelKey(payload.modelKey)
         const cliInfo = await cliStatus()
 
@@ -351,7 +363,7 @@ ipcMain.handle(
             ? await ensureCliArgs(
                 platform,
                 savedProfile,
-                workspace ?? platform.homeDir
+                chatOnly ? toolWorkspace : workspace ?? platform.homeDir
               )
             : undefined
           if (!profile) {
@@ -374,18 +386,19 @@ ipcMain.handle(
             // A CLI backend has no `charliecode_config` tool, but it still
             // needs the architecture to guide the user instead of inventing.
             const cliRouting = await readRoutingForTeam(
-              workspace,
+              chatOnly ? undefined : toolWorkspace,
               platform.homeDir,
               typeof payload.teamId === 'string' ? payload.teamId : undefined
             )
             const cliTeamBrief = cliRouting.activeTeam?.instructions?.trim()
             const cliSystem = [
               projectContext.system,
+              chatOnly ? buildSystemPrompt('', toolWorkspace, true) : '',
               selfKnowledgePrompt(config, {
                 platform,
                 appVersion: app.getVersion(),
                 modelKey: payload.modelKey,
-                ...(workspace ? { workspace } : {}),
+                ...(chatOnly ? {} : { workspace: toolWorkspace }),
                 cliProfiles: cliInfo.profiles,
                 routing: cliRouting,
                 canApply: false
@@ -419,7 +432,7 @@ ipcMain.handle(
               cancellation,
               retries
             }).run({
-              workspace: workspace ?? platform.homeDir,
+              workspace: chatOnly ? toolWorkspace : workspace ?? platform.homeDir,
               mode: payload.mode ?? 'build',
               signal: controller.signal,
               emit
@@ -454,9 +467,9 @@ ipcMain.handle(
           const fitted = vision ? fullHistory : stripImages(fullHistory)
           const budget = contextBudget(activeModel?.caps)
           const history = compactMessages(fitted, { budget }).messages
-          const system = buildSystemPrompt(projectContext.system, workspace)
+          const system = buildSystemPrompt(projectContext.system, toolWorkspace, chatOnly)
           const routing = await readRoutingForTeam(
-            workspace,
+            chatOnly ? undefined : toolWorkspace,
             platform.homeDir,
             typeof payload.teamId === 'string' ? payload.teamId : undefined
           )
@@ -482,7 +495,7 @@ ipcMain.handle(
               config,
               models,
               cliProfiles: cliInfo.profiles,
-              workspace,
+              workspace: toolWorkspace,
               projectContext: projectContext.system,
               modelMessages: history,
               maxSteps: config.agents.maxSteps,
@@ -496,7 +509,7 @@ ipcMain.handle(
               emit
             }
           }).run({
-            workspace,
+            workspace: toolWorkspace,
             mode: payload.mode ?? 'build',
             signal: controller.signal,
             emit

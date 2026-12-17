@@ -101,6 +101,8 @@ export default function App() {
   const [effort, setEffort] = useState<EffortLevel>('none')
   const [mode, setMode] = useState<'plan' | 'build'>('build')
   const [workspace, setWorkspace] = useState<string | undefined>(undefined)
+  /** Free chat (no project): tools see only the CharlieCode base files. */
+  const [chatOnly, setChatOnly] = useState(false)
   const [fatal, setFatal] = useState<string | null>(null)
   /** Download of an update the user accepted at startup, when there is one. */
   const [update, setUpdate] = useState<UpdateStatus | null>(null)
@@ -250,6 +252,8 @@ export default function App() {
     mode,
     teamActive,
     teamId: teamKey || undefined,
+    chatOnly,
+    setChatOnly,
     setWorkspace,
     setInfo,
     setModelKey,
@@ -797,11 +801,13 @@ export default function App() {
         providers={providers}
         routers={routers}
         mood={mood}
+        chatOnly={chatOnly}
         onTeamPreview={() => setTeamPreview(true)}
         onNewProject={() => void pickWorkspace()}
         onSwitchProject={(path) => void switchProject(path)}
         onRemoveProject={(path) => void removeProject(path)}
-        onNewChat={startNewChat}
+        onNewChat={() => startNewChat(false)}
+        onNewChatOnly={() => startNewChat(true)}
         onOpenSession={(id) => void openSession(id)}
         onRenameSession={(id, title) => void renameSession(id, title)}
         onRemoveSession={(id) => void removeSession(id)}
@@ -824,6 +830,8 @@ export default function App() {
               disabled={models.length === 0}
               title={selectedModel?.key ?? ''}
             />
+
+            {chatOnly && <span className="chat-only-badge">{t("Chat libera")}</span>}
 
             {selectedModel?.providerId === 'cli' && (
               <div className="cli-model-field">
@@ -889,50 +897,54 @@ export default function App() {
               {loadingModels ? '…' : '↻'}
             </button>
 
-            <TeamPicker
-              teams={routingTeams}
-              value={selectedTeam ? teamKey : ''}
-              onChange={setTeamKey}
-              onManage={() => {
-                setTeamWizardTarget(undefined)
-                setTeamWizardOpen(true)
-              }}
-            />
+            {!chatOnly && (
+              <>
+                <TeamPicker
+                  teams={routingTeams}
+                  value={selectedTeam ? teamKey : ''}
+                  onChange={setTeamKey}
+                  onManage={() => {
+                    setTeamWizardTarget(undefined)
+                    setTeamWizardOpen(true)
+                  }}
+                />
 
-            <button
-              className={`ghost small team-toggle ${teamActive ? 'active' : ''}`}
-              onClick={() => {
-                if (cliBackend) setCliTeam((value) => !value)
-                else setTeamMode((value) => !value)
-              }}
-              title={
-                cliBackend
-                  ? t("Squadra: la CLI pianifica, i lavori indipendenti girano in parallelo e lei integra. Se il lavoro è uno solo resta un agente.")
-                  : t("Divide il turno tra subagenti in parallelo: Charlie supervisiona, loro lavorano")
-              }
-              aria-pressed={teamActive}
-            >
-              {cliBackend ? t("Squadra auto") : t("Squadra")}
-            </button>
+                <button
+                  className={`ghost small team-toggle ${teamActive ? 'active' : ''}`}
+                  onClick={() => {
+                    if (cliBackend) setCliTeam((value) => !value)
+                    else setTeamMode((value) => !value)
+                  }}
+                  title={
+                    cliBackend
+                      ? t("Squadra: la CLI pianifica, i lavori indipendenti girano in parallelo e lei integra. Se il lavoro è uno solo resta un agente.")
+                      : t("Divide il turno tra subagenti in parallelo: Charlie supervisiona, loro lavorano")
+                  }
+                  aria-pressed={teamActive}
+                >
+                  {cliBackend ? t("Squadra auto") : t("Squadra")}
+                </button>
 
-            <div className="mode-switch" role="group" aria-label={t("Modalità dell'agente")}>
-              <button
-                className={`mode-option ${mode === 'plan' ? 'active' : ''}`}
-                onClick={() => setMode('plan')}
-                title={t("Sola lettura: esplora e propone un piano, senza modificare file")}
-              >
-                {t("Piano")}</button>
-              <button
-                className={`mode-option ${mode === 'build' ? 'active' : ''}`}
-                onClick={() => setMode('build')}
-                title={t("L'agente può scrivere file ed eseguire comandi")}
-              >
-                {t("Costruisci")}
-              </button>
-            </div>
+                <div className="mode-switch" role="group" aria-label={t("Modalità dell'agente")}>
+                  <button
+                    className={`mode-option ${mode === 'plan' ? 'active' : ''}`}
+                    onClick={() => setMode('plan')}
+                    title={t("Sola lettura: esplora e propone un piano, senza modificare file")}
+                  >
+                    {t("Piano")}</button>
+                  <button
+                    className={`mode-option ${mode === 'build' ? 'active' : ''}`}
+                    onClick={() => setMode('build')}
+                    title={t("L'agente può scrivere file ed eseguire comandi")}
+                  >
+                    {t("Costruisci")}
+                  </button>
+                </div>
+              </>
+            )}
 
           <div className="topbar-right">
-            {workspace && (
+            {!chatOnly && workspace && (
               <button
                 className={`ghost small workbench-toggle ${workbenchOpen ? 'active' : ''}`}
                 onClick={() => {
@@ -944,7 +956,7 @@ export default function App() {
               >
                 {t("◫ Pannello")}</button>
             )}
-            {workspace && (
+            {!chatOnly && workspace && (
               <button
                 className={`ghost small changes-toggle ${changesOpen ? 'active' : ''}`}
                 onClick={() => {
@@ -956,7 +968,7 @@ export default function App() {
                 {t("Modifiche")}{' '}{changesCount > 0 && <span className="changes-count">{changesCount}</span>}
               </button>
             )}
-            {workspace && (
+            {!chatOnly && workspace && (
               <button
                 className="ghost small"
                 onClick={() => void window.charliecode.openWorkspace()}
@@ -1073,6 +1085,32 @@ export default function App() {
                   </span>
                 </div>
               )}
+            </section>
+          ) : items.length === 0 && chatOnly ? (
+            <section className="empty">
+              <Mascot size={140} mood={mood} className="empty-mascot" />
+              <h1>{t("Chat libera")}</h1>
+              <p className="muted">
+                {models.length} {t("modelli disponibili ·")}{' '}{sessions.length} {t("chat salvate")}
+              </p>
+              <p className="empty-lead">
+                {t("Scrivi quello che vuoi, come in una normale chat con un’IA. Puoi anche incollare il link di una skill e chiedere di installarla: qui Charlie vede i file base di CharlieCode (skill, plugin, squadre e impostazioni).")}</p>
+              <div className="hints">
+                <button
+                  onClick={() =>
+                    void send(t("Spiegami in parole semplici come funziona CharlieCode e cosa posso farci."))
+                  }
+                >
+                  {t("Come funziona CharlieCode?")}</button>
+                <button
+                  onClick={() => {
+                    setInput(t("Installa questa skill: "))
+                    inputRef.current?.focus()
+                  }}
+                >
+                  {t("Installa una skill da un link")}</button>
+                <button onClick={() => setGuideOpen(true)}>{t("✧ Guida rapida all’app")}</button>
+              </div>
             </section>
           ) : items.length === 0 ? (
             <section className="empty">

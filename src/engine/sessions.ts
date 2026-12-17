@@ -151,6 +151,7 @@ export async function createSession(
     workspacePath: input.workspacePath,
     modelKey: input.modelKey,
     effort: input.effort ?? 'none',
+    ...(input.chatOnly ? { chatOnly: true } : {}),
     messages: []
   }
 
@@ -224,6 +225,7 @@ export async function listSessions(platform: Platform): Promise<SessionSummary[]
       workspacePath: session.workspacePath,
       modelKey: session.modelKey,
       effort: session.effort,
+      ...(session.chatOnly ? { chatOnly: true } : {}),
       messageCount: session.messages.length,
       preview: (lastMessage?.content ?? '').replace(/\s+/g, ' ').slice(0, 120)
     }
@@ -319,6 +321,10 @@ export async function updateSession(
     if (patch.modelKey !== undefined) session.modelKey = patch.modelKey
     if (patch.effort !== undefined) session.effort = patch.effort
     if (patch.workspacePath !== undefined) session.workspacePath = patch.workspacePath
+    if (patch.chatOnly !== undefined) {
+      if (patch.chatOnly) session.chatOnly = true
+      else delete session.chatOnly
+    }
     session.updatedAt = now()
 
     await saveSession(platform, session)
