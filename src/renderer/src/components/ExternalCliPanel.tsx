@@ -1211,11 +1211,13 @@ export function ExternalCliPanel({ onClose }: { onClose: () => void }): React.JS
                 />
               </label>
               <label className="cli-field">
-                <span>{t("Timeout (secondi)")}</span>
+                <span>
+                  {t("Timeout (secondi)")}{' '}
+                  <span className="muted small">{t("— vuoto: nessun limite")}</span>
+                </span>
                 <input
                   value={draft.timeoutSeconds}
                   inputMode="numeric"
-                  placeholder="600"
                   onChange={(event) => setDraft({ ...draft, timeoutSeconds: event.target.value })}
                 />
               </label>

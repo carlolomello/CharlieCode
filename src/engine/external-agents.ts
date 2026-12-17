@@ -77,7 +77,12 @@ export interface ExternalRunResult {
 }
 
 const MAX_OUTPUT = 2 * 1024 * 1024
-const DEFAULT_TIMEOUT_MS = 10 * 60_000
+/**
+ * No default timeout: a reasoning model can think for a long time without
+ * printing anything, and killing it at 10 minutes cut real work in half.
+ * The user can still set `timeoutSeconds` on a profile (or hooks.timeoutMs)
+ * when a CLI must be bounded.
+ */
 /** How many times a models command that printed nothing is repeated. */
 const MODEL_LIST_ATTEMPTS = 3
 /** A cold CLI answers with an empty list; a couple of seconds later it knows. */
@@ -1435,6 +1440,12 @@ export async function runExternalAgent(
   return notes.length > 0 ? { ...result, warning: notes.join(' ') } : result
 }
 
+/** Resolved run timeout in ms; 0 means no timeout. */
+export function externalTimeoutMs(profile: CliProfile, hooks: RunHooks = {}): number {
+  if (hooks.timeoutMs !== undefined) return hooks.timeoutMs
+  return profile.timeoutSeconds ? profile.timeoutSeconds * 1_000 : 0
+}
+
 /** One CLI process: the argv, the spawn, the streams and the timeout. */
 function attempt(
   profile: CliProfile,
@@ -1447,8 +1458,7 @@ function attempt(
   const argv = buildCliArgs(profile, options, adjustments)
   const started = Date.now()
   const forceStdin = attemptOptions.forceStdin === true
-  const timeoutMs =
-    hooks.timeoutMs ?? (profile.timeoutSeconds ? profile.timeoutSeconds * 1_000 : DEFAULT_TIMEOUT_MS)
+  const timeoutMs = externalTimeoutMs(profile, hooks)
   // On some platforms (Windows in particular) the whole command line has a hard
   // cap (~32k). A full briefing can exceed it, so the prompt is moved to stdin
   // when argv gets too long: the flags stay on the command line, the prompt
@@ -1511,12 +1521,15 @@ function attempt(
     let aborted = false
     let settled = false
 
-    const timer = setTimeout(() => {
-      timedOut = true
-      killTree(child, 'SIGTERM')
-      // Some CLIs ignore SIGTERM while a tool is running.
-      setTimeout(() => killTree(child, 'SIGKILL'), 5_000).unref?.()
-    }, timeoutMs)
+    const timer =
+      timeoutMs > 0
+        ? setTimeout(() => {
+            timedOut = true
+            killTree(child, 'SIGTERM')
+            // Some CLIs ignore SIGTERM while a tool is running.
+            setTimeout(() => killTree(child, 'SIGKILL'), 5_000).unref?.()
+          }, timeoutMs)
+        : undefined
 
     const stop = (): void => {
       aborted = true
@@ -1603,7 +1616,7 @@ function attempt(
     const finish = (code: number | null): void => {
       if (settled) return
       settled = true
-      clearTimeout(timer)
+      if (timer) clearTimeout(timer)
       hooks.signal?.removeEventListener('abort', stop)
       if (buffer.trim()) consume(buffer)
 
@@ -1674,7 +1687,7 @@ function attempt(
     child.on('error', (error) => {
       if (settled) return
       settled = true
-      clearTimeout(timer)
+      if (timer) clearTimeout(timer)
       hooks.signal?.removeEventListener('abort', stop)
       // The command line itself was too long for the OS (ENAMETOOLONG on
       // Windows, E2BIG on POSIX), not the binary: the prompt is the bulk of

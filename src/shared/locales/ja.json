@@ -1710,6 +1710,7 @@
   "Subagente fallito: {0}": "失敗したサブエージェント: {0}",
   "Subagente:": "副代理人:",
   "Subagenti su": "サブエージェントの使用",
+  "— vuoto: nessun limite": "— 空欄: 制限なし",
   "Timeout (secondi)": "タイムアウト (秒)",
   "Tipo: {0}.": "タイプ: {0}。",
   "Tool": "ツール",

@@ -17,6 +17,7 @@ import {
   rejectedFlags,
   resolveBinaryViaShell,
   runExternalAgent,
+  externalTimeoutMs,
   searchBinaries
 } from './external-agents'
 import type { CliProfile } from './types'
@@ -483,6 +484,24 @@ describe('runExternalAgent', () => {
     )
     expect(result.code).toBe(3)
     expect(result.error).toMatch(/codice 3/)
+  })
+
+  it('senza timeout configurato non c’è un limite predefinito', () => {
+    expect(externalTimeoutMs(profile())).toBe(0)
+    expect(externalTimeoutMs(profile({ timeoutSeconds: 900 }))).toBe(900_000)
+    expect(externalTimeoutMs(profile(), { timeoutMs: 150 })).toBe(150)
+  })
+
+  it('un processo lungo senza timeout configurato non viene ucciso', async () => {
+    const result = await runExternalAgent(
+      profile({
+        ...node('setTimeout(() => process.stdout.write("finito\\n"), 350)'),
+        output: 'text'
+      }),
+      { prompt: 'ignorato', workspace: process.cwd() }
+    )
+    expect(result.timedOut).toBe(false)
+    expect(result.text).toBe('finito')
   })
 
   it('il timeout uccide il processo e lo segnala', async () => {

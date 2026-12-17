@@ -1,3 +1,7 @@
+## Changes in 0.4.3
+
+- **No 10-minute cutoff on long reasoning:** external CLI workers no longer have a default 600-second timeout. A model that reasons for more than 10 minutes is no longer killed mid-work. If you want a limit, set **Timeout (seconds)** in the CLI profile; leave it empty for no limit.
+
 ## Changes in 0.4.2
 
 - **Retry a failed answer:** when a model fails, the error message now has a **Riprova** button. It reruns the same request in the same chat, replaces the failed answer and restarts from the stored context up to the last user message, without duplicating your message. Works in projects and in free chat, with native models and CLI backends.

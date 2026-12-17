@@ -1695,6 +1695,7 @@
   "Subagente fallito: {0}": "Fehlgeschlagener Subagent: {0}",
   "Subagente:": "Unteragent:",
   "Subagenti su": "Verwendung durch Subagenten",
+  "— vuoto: nessun limite": "— leer: kein Limit",
   "Timeout (secondi)": "Timeout (Sekunden)",
   "Tipo: {0}.": "Typ: {0}.",
   "Tool": "Werkzeuge",

@@ -1655,6 +1655,7 @@
   "Subagente fallito: {0}": "失败的子代理：{0}",
   "Subagente:": "子代理：",
   "Subagenti su": "子代理使用",
+  "— vuoto: nessun limite": "— 留空：无限制",
   "Timeout (secondi)": "超时（秒）",
   "Tipo: {0}.": "型号：{0}。",
   "Tool": "工具",
