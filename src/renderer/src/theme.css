@@ -2191,6 +2191,25 @@ input[type='checkbox'] {
 
 /* lavoro in corso, thinking ------------------------------------------------ */
 
+/* Compact working mascot next to the Stop button: it stays in the composer
+   row, so it never covers the conversation text while the model reasons. */
+.working-mini {
+  display: flex;
+  align-items: flex-end;
+  flex: none;
+  max-width: 132px;
+  max-height: 58px;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--surface-raised) 45%, transparent);
+}
+
+.working-mini svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
 .working-wrap {
   display: flex;
   justify-content: center;
@@ -2243,6 +2262,8 @@ input[type='checkbox'] {
 }
 
 .thinking-body {
+  max-height: 220px;
+  overflow-y: auto;
   padding: 0 12px 10px;
   font-size: 11.5px;
   line-height: 1.55;

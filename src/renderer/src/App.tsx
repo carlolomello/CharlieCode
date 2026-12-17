@@ -1195,9 +1195,6 @@ export default function App() {
                       ))}
                     </div>
                   )}
-                  {item.role === 'assistant' && (item.thinking ?? '').trim().length > 0 && (
-                    <ThinkingBlock text={item.thinking ?? ''} live={Boolean(item.pending)} />
-                  )}
                   {item.role === 'assistant' && item.content ? (
                     <div className="message-body assistant">
                       <Markdown text={item.content} />
@@ -1219,6 +1216,9 @@ export default function App() {
                           : undefined
                       }
                     />
+                  )}
+                  {item.role === 'assistant' && (item.thinking ?? '').trim().length > 0 && (
+                    <ThinkingBlock text={item.thinking ?? ''} live={Boolean(item.pending)} />
                   )}
                   {item.role === 'assistant' &&
                     item.mode === 'plan' &&
@@ -1247,42 +1247,6 @@ export default function App() {
             </div>
           )}
 
-          {streamingId && (
-            <div className="working-wrap">
-              <div className={`working-badge ${runningSubagents.length > 0 ? 'with-team' : ''}`}>
-                {runningSubagents.length > 0 ? (
-                  <MascotTeam
-                    width={runningSubagents.length > 1 ? 320 : 240}
-                    members={runningSubagents.map((run) => {
-                      // A team member keeps its face also while it works.
-                      const member = shownTeamAgents.find(
-                        (agent) => agent.name === run.name || agent.id === run.name
-                      )
-                      return {
-                        id: run.agentId,
-                        label: run.description,
-                        ...(member ? { look: resolveLook(member.mascot) } : {})
-                      }
-                    })}
-                  />
-                ) : (
-                  <MascotDesk width={118} mood="thinking" />
-                )}
-                <div className="working-text">
-                  <strong>
-                    {runningSubagents.length > 0
-                      ? t("Charlie supervisiona {0} subagent{1}", [runningSubagents.length, runningSubagents.length === 1 ? 'e' : 'i'])
-                      : t("Charlie sta lavorando")}
-                  </strong>
-                  <span>
-                    {runningSubagents.length > 0
-                      ? runningSubagents.map((run) => run.name).join(' · ')
-                      : t("strumenti, diff e subagenti in corso…")}
-                  </span>
-                </div>
-              </div>
-            </div>
-          )}
         </main>
 
         {showJump && (
@@ -1411,6 +1375,34 @@ export default function App() {
                 ? t("{0} · {1} · {2}k contesto", [selectedModel.caps.tools ? t("strumenti") : t("senza strumenti"), selectedModel.caps.vision ? t("immagini") : t("solo testo"), Math.round(selectedModel.caps.contextWindow / 1024)])
                 : t("nessun modello")}
             </span>
+            {streamingId && (
+              <div
+                className={`working-mini ${runningSubagents.length > 0 ? 'with-team' : ''}`}
+                title={
+                  runningSubagents.length > 0
+                    ? t("Charlie supervisiona {0} subagent{1}", [runningSubagents.length, runningSubagents.length === 1 ? 'e' : 'i'])
+                    : t("Charlie sta lavorando")
+                }
+              >
+                {runningSubagents.length > 0 ? (
+                  <MascotTeam
+                    width={runningSubagents.length > 1 ? 120 : 84}
+                    members={runningSubagents.map((run) => {
+                      const member = shownTeamAgents.find(
+                        (agent) => agent.name === run.name || agent.id === run.name
+                      )
+                      return {
+                        id: run.agentId,
+                        label: run.description,
+                        ...(member ? { look: resolveLook(member.mascot) } : {})
+                      }
+                    })}
+                  />
+                ) : (
+                  <MascotDesk width={58} mood="thinking" />
+                )}
+              </div>
+            )}
             {streamingId ? (
               <button className="danger" onClick={() => void stop()}>
                 {t("Ferma")}

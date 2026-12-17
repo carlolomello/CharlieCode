@@ -1,3 +1,8 @@
+## Changes in 0.4.1
+
+- **Reasoning after the logs:** in an assistant message the tool activity and subagent cards now come first, and the reasoning block sits at the bottom, so while the model thinks the answer is above and the reasoning is below the logs.
+- **Mascots no longer cover the chat:** the working mascot (or the team scene while subagents run) moved from the overlay above the composer into the composer row, to the left of the **Ferma** button. The conversation text stays fully readable while Charlie reasons.
+
 ## Changes in 0.4.0
 
 - **Free chat (no project needed):** the sidebar now has a **Chat libera** section with its own history, like a normal chat with an AI. It uses the usual model picker and effort control, and it never mixes with project chats. In free chat the agent sees the CharlieCode base files (global skills, plugins, agents, teams, routing and config); `credentials.json` stays off-limits.
