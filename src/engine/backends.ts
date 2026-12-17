@@ -198,6 +198,8 @@ export interface CliTurnInput {
    * split; a plan with one item runs as a normal turn.
    */
   team?: boolean
+  /** Team-level orchestration brief for the planner, when one is set. */
+  teamInstructions?: string
   /**
    * Asks the user before a team turn spawns its workers. Without it the plan
    * runs as soon as it is parsed, which is a lot of processes to start on the
@@ -594,7 +596,8 @@ async function runCliTurnOnWorkspace(
         planPrompt({
           prompt: input.prompt,
           maxWorkers: maxWorkers,
-          ...(projectContext ? { context: projectContext } : {})
+          ...(projectContext ? { context: projectContext } : {}),
+          ...(input.teamInstructions ? { teamInstructions: input.teamInstructions } : {})
         }),
         { mode: 'plan', quiet: true }
       )

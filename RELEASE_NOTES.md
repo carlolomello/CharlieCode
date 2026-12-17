@@ -1,3 +1,9 @@
+## Changes in 0.3.6
+
+- **Team instructions:** every team now has an **Instructions for the team** section in the team wizard. Write the work order there (for example analysts first for requirements and feasibility, then the architect to split the work into tasks, then the developers in parallel) and Charlie follows it when it coordinates that team. A one-click template inserts this workflow, and the text is saved as `.charliecode/teams/<id>.md` so you can edit it in any editor.
+- **Team brief reaches every backend:** the active team's instructions are added to the system prompt of native models and CLI turns, and to the CLI team planner, so the orchestration order is respected whichever model runs the lead.
+- **Self-knowledge updated:** Charlie knows the `instructions: teams/<id>.md` field and the team instructions location, so it can create or edit a team brief when asked.
+
 ## Changes in 0.3.5
 
 - **Eleven languages with a picklist:** the language switch in the setup wizard and **Settings → Language** is now a picklist with English, Italiano, Español, Français, Deutsch, Português, Nederlands, Polski, Русский, 日本語 and 简体中文. The choice applies to the UI, setup wizard, settings, native menu, dialogs and agent replies.

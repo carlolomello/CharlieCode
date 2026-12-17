@@ -383,6 +383,10 @@ export interface TeamStatus {
   scope: TeamScope
   enabled: boolean
   agents: TeamAgentStatus[]
+  /** Team-level orchestration brief, relative to `.charliecode/`. */
+  instructionsFile?: string
+  /** Content of the orchestration brief, when one exists. */
+  instructions?: string
   source?: string
   workspace?: string
 }
@@ -408,6 +412,8 @@ export interface TeamSavePayload {
   name?: string
   /** Target file; omitted = the project when one is open, else global. */
   scope?: TeamScope
+  /** Team-level orchestration brief, saved as `teams/<id>.md`. */
+  instructions?: string
   /**
    * Model of the main agent (the one the user talks to), saved as the app
    * default for new chats. Omitted = leave it as is; null/empty = clear it.

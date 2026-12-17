@@ -137,6 +137,8 @@ const routingStatus = async (): Promise<RoutingStatus> => {
         scope: team.scope,
         enabled: team.enabled,
         agents: team.agents.map(toAgentStatus),
+        ...(team.instructionsFile ? { instructionsFile: team.instructionsFile } : {}),
+        ...(team.instructions ? { instructions: team.instructions } : {}),
         ...(team.source ? { source: team.source } : {}),
         ...(team.workspace ? { workspace: team.workspace } : {})
       })

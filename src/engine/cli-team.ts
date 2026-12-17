@@ -265,6 +265,8 @@ export function planPrompt(input: {
   maxWorkers: number
   /** Project rules, already trimmed by the caller. */
   context?: string
+  /** Team-level orchestration brief, when the selected team has one. */
+  teamInstructions?: string
 }): string {
   return [
     tr("Stai pianificando un turno di lavoro, non eseguendolo."),
@@ -280,6 +282,9 @@ export function planPrompt(input: {
     tr("- due voci non devono elencare lo stesso file: se lo condividono, sono una voce sola;"),
     tr("- \"instructions\" deve essere autosufficiente: cosa creare o cambiare, nomi esatti, cosa riportare;"),
     tr("- non pianificare deploy, validate, publish, push o migrate: li esegue il turno finale."),
+    input.teamInstructions
+      ? tr("\nIstruzioni della squadra (rispettale nell’ordine indicato):\n{0}", [input.teamInstructions])
+      : '',
     input.context ? tr("\nRegole del progetto:\n{0}", [input.context]) : '',
     tr("\nRichiesta da pianificare:\n{0}", [input.prompt])
   ]

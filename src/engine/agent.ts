@@ -228,12 +228,25 @@ export async function runAgent(
           canApply: Boolean(deps.applyConfig)
         })
       : ''
+  // The team brief is the user's orchestration playbook for the selected
+  // team (analysts first, then architect, then parallel developers). Show it
+  // to the lead only: subagents work on one task and do not coordinate.
+  const activeTeam = depth === 0 ? deps.routing?.activeTeam : undefined
+  const teamBrief = activeTeam?.instructions?.trim()
+  const teamBriefPrompt =
+    activeTeam && teamBrief
+      ? [
+          tr("Istruzioni della squadra «{0}» (seguile quando orchestri il lavoro):", [activeTeam.name]),
+          teamBrief
+        ].join('\n')
+      : ''
   const systemPrompt = [
     options.system ?? request.system,
     // Project rules are part of the main prompt already; a subagent starts from
     // a clean context, so it needs them too.
     depth > 0 ? deps.projectContext ?? '' : '',
     selfPrompt,
+    teamBriefPrompt,
     `App language: ${deps.config.language === 'it' ? 'Italian' : 'English'}. Reply in the language of the user's message unless they ask for another one.`,
     pluginPrompt,
     userPluginPrompt,

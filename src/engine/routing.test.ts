@@ -328,6 +328,39 @@ agents:
     expect(existsSync(join(project, '.charliecode', 'agents', 'dev.md'))).toBe(true)
   })
 
+  it('salva, ricarica ed elimina le istruzioni di orchestrazione del team', async () => {
+    root = await mkdtemp(join(tmpdir(), 'charliecode-team-brief-'))
+    const project = join(root, 'project')
+    const home = join(root, 'home')
+    await mkdir(join(project, '.charliecode'), { recursive: true })
+
+    await saveTeam(
+      project,
+      home,
+      parseTeamInput({
+        teamId: 'studio',
+        name: 'Studio',
+        scope: 'project',
+        enabled: true,
+        instructions: '# Come lavora la squadra\n\n1. Analisti\n2. Architetto\n3. Sviluppatori in parallelo',
+        agents: [{ name: 'Analista', role: 'reviewer' }]
+      })
+    )
+
+    const briefPath = join(project, '.charliecode', 'teams', 'studio.md')
+    expect(existsSync(briefPath)).toBe(true)
+    const teams = await listTeams(project, home)
+    expect(teams[0]?.instructionsFile).toBe('teams/studio.md')
+    expect(teams[0]?.instructions).toContain('3. Sviluppatori in parallelo')
+
+    const routing = await readRoutingForTeam(project, home, 'project:studio')
+    expect(routing.activeTeam?.id).toBe('studio')
+    expect(routing.activeTeam?.instructions).toContain('2. Architetto')
+
+    await deleteTeam(project, home, { scope: 'project', id: 'studio' })
+    expect(existsSync(briefPath)).toBe(false)
+  })
+
   it('crea il template una volta sola e non sovrascrive le modifiche', async () => {
     root = await mkdtemp(join(tmpdir(), 'charliecode-routing-'))
     const project = join(root, 'project')

@@ -46,6 +46,8 @@ interface TeamDraft {
   scope: TeamScope
   enabled: boolean
   agents: Draft[]
+  /** Orchestration brief for the lead agent, saved as `teams/<id>.md`. */
+  instructions: string
 }
 
 const ROLE_INFO: Record<SubagentRole, { label: string; hint: string; glyph: string }> = {
@@ -250,6 +252,11 @@ const PRESETS: Preset[] = [
   }
 ]
 
+/** Starter playbook offered in the team instructions box. */
+const TEAM_TEMPLATE = t(
+  "# Come lavora la squadra\n\n1. Analisi (analisti): raccogli i requisiti, studia cosa esiste già e valuta la fattibilità. Passa al passo successivo solo quando l’analisi è chiara.\n2. Architettura (architetto): definisci l’architettura e scomponi il lavoro in task indipendenti, ognuno con file e criteri di verifica.\n3. Sviluppo in parallelo (sviluppatori): assegna i task indipendenti; un file appartiene a un solo agente.\n4. Verifica e integrazione: controlla i risultati, esegui i test e chiudi tu il turno.\n\n- Rispetta l’ordine: un passo parte solo quando il precedente è finito.\n- Parallelizza solo i task che non condividono file.\n- Se un ruolo manca nella squadra, fai tu quel passo.\n- Passa a ogni agente le decisioni e i risultati dei passi precedenti."
+)
+
 function slug(value: string): string {
   return value
     .toLowerCase()
@@ -308,7 +315,8 @@ function teamDraftFromStatus(team: TeamStatus): TeamDraft {
     name: team.name,
     scope: team.scope,
     enabled: team.enabled,
-    agents: team.agents.map(draftFromStatus)
+    agents: team.agents.map(draftFromStatus),
+    instructions: team.instructions ?? ''
   }
 }
 
@@ -545,7 +553,8 @@ export function TeamWizard({
       name,
       scope: newScope,
       enabled: true,
-      agents: []
+      agents: [],
+      instructions: ''
     })
     setNewName('')
     setView('team')
@@ -577,6 +586,7 @@ export function TeamWizard({
         name: editingTeam.name.trim(),
         scope: editingTeam.scope,
         enabled: editingTeam.enabled && editingTeam.agents.length > 0,
+        ...(editingTeam.instructions.trim() ? { instructions: editingTeam.instructions } : {}),
         agents: editingTeam.agents.map((agent) => ({
           id: agent.id || agent.name,
           name: agent.name.trim(),
@@ -911,6 +921,36 @@ export function TeamWizard({
                   ))}
                 </div>
               </div>
+            </section>
+
+            <section className="tw-team-brief">
+              <div className="tw-roster-head">
+                <div>
+                  <h3>{t("Istruzioni per il team")}</h3>
+                  <p className="muted small">
+                    {t("Qui scrivi come vuoi che Charlie orchestri la squadra: chi parte prima, cosa consegna e quando passare al passo dopo. Charlie legge queste istruzioni quando lavora con la squadra.")}</p>
+                </div>
+                <button
+                  type="button"
+                  className="ghost small"
+                  onClick={() => patchTeam({ instructions: TEAM_TEMPLATE })}
+                  title={t("Inserisci uno schema di orchestrazione")}
+                >
+                  {t("Inserisci uno schema di orchestrazione")}</button>
+              </div>
+              <textarea
+                className="tw-textarea"
+                value={editingTeam.instructions}
+                rows={9}
+                spellCheck={false}
+                aria-label={t("Istruzioni per il team")}
+                placeholder={t("Scrivi qui l’ordine di lavoro della squadra…\n\nEsempio:\n1. Gli analisti raccolgono i requisiti e valutano la fattibilità.\n2. L’architetto definisce l’architettura e scompone il lavoro in task.\n3. Gli sviluppatori implementano i task indipendenti in parallelo.\n4. Tu verifichi, integri e chiudi il turno.")}
+                onChange={(event) => patchTeam({ instructions: event.target.value })}
+              />
+              <p className="muted small">
+                {t("Facoltativo. Se lo lasci vuoto, Charlie decide l’ordine da sé. Salvato in {0}.", [
+                  `.charliecode/teams/${slug(editingTeam.id || editingTeam.name) || 'squadra'}.md`
+                ])}</p>
             </section>
           </div>
         ) : view === 'edit' && editingAgent && editIndex !== null && editingTeam ? (

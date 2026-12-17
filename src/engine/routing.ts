@@ -49,6 +49,8 @@ export const ROUTING_DIR = '.charliecode'
 export const ROUTING_FILE = 'routing.yaml'
 /** Folder (inside `.charliecode/`) where the wizard writes each agent's `.md`. */
 export const TEAM_AGENTS_DIR = 'agents'
+/** Folder (inside `.charliecode/`) for team-level orchestration instructions. */
+export const TEAM_INSTRUCTIONS_DIR = 'teams'
 
 export interface RoleRoute {
   /** A native model key (`provider::model`) or a CLI key (`cli:<profile>`). */
@@ -99,6 +101,10 @@ export interface Team {
   workspace?: string
   /** Absolute path of the routing file this team came from. */
   source?: string
+  /** Team-level orchestration brief, relative to `.charliecode/`. */
+  instructionsFile?: string
+  /** File content loaded by `readRouting`, given to the lead as the team brief. */
+  instructions?: string
 }
 
 export interface RoutingConfig {
@@ -108,6 +114,8 @@ export interface RoutingConfig {
   agents: TeamAgent[]
   /** All teams in the file(s) that were read, each tagged with its scope. */
   teams: Team[]
+  /** Team chosen for this turn (explicit key or first enabled one). */
+  activeTeam?: Team
   /** Absolute path of the file that was read. */
   source?: string
   /** Parse or validation problem, shown in the UI. Routing stays off. */
@@ -274,13 +282,16 @@ function parseTeams(value: unknown[], problems: string[], scope: TeamScope): Tea
       continue
     }
     seen.add(id)
-    teams.push({
+    const team: Team = {
       id,
       name: name || id,
       enabled: raw.enabled !== false,
       agents: parseAgents(raw.agents, problems),
       scope
-    })
+    }
+    const file = safeInstructionsFile(raw.instructions)
+    if (file) team.instructionsFile = file
+    teams.push(team)
   }
   return teams
 }
@@ -303,7 +314,18 @@ async function hydrateAgents(base: string, agents: TeamAgent[]): Promise<TeamAge
 async function hydrateConfig(base: string, config: RoutingConfig): Promise<RoutingConfig> {
   const agents = await hydrateAgents(base, config.agents)
   const teams = await Promise.all(
-    config.teams.map(async (team) => ({ ...team, agents: await hydrateAgents(base, team.agents) }))
+    config.teams.map(async (team) => {
+      const instructions = team.instructionsFile
+        ? (await readFile(join(base, team.instructionsFile), 'utf8').catch(() => ''))
+            .trim()
+            .slice(0, MAX_INSTRUCTIONS_CHARS)
+        : ''
+      return {
+        ...team,
+        agents: await hydrateAgents(base, team.agents),
+        ...(instructions ? { instructions } : {})
+      }
+    })
   )
   return { ...config, agents, teams }
 }
@@ -397,9 +419,9 @@ export async function readRoutingForTeam(
   }
   if (!chosen) chosen = all.find((team) => team.enabled && team.agents.length > 0)
   if (chosen && chosen.agents.length > 0) {
-    return { ...base, enabled: true, agents: chosen.agents, teams: all }
+    return { ...base, enabled: true, agents: chosen.agents, teams: all, activeTeam: chosen }
   }
-  return { ...base, teams: all }
+  return { ...base, teams: all, ...(chosen ? { activeTeam: chosen } : {}) }
 }
 
 /** Pure parser: exported so the rules are testable without touching disk. */
@@ -545,6 +567,8 @@ export interface TeamSaveInput {
   name?: string
   /** Target file; defaults to the project when one is open. */
   scope?: TeamScope
+  /** Team-level orchestration instructions, saved as `teams/<id>.md`. */
+  instructions?: string
 }
 
 export interface SaveTeamResult extends RoutingConfig {
@@ -566,6 +590,10 @@ export function parseTeamInput(raw: unknown): TeamSaveInput {
       ? root.name.trim().slice(0, 80)
       : undefined
   const scope = root.scope === 'global' || root.scope === 'project' ? root.scope : undefined
+  const instructions =
+    typeof root.instructions === 'string'
+      ? root.instructions.slice(0, MAX_INSTRUCTIONS_CHARS)
+      : ''
   const rawAgents = Array.isArray(root.agents) ? root.agents : []
   const agents: TeamAgentDraft[] = []
   const seen = new Set<string>()
@@ -604,7 +632,14 @@ export function parseTeamInput(raw: unknown): TeamSaveInput {
     })
   }
 
-  return { enabled, agents, ...(id ? { id } : {}), ...(name ? { name } : {}), ...(scope ? { scope } : {}) }
+  return {
+    enabled,
+    agents,
+    ...(id ? { id } : {}),
+    ...(name ? { name } : {}),
+    ...(scope ? { scope } : {}),
+    ...(instructions.trim() ? { instructions } : {})
+  }
 }
 
 function serializeAgent(agent: TeamAgent): Record<string, unknown> {
@@ -638,6 +673,7 @@ export function serializeRouting(config: {
     id: team.id,
     name: team.name,
     enabled: team.enabled,
+    ...(team.instructionsFile ? { instructions: team.instructionsFile } : {}),
     agents: team.agents.map(serializeAgent)
   }))
   const agents = config.agents?.map(serializeAgent)
@@ -712,12 +748,27 @@ export async function saveTeam(
 
   const teamId = input.id ? teamSlug(input.id) : teamSlug(input.name ?? '')
   const id = teamId || `squadra-${teams.length + 1}`
+  // Team instructions live next to the agent files, one .md per team, so the
+  // user can edit the brief in any editor like an agent's own instructions.
+  const brief = input.instructions?.trim() ?? ''
+  let instructionsFile: string | undefined
+  if (brief) {
+    instructionsFile = `${TEAM_INSTRUCTIONS_DIR}/${id}.md`
+    const filePath = join(base, TEAM_INSTRUCTIONS_DIR, `${id}.md`)
+    const content = brief.endsWith('\n') ? brief : `${brief}\n`
+    const before = await readFile(filePath, 'utf8').catch(() => undefined)
+    if (before !== content) {
+      await writeFileAtomic(filePath, content)
+      written.push(filePath)
+    }
+  }
   const team: Team = {
     id,
     name: input.name?.trim() || id,
     enabled: input.enabled && agents.length > 0,
     agents,
-    scope
+    scope,
+    ...(instructionsFile ? { instructionsFile } : {})
   }
   const index = teams.findIndex((entry) => entry.id === id)
   if (index >= 0) teams[index] = team
@@ -764,6 +815,11 @@ export async function deleteTeam(
   for (const agent of targetTeam.agents) {
     if (!agent.instructionsFile || stillUsed.has(agent.instructionsFile)) continue
     const filePath = join(dirname(path), agent.instructionsFile)
+    await rm(filePath, { force: true }).catch(() => undefined)
+    removed.push(filePath)
+  }
+  if (targetTeam.instructionsFile) {
+    const filePath = join(dirname(path), targetTeam.instructionsFile)
     await rm(filePath, { force: true }).catch(() => undefined)
     removed.push(filePath)
   }

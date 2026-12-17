@@ -373,6 +373,12 @@ ipcMain.handle(
 
             // A CLI backend has no `charliecode_config` tool, but it still
             // needs the architecture to guide the user instead of inventing.
+            const cliRouting = await readRoutingForTeam(
+              workspace,
+              platform.homeDir,
+              typeof payload.teamId === 'string' ? payload.teamId : undefined
+            )
+            const cliTeamBrief = cliRouting.activeTeam?.instructions?.trim()
             const cliSystem = [
               projectContext.system,
               selfKnowledgePrompt(config, {
@@ -381,8 +387,17 @@ ipcMain.handle(
                 modelKey: payload.modelKey,
                 ...(workspace ? { workspace } : {}),
                 cliProfiles: cliInfo.profiles,
+                routing: cliRouting,
                 canApply: false
-              })
+              }),
+              cliTeamBrief
+                ? [
+                    tr("Istruzioni della squadra «{0}» (seguile quando orchestri il lavoro):", [
+                      cliRouting.activeTeam?.name ?? ''
+                    ]),
+                    cliTeamBrief
+                  ].join('\n')
+                : ''
             ]
               .filter(Boolean)
               .join('\n\n')
@@ -392,6 +407,7 @@ ipcMain.handle(
               ...(cliTarget.model ? { model: cliTarget.model } : {}),
               ...(payload.effort ? { effort: payload.effort } : {}),
               team: payload.team === true,
+              ...(cliTeamBrief ? { teamInstructions: cliTeamBrief } : {}),
               prompt: payload.text,
               history,
               system: cliSystem,

@@ -3050,6 +3050,23 @@ input[type='checkbox'] {
   color: var(--text-muted);
 }
 
+/* istruzioni di orchestrazione del team ------------------------------------- */
+
+.tw-team-brief {
+  margin-top: 18px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-radius: var(--radius-lg);
+  border: 1px solid color-mix(in srgb, var(--accent) 20%, var(--border-subtle));
+  background: color-mix(in srgb, var(--surface-raised) 45%, transparent);
+}
+
+.tw-team-brief .tw-roster-head {
+  margin-bottom: 0;
+}
+
 /* editor di un agente ------------------------------------------------------- */
 
 .tw-edit {
