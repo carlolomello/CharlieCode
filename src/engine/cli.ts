@@ -286,7 +286,7 @@ async function main(): Promise<void> {
       printHelp()
       break
     default:
-      fail(`Comando sconosciuto: ${command}`)
+      fail(tr("Comando sconosciuto: {0}", [command]))
   }
 }
 

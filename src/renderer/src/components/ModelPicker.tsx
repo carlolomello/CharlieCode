@@ -150,7 +150,7 @@ export function ModelPicker({
   useEffect(() => {
     if (!open) return
     listRef.current
-      ?.querySelector('[data-active="true"]')
+      ?.querySelector("[data-active=\"true\"]")
       ?.scrollIntoView({ block: 'nearest' })
   }, [open, current])
 
@@ -222,8 +222,8 @@ export function ModelPicker({
             type="button"
             className={`model-picker-star ${isFavorite ? 'on' : ''}`}
             aria-pressed={isFavorite}
-            aria-label={isFavorite ? t("Togli dai preferiti") : 'Metti tra i preferiti'}
-            title={isFavorite ? t("Togli dai preferiti") : 'Metti tra i preferiti'}
+            aria-label={isFavorite ? t("Togli dai preferiti") : t("Metti tra i preferiti")}
+            title={isFavorite ? t("Togli dai preferiti") : t("Metti tra i preferiti")}
             onClick={() => onToggleFavorite(option.key)}
           >
             {isFavorite ? '★' : '☆'}
@@ -278,7 +278,7 @@ export function ModelPicker({
             )}
             {starred.length > 0 && (
               <div className="model-picker-group">
-                <div className="model-picker-group-label">Preferiti</div>
+                <div className="model-picker-group-label">{t("Preferiti")}</div>
                 {starred.map((option) => row(option))}
               </div>
             )}

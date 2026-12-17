@@ -48,21 +48,21 @@ const PATHS: {
   },
   {
     id: 'local',
-    label: 'Ollama / container',
+    label: t("Ollama / container"),
     tag: t("sul tuo computer"),
     bestFor: t("Tieni tutto offline, nessun dato esce di casa"),
     blurb: t("Il modello gira dentro il tuo computer: serve un po’ di spazio e pazienza, ma nessun dato esce.")
   },
   {
     id: 'custom',
-    label: 'API personalizzata',
+    label: t("API personalizzata"),
     tag: 'avanzato',
     bestFor: t("Hai già un indirizzo e una key di un servizio"),
     blurb: t("Qualsiasi servizio compatibile: LM Studio, vLLM, un gateway aziendale o un altro fornitore.")
   },
   {
     id: 'cli',
-    label: 'CLI esterna',
+    label: t("CLI esterna"),
     tag: t("già installata"),
     bestFor: t("Hai già un programma come opencode o Claude Code"),
     blurb: t("Collega un programma che hai già installato: usa il suo accesso e non serve incollare nessuna chiave.")
@@ -85,7 +85,7 @@ function CopyRow({ label, command }: { label: string; command: string }): React.
             setTimeout(() => setCopied(false), 1400)
           }}
         >
-          {copied ? 'copiato ✓' : 'copia'}
+          {copied ? t("copiato ✓") : 'copia'}
         </button>
       </div>
       <span className="wizard-help-inline">
@@ -188,23 +188,23 @@ export function SetupWizard({
               {t("Per rispondere, Charlie ha bisogno di un «cervello»: un modello di intelligenza artificiale. Scegli qui sotto dove prenderlo. Ti spiego ogni opzione con parole semplici: puoi anche cambiare strada più tardi, non è una scelta definitiva.")}</p>
           </div>
           <div className="wizard-head-side">
-            <div className="tw-scope-switch" role="group" aria-label={t('Lingua')}>
+            <select
+              className="select language-select"
+              value={language}
+              aria-label={t('Lingua')}
+              onChange={(event) => {
+                const next = event.target.value as Language
+                if (next === language) return
+                sessionStorage.setItem('charliecode.reopen', 'wizard')
+                void onChangeLanguage(next)
+              }}
+            >
               {LANGUAGES.map((entry) => (
-                <button
-                  key={entry.value}
-                  type="button"
-                  className={language === entry.value ? 'active' : ''}
-                  aria-pressed={language === entry.value}
-                  onClick={() => {
-                    if (entry.value === language) return
-                    sessionStorage.setItem('charliecode.reopen', 'wizard')
-                    void onChangeLanguage(entry.value)
-                  }}
-                >
+                <option key={entry.value} value={entry.value}>
                   {entry.label}
-                </button>
+                </option>
               ))}
-            </div>
+            </select>
             <button className="ghost" onClick={onClose} title={t("Chiudi")} aria-label={t("Chiudi")}>
               ✕
             </button>
@@ -216,7 +216,7 @@ export function SetupWizard({
             <div className="setup-nav-guide">
               <strong>{t("Non sai quale scegliere?")}</strong>
               <p>
-                {t("Se è la tua prima volta, parti da")}{' '}<strong>OpenRouter</strong>{t(": è gratuito e ti basta una password da copiare. Le altre strade vanno bene se sai già cosa stai cercando.")}</p>
+                {t("Se è la tua prima volta, parti da")}{' '}<strong>{t("OpenRouter")}</strong>{t(": è gratuito e ti basta una password da copiare. Le altre strade vanno bene se sai già cosa stai cercando.")}</p>
             </div>
             {PATHS.map((entry) => (
               <button
@@ -237,7 +237,7 @@ export function SetupWizard({
                   <span className={`wizard-tag ${entry.tag.split(' ')[0]}`}>{entry.tag}</span>
                 </span>
                 <span className="wizard-path-blurb">{entry.blurb}</span>
-                <span className="wizard-path-for">Adatto se: {entry.bestFor}</span>
+                <span className="wizard-path-for">{t("Adatto se:")}{' '}{entry.bestFor}</span>
               </button>
             ))}
           </nav>
@@ -247,10 +247,10 @@ export function SetupWizard({
 
             {path === 'openrouter' && (
               <>
-                <h3>OpenRouter — provare gratis in pochi minuti</h3>
+                <h3>{t("OpenRouter — provare gratis in pochi minuti")}</h3>
                 <GuideBox title={t("In parole semplici: che cosa stai per fare?")} glyph="✧">
                   <p>
-                    <strong>OpenRouter</strong> {t("è un servizio che ti dà accesso a tanti modelli diversi con una sola password. La password si chiama")}<strong>key</strong> {t("e sembra una riga lunga di lettere e numeri: serve a dire «sono io». Non è codice e non serve capire come funziona. La salvo solo sul tuo computer e la uso solo verso OpenRouter.")}</p>
+                    <strong>{t("OpenRouter")}</strong> {t("è un servizio che ti dà accesso a tanti modelli diversi con una sola password. La password si chiama")}<strong>key</strong> {t("e sembra una riga lunga di lettere e numeri: serve a dire «sono io». Non è codice e non serve capire come funziona. La salvo solo sul tuo computer e la uso solo verso OpenRouter.")}</p>
                   <p>
                     {t("Alcuni modelli sono gratis (spesso hanno il suffisso")}{' '}<code>:free</code>{t("): basta un account gratuito, senza carta di credito.")}</p>
                 </GuideBox>
@@ -258,10 +258,10 @@ export function SetupWizard({
                   <li>
                     <strong>{t("Prima cosa:")}</strong> {t("clicca il pulsante qui sotto per aprire il sito di OpenRouter e crea un account (puoi usare Google o GitHub).")}</li>
                   <li>
-                    <strong>Poi</strong> {t("vai nella pagina delle chiavi e premi per crearne una nuova. Copiala: inizia con")}<code>sk-or-v1-…</code>.
+                    <strong>{t("Poi")}</strong> {t("vai nella pagina delle chiavi e premi per crearne una nuova. Copiala: inizia con")}<code>sk-or-v1-…</code>.
                   </li>
                   <li>
-                    <strong>Infine</strong> {t("torna qui, incolla la key nel riquadro e premi «Salva e attiva». Se qualcosa non torna, leggi il messaggio rosso: ti dice cosa manca.")}</li>
+                    <strong>{t("Infine")}</strong> {t("torna qui, incolla la key nel riquadro e premi «Salva e attiva». Se qualcosa non torna, leggi il messaggio rosso: ti dice cosa manca.")}</li>
                 </ol>
                 <div className="guide-actions">
                   <button
@@ -287,11 +287,11 @@ export function SetupWizard({
                   <input
                     id="openrouter-key"
                     type="password"
-                    placeholder="sk-or-v1-…"
+                    placeholder={"sk-or-v1-…"}
                     value={keyDraft}
                     onChange={(event) => setKeyDraft(event.target.value)}
                     onKeyDown={(event) => {
-                      if (event.key === 'Enter' && keyDraft.trim()) void saveKey('openrouter', keyDraft)
+                      if (event.key === "Enter" && keyDraft.trim()) void saveKey('openrouter', keyDraft)
                     }}
                   />
                   <button
@@ -299,7 +299,7 @@ export function SetupWizard({
                     disabled={!keyDraft.trim() || savingKey}
                     onClick={() => void saveKey('openrouter', keyDraft)}
                   >
-                    {savingKey ? 'Salvo…' : t("Salva e attiva")}
+                    {savingKey ? t("Salvo…") : t("Salva e attiva")}
                   </button>
                 </div>
                 <div className={`runtime-card ${openrouter?.enabled && openrouter?.hasKey ? 'ok' : ''}`}>
@@ -344,7 +344,7 @@ export function SetupWizard({
                         ? t("FreeLLMAPI è in esecuzione")
                         : t("FreeLLMAPI non è in esecuzione")}
                     </strong>
-                    <span className="muted small"> · {routers?.freellmapi.hint ?? 'verifica…'}</span>
+                    <span className="muted small"> · {routers?.freellmapi.hint ?? t("verifica…")}</span>
                   </div>
                   <div className="runtime-actions">
                     {!routers?.freellmapi.running && routers?.freellmapi.installed && (
@@ -356,8 +356,7 @@ export function SetupWizard({
                           setTimeout(() => void scan(), 1800)
                         }}
                       >
-                        Avvia
-                      </button>
+                        {t("Avvia")}</button>
                     )}
                     <button
                       type="button"
@@ -365,7 +364,7 @@ export function SetupWizard({
                       onClick={() => void scan()}
                       disabled={scanning}
                     >
-                      {scanning ? 'Controllo…' : 'Riprova'}
+                      {scanning ? t("Controllo…") : t("Riprova")}
                     </button>
                     {routers?.freellmapi.running && (
                       <button
@@ -381,15 +380,13 @@ export function SetupWizard({
                         className="ghost small"
                         onClick={() => void window.charliecode.openExternal('https://freellmapi.com')}
                       >
-                        Scarica FreeLLMAPI ↗
-                      </button>
+                        {t("Scarica FreeLLMAPI ↗")}</button>
                     )}
                   </div>
                 </div>
 
                 <p className="wizard-help">
-                  {t("FreeLLMAPI risponde all’indirizzo")}{' '}<code>127.0.0.1:31415</code> (versione desktop)
-                  o <code>3001</code> {t("(Docker). Non devi scriverlo da nessuna parte: ci pensa CharlieCode.")}</p>
+                  {t("FreeLLMAPI risponde all’indirizzo")}{' '}<code>127.0.0.1:31415</code> {t("(versione desktop) o")}{' '}<code>3001</code> {t("(Docker). Non devi scriverlo da nessuna parte: ci pensa CharlieCode.")}</p>
                 <label className="wizard-label" htmlFor="freellmapi-key">
                   {t("Incolla qui la unified key di FreeLLMAPI")}</label>
                 <div className="key-row">
@@ -405,7 +402,7 @@ export function SetupWizard({
                     disabled={!keyDraft.trim() || savingKey}
                     onClick={() => void saveKey('freellmapi', keyDraft)}
                   >
-                    {savingKey ? 'Salvo…' : t("Salva")}
+                    {savingKey ? t("Salvo…") : t("Salva")}
                   </button>
                 </div>
                 <div className={`runtime-card ${freellmapi?.enabled && freellmapi?.hasKey ? 'ok' : ''}`}>
@@ -435,7 +432,7 @@ export function SetupWizard({
                     <li>
                       <strong>{t("Scegli un programma:")}</strong> <strong>Ollama</strong> {t("è il più semplice da provare; in alternativa Docker o LM Studio.")}</li>
                     <li>
-                      <strong>Installalo e avvialo.</strong> {t("Qui sotto trovi i comandi pronti: li copi e li incolli nel Terminale.")}</li>
+                      <strong>{t("Installalo e avvialo.")}</strong> {t("Qui sotto trovi i comandi pronti: li copi e li incolli nel Terminale.")}</li>
                     <li>
                       <strong>{t("Torna qui e premi «Riprova»")}</strong>{t(": se Charlie lo trova, premi «Usa Ollama» e sei pronto.")}</li>
                   </ol>
@@ -458,8 +455,7 @@ export function SetupWizard({
                           setTimeout(() => void scan(), 1800)
                         }}
                       >
-                        Avvia Ollama
-                      </button>
+                        {t("Avvia Ollama")}</button>
                     )}
                     {routers?.ollama.running && (
                       <button
@@ -467,8 +463,7 @@ export function SetupWizard({
                         className="primary small"
                         onClick={() => void saveKey('ollama', 'ollama')}
                       >
-                        Usa Ollama
-                      </button>
+                        {t("Usa Ollama")}</button>
                     )}
                     <button
                       type="button"
@@ -476,7 +471,7 @@ export function SetupWizard({
                       onClick={() => void scan()}
                       disabled={scanning}
                     >
-                      {scanning ? 'Controllo…' : 'Riprova'}
+                      {scanning ? t("Controllo…") : t("Riprova")}
                     </button>
                   </div>
                 </div>
@@ -497,7 +492,7 @@ export function SetupWizard({
                     {t("Per ora non ho trovato nessun programma locale acceso. Scegli una delle strade qui sotto.")}</p>
                 )}
 
-                <h4>Comandi pronti (copia e incolla)</h4>
+                <h4>{t("Comandi pronti (copia e incolla)")}</h4>
                 <CopyRow
                   label={t("Ollama su Mac, con il programma Homebrew: installa Ollama, avvialo e scarica un modello.")}
                   command={t("brew install ollama && ollama serve && ollama pull qwen3:8b")}
@@ -511,8 +506,7 @@ export function SetupWizard({
                   command="docker run --gpus all -p 8000:8000 vllm/vllm-openai:latest --model Qwen/Qwen3-8B"
                 />
                 <p className="wizard-help">
-                  Docker: {routers?.docker ? 'rilevato ✓' : t("non rilevato")}{t(". Dopo l’avvio, premi «Riprova»: se il programma non compare da solo, aggiungi il suo indirizzo (per esempio")}<code>http://localhost:11434/v1</code>) nella scheda «API personalizzata».
-                </p>
+                  Docker: {routers?.docker ? t("rilevato ✓") : t("non rilevato")}{t(". Dopo l’avvio, premi «Riprova»: se il programma non compare da solo, aggiungi il suo indirizzo (per esempio")}<code>http://localhost:11434/v1</code>{t(") nella scheda «API personalizzata».")}</p>
               </>
             )}
 
@@ -521,8 +515,8 @@ export function SetupWizard({
                 <h3>{t("API personalizzata — per chi ha già un indirizzo")}</h3>
                 <GuideBox title={t("In parole semplici: quando serve questa scheda?")} glyph="✧">
                   <p>
-                    {t("Scegli questa strada se un servizio ti ha dato un")}{' '}<strong>indirizzo</strong>{' '}
-                    {t("(spesso finisce con")}{' '}<code>/v1</code>{t(") e, forse, una")}{' '}<strong>password</strong>{' '}
+                    {t("Scegli questa strada se un servizio ti ha dato un")}{' '}<strong>{t("indirizzo")}</strong>{' '}
+                    {t("(spesso finisce con")}{' '}<code>/v1</code>{t(") e, forse, una")}{' '}<strong>{t("password")}</strong>{' '}
                     {t("(API key). Per esempio LM Studio sul tuo computer, un server aziendale o un altro fornitore compatibile. Se non hai un indirizzo, torna su OpenRouter: è più semplice.")}</p>
                   <p>
                     {t("Compila i quattro riquadri qui sotto. Solo i primi tre sono obbligatori: se usi un programma sul tuo computer, la password spesso non serve.")}</p>
@@ -539,9 +533,9 @@ export function SetupWizard({
                       {t("Un nome qualsiasi per riconoscerlo nell’elenco dei modelli.")}</small>
                   </label>
                   <label className="wizard-field">
-                    <span>2. Sigla breve, senza spazi</span>
+                    <span>{t("2. Sigla breve, senza spazi")}</span>
                     <input
-                      placeholder="Es. lmstudio"
+                      placeholder={t("Es. lmstudio")}
                       value={custom.id}
                       onChange={(event) => setCustom({ ...custom, id: event.target.value })}
                     />
@@ -552,7 +546,7 @@ export function SetupWizard({
                   <label className="wizard-field">
                     <span>{t("3. Indirizzo del servizio (di solito finisce con /v1)")}</span>
                     <input
-                      placeholder="Es. http://localhost:1234/v1"
+                      placeholder={t("Es. http://localhost:1234/v1")}
                       value={custom.baseUrl}
                       onChange={(event) => setCustom({ ...custom, baseUrl: event.target.value })}
                     />
@@ -561,7 +555,7 @@ export function SetupWizard({
                     </small>
                   </label>
                   <label className="wizard-field">
-                    <span>4. Password / API key (facoltativa)</span>
+                    <span>{t("4. Password / API key (facoltativa)")}</span>
                     <input
                       type="password"
                       placeholder={t("Lascia vuoto se non c’è")}
@@ -592,7 +586,7 @@ export function SetupWizard({
                 <GuideBox title={t("In parole semplici: che cos’è una CLI esterna?")} glyph="✧">
                   <p>
                     {t("Una")}{' '}<strong>CLI</strong> {t("è un programma che si usa da terminale, come")}{' '}
-                    <em>opencode</em> o <em>Claude Code</em>{t(". Se ne hai già uno installato e funzionante sul computer, puoi collegarlo a CharlieCode: userà l’accesso che hai già fatto lì dentro, quindi")}<strong>{t("non devi incollare nessuna chiave")}</strong>.
+                    <em>opencode</em> o <em>{"Claude Code"}</em>{t(". Se ne hai già uno installato e funzionante sul computer, puoi collegarlo a CharlieCode: userà l’accesso che hai già fatto lì dentro, quindi")}<strong>{t("non devi incollare nessuna chiave")}</strong>.
                   </p>
                   <ol className="guide-steps">
                     <li>
@@ -601,7 +595,7 @@ export function SetupWizard({
                     <li>
                       <strong>{t("Premi Cerca")}</strong>{t(": CharlieCode legge l’aiuto del programma e propone come collegarlo. Controlla la proposta e premi per salvare.")}</li>
                     <li>
-                      <strong>Prova</strong> {t("con il pulsante di test: se risponde, è pronto. Se qualcosa non va, il messaggio dice esattamente quale comando è stato provato.")}</li>
+                      <strong>{t("Prova")}</strong> {t("con il pulsante di test: se risponde, è pronto. Se qualcosa non va, il messaggio dice esattamente quale comando è stato provato.")}</li>
                   </ol>
                 </GuideBox>
                 <ExternalCliPanel onClose={onClose} />

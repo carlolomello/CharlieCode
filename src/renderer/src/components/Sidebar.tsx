@@ -33,7 +33,7 @@ export interface SidebarProps {
   onOpenGuide: () => void
 }
 
-const DAY_GROUPS = ['Oggi', 'Ieri', 'Ultimi 7 giorni', t("Più vecchie")] as const
+const DAY_GROUPS = [t("Oggi"), t("Ieri"), t("Ultimi 7 giorni"), t("Più vecchie")] as const
 
 /** Midnight, `daysAgo` days back: DST-safe, unlike subtracting 24h. */
 function startOfDay(daysAgo: number): number {
@@ -59,10 +59,10 @@ function groupByDay(sessions: SessionSummary[]): { label: string; sessions: Sess
       !Number.isFinite(time) || time < week
         ? t("Più vecchie")
         : time >= today
-          ? 'Oggi'
+          ? t("Oggi")
           : time >= yesterday
-            ? 'Ieri'
-            : 'Ultimi 7 giorni'
+            ? t("Ieri")
+            : t("Ultimi 7 giorni")
     buckets.get(label)?.push(session)
   }
 
@@ -166,7 +166,7 @@ function SessionRow({
           <>
             <button
               className="icon"
-              title="Rinomina"
+              title={t("Rinomina")}
               aria-label={t("Rinomina la chat")}
               onClick={(event) => {
                 event.stopPropagation()
@@ -361,16 +361,14 @@ export function Sidebar({
         <button className="ghost wide guide-open-button" onClick={onOpenGuide} title={t("Guida passo passo per usare CharlieCode")}>
           {t("✧ Guida rapida")}</button>
         <button className="primary wide" onClick={onOpenSettings}>
-          ⚙ Impostazioni
-        </button>
+          {t("⚙ Impostazioni")}</button>
         <div className="sidebar-foot">
-          {providers.filter((provider) => provider.enabled).length} provider attivi
-          {routers?.ollama.running ? ' · ollama ✓' : ''}
-          {routers?.freellmapi.running ? ' · router ✓' : ''}
+          {providers.filter((provider) => provider.enabled).length} {t("provider attivi")}{' '}{routers?.ollama.running ? t(" · ollama ✓") : ''}
+          {routers?.freellmapi.running ? t(" · router ✓") : ''}
         </div>
         <div className="sidebar-foot">
-          {info?.platform === 'darwin' ? '⌘N' : 'Ctrl+N'} {t("nuova chat ·")}{' '}
-          {info?.platform === 'darwin' ? '⌘K' : 'Ctrl+K'} {t("cerca")}</div>
+          {info?.platform === 'darwin' ? "⌘N" : "Ctrl+N"} {t("nuova chat ·")}{' '}
+          {info?.platform === 'darwin' ? "⌘K" : "Ctrl+K"} {t("cerca")}</div>
       </div>
     </aside>
   )

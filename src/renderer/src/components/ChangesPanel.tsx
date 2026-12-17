@@ -30,10 +30,10 @@ const STATUS_LABEL: Record<WorkspaceChange['status'], string> = {
 }
 
 const STATUS_TITLE: Record<WorkspaceChange['status'], string> = {
-  modified: 'Modificato',
+  modified: t("Modificato"),
   added: t("Aggiunto all’indice"),
   deleted: t("Eliminato"),
-  renamed: 'Rinominato',
+  renamed: t("Rinominato"),
   untracked: t("Nuovo file, non tracciato")
 }
 
@@ -156,7 +156,7 @@ export function ChangesPanel({ workspace, onClose }: ChangesPanelProps): React.J
     <aside className="changes-panel" aria-label={t("Modifiche del progetto")}>
       <header className="changes-head">
         <div>
-          <h2>Modifiche</h2>
+          <h2>{t("Modifiche")}</h2>
           <p className="muted small">
             {data?.git
               ? [
@@ -188,7 +188,7 @@ export function ChangesPanel({ workspace, onClose }: ChangesPanelProps): React.J
             <p className="muted small">
               {t("Senza git non posso dire cosa è cambiato: il pannello legge lo stato reale del repository, non la memoria dell’agente.")}</p>
             <button className="primary small" onClick={() => void initGit()} disabled={gitBusy}>
-              {gitBusy ? 'inizializzo…' : 'Inizializza git'}
+              {gitBusy ? t("inizializzo…") : t("Inizializza git")}
             </button>
             <p className="muted small">
               {t("Viene creata solo la cartella")}{' '}<code>.git</code>{t(": nessun file viene committato o aggiunto all’indice.")}</p>
@@ -219,7 +219,7 @@ export function ChangesPanel({ workspace, onClose }: ChangesPanelProps): React.J
               </button>
               <span className="change-stats">
                 {change.binary ? (
-                  <span className="muted small">binario</span>
+                  <span className="muted small">{t("binario")}</span>
                 ) : (
                   <>
                     {change.added > 0 && <span className="add">+{change.added}</span>}
@@ -264,7 +264,7 @@ export function ChangesPanel({ workspace, onClose }: ChangesPanelProps): React.J
       {data?.git && (
         <footer className="changes-preview">
           <div className="changes-preview-head">
-            <strong>Anteprima</strong>
+            <strong>{t("Anteprima")}</strong>
             {data.previewScripts.length > 0 && (
               <span className="muted small">
                 {t("avvia con")}{' '}

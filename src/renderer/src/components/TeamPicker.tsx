@@ -109,7 +109,7 @@ export function TeamPicker({
           {selected && (
             <span className="tp-trigger-sub">
               {selected.scope === 'project' ? t("questo progetto") : t("tutti i progetti")} ·{' '}
-              {selected.agents.length} agent{selected.agents.length === 1 ? 'e' : 'i'}
+              {selected.agents.length} {t("agent")}{selected.agents.length === 1 ? 'e' : 'i'}
             </span>
           )}
         </span>
@@ -141,7 +141,7 @@ export function TeamPicker({
               ✦
             </span>
             <span className="tp-option-body">
-              <strong>Automatica</strong>
+              <strong>{t("Automatica")}</strong>
               <small>{t("La prima squadra attiva: progetto prima, poi globale.")}</small>
             </span>
           </button>
@@ -194,8 +194,7 @@ export function TeamPicker({
                 onManage()
               }}
             >
-              Gestisci squadre…
-            </button>
+              {t("Gestisci squadre…")}</button>
           </div>
         </div>,
           document.body

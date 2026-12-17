@@ -291,7 +291,7 @@ export function proposalFromHelp(
     findings.push({
       field: 'prompt',
       label: 'prompt',
-      evidence: `${sub} (prompt in coda)`
+      evidence: tr("{0} (prompt in coda)", [sub])
     })
   }
 
@@ -325,7 +325,7 @@ export function proposalFromHelp(
       findings.push({
         field: 'prompt',
         label: 'prompt',
-        evidence: print.takesValue ? `${print.name} {prompt}` : `${print.name} (prompt in coda)`
+        evidence: print.takesValue ? `${print.name} {prompt}` : tr("{0} (prompt in coda)", [print.name])
       })
     }
   }
@@ -405,7 +405,7 @@ export function proposalFromHelp(
 
   if (planArgs) {
     proposal.planArgs = planArgs
-    findings.push({ field: 'plan', label: 'sola lettura', evidence: planArgs.join(' ') })
+    findings.push({ field: 'plan', label: tr("sola lettura"), evidence: planArgs.join(' ') })
   }
 
   const autoValue = permission
@@ -431,7 +431,7 @@ export function proposalFromHelp(
 
   if (autoArgs) {
     proposal.autoArgs = autoArgs
-    findings.push({ field: 'auto', label: 'scrittura automatica', evidence: autoArgs.join(' ') })
+    findings.push({ field: 'auto', label: tr("scrittura automatica"), evidence: autoArgs.join(' ') })
   }
 
   /* ------------------------------ session ------------------------------ */

@@ -1,3 +1,9 @@
+## Changes in 0.3.5
+
+- **Eleven languages with a picklist:** the language switch in the setup wizard and **Settings → Language** is now a picklist with English, Italiano, Español, Français, Deutsch, Português, Nederlands, Polski, Русский, 日本語 and 简体中文. The choice applies to the UI, setup wizard, settings, native menu, dialogs and agent replies.
+- **Complete localization:** wrapped the remaining labels, headings, descriptions, placeholders, aria labels, tooltips and error messages in the renderer, engine and main process; fixed mixed English/Italian text in both languages (for example “Impostazioni”, “Permessi”, “Controlla aggiornamenti”, “Piano”, “Costruisci”, “Ferma”) and corrected ambiguous English and translated labels.
+- **Quality pass on translations:** regenerated the nine additional language dictionaries from the corrected English source, with placeholder and formatting checks, and added localized date/time formatting.
+
 CharlieCode is a desktop coding agent with a multi-agent engine: it reads your project, proposes diffs before writing, runs subagents in parallel and asks permission for anything destructive. Plan mode is read-only; build mode applies changes.
 
 ## Download

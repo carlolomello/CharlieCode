@@ -10,11 +10,11 @@ export function describeNetworkError(error: unknown): string {
 
   if (code === 'ECONNREFUSED') return tr("connessione rifiutata (router non in esecuzione)")
   if (code === 'ENOTFOUND' || code === 'EAI_AGAIN') return tr("host non risolvibile (DNS)")
-  if (code === 'ECONNRESET') return 'connessione interrotta dal provider'
+  if (code === 'ECONNRESET') return tr("connessione interrotta dal provider")
   if (code === 'ETIMEDOUT') return tr("timeout di connessione")
   if (error instanceof Error && error.name === 'TimeoutError') return tr("timeout di connessione")
   if (error instanceof Error && /fetch failed/i.test(error.message)) {
-    return cause?.message ? `fetch fallita (${cause.message})` : 'fetch fallita'
+    return cause?.message ? tr("fetch fallita ({0})", [cause.message]) : tr("fetch fallita")
   }
 
   return error instanceof Error ? error.message : String(error)

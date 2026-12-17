@@ -8,8 +8,9 @@
 
 export type EffortLevel = 'none' | 'low' | 'high' | 'max'
 
-/** Interface and assistant reply language. English is the default. */
-export type Language = 'en' | 'it'
+import type { Language } from '../shared/i18n'
+
+export type { Language }
 
 /** Behaviour of a `task` subagent: explorer/reviewer read, implementer writes. */
 export type SubagentRole = 'explorer' | 'reviewer' | 'implementer'

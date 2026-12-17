@@ -145,7 +145,7 @@ export function formatProbeTable(results: ProbeResult[]): string {
   const rows = results.map((result) => [
     `${result.providerId}::${result.modelId}`,
     result.ok ? tr('sì') : tr('no'),
-    result.tools === null ? '?' : result.tools ? 'sì' : 'NO',
+    result.tools === null ? '?' : result.tools ? tr('sì') : 'NO',
     result.latencyMs === null ? '-' : `${(result.latencyMs / 1000).toFixed(1)}s`,
     (result.error ?? '').slice(0, 70)
   ])

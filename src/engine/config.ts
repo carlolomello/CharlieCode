@@ -4,6 +4,7 @@ import { writeFileAtomic } from './atomic-write'
 import type { Platform } from './platform'
 import type { CharlieCodeConfig, ProviderConfig } from './types'
 import { tr } from './i18n'
+import { normalizeLanguage } from '../shared/i18n'
 
 export const CONFIG_FILE = 'config.json'
 export const CREDENTIALS_FILE = 'credentials.json'
@@ -138,7 +139,7 @@ function mergeConfig(partial: Partial<CharlieCodeConfig>): CharlieCodeConfig {
 
   return {
     version: 1,
-    language: partial.language === 'it' ? 'it' : 'en',
+    language: normalizeLanguage(partial.language),
     providers,
     modelOverrides: partial.modelOverrides ?? {},
     defaultModel: partial.defaultModel ?? base.defaultModel,

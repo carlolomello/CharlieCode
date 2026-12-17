@@ -8,9 +8,9 @@ interface PermissionModalProps {
 }
 
 const RISK_LABEL: Record<PermissionRequest['risk'], string> = {
-  low: 'rischio basso',
-  medium: 'rischio medio',
-  high: 'rischio alto'
+  low: t("rischio basso"),
+  medium: t("rischio medio"),
+  high: t("rischio alto")
 }
 
 export function PermissionModal({ request, onDecide }: PermissionModalProps): React.JSX.Element {
@@ -24,7 +24,7 @@ export function PermissionModal({ request, onDecide }: PermissionModalProps): Re
 
         {request.agentName && (
           <p className="muted small">
-            Subagente: <strong>{request.agentName}</strong>
+            {t("Subagente:")}{' '}<strong>{request.agentName}</strong>
           </p>
         )}
 
@@ -40,17 +40,14 @@ export function PermissionModal({ request, onDecide }: PermissionModalProps): Re
 
         <div className="permission-actions">
           <button className="ghost" onClick={() => onDecide('deny')}>
-            Nega
-          </button>
+            {t("Nega")}</button>
           <button className="ghost" onClick={() => onDecide('allow-always')}>
             {t("Consenti sempre")}</button>
           <button className="primary" onClick={() => onDecide('allow')}>
             {t("Una volta")}</button>
         </div>
         <p className="permission-foot">
-          {t("«Consenti sempre» salva la scelta in")}{' '}<code>config.json</code>: potrai revocarla dalle
-          impostazioni.
-        </p>
+          {t("«Consenti sempre» salva la scelta in")}{' '}<code>config.json</code>{t(": potrai revocarla dalle impostazioni.")}</p>
       </div>
     </div>
   )

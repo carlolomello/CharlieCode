@@ -75,10 +75,10 @@ const EMPTY_DRAFT: Draft = {
 
 const OUTPUT_LABELS: Record<CliOutputFormat, string> = {
   auto: t("automatico (righe di testo o JSON)"),
-  text: 'testo semplice',
+  text: t("testo semplice"),
   'json-lines': t("una riga JSON per evento"),
   'run-result': t("JSON con riga finale run_result/result"),
-  'stream-json': 'stream JSON (messaggi e tool)'
+  'stream-json': t("stream JSON (messaggi e tool)")
 }
 
 function splitLines(value: string): string[] {
@@ -541,7 +541,7 @@ export function ExternalCliPanel({ onClose }: { onClose: () => void }): React.JS
 
   return (
     <div className="cli-panel">
-      <h3>CLI esterne</h3>
+      <h3>{t("CLI esterne")}</h3>
       <p className="muted small">
         {t("Una CLI è un programma che di solito si usa da terminale, come")}{' '}<code>opencode</code> o{' '}
         <code>Claude Code</code>{t(". Se ne hai già uno installato e funzionante sul computer, puoi collegarlo qui: Charlie lo userà come un collaboratore in più. Non servono chiavi né password, perché usa l’accesso che hai già fatto in quel programma. Scrivi semplicemente il comando con cui lo avvii: leggo le sue istruzioni e compilo il collegamento per te.")}</p>
@@ -560,7 +560,7 @@ export function ExternalCliPanel({ onClose }: { onClose: () => void }): React.JS
         >
           <input
             value={connectCommand}
-            placeholder="comando, es. opencode"
+            placeholder={t("comando, es. opencode")}
             spellCheck={false}
             disabled={connecting}
             onChange={(event) => setConnectCommand(event.target.value)}
@@ -570,7 +570,7 @@ export function ExternalCliPanel({ onClose }: { onClose: () => void }): React.JS
             type="submit"
             disabled={connecting || !connectCommand.trim()}
           >
-            {connecting ? 'collego…' : t("Collega")}
+            {connecting ? t("collego…") : t("Collega")}
           </button>
         </form>
 
@@ -583,7 +583,7 @@ export function ExternalCliPanel({ onClose }: { onClose: () => void }): React.JS
           <div className="cli-connect-result">
             <p className="small">
               <strong>
-                {connectReport.existing ? 'Ricollegata' : 'Collegata'}:{' '}
+                {connectReport.existing ? t("Ricollegata") : t("Collegata")}:{' '}
                 {connectReport.profile.label}
               </strong>
               {connectReport.version ? ` · ${connectReport.version}` : ''}
@@ -640,7 +640,7 @@ export function ExternalCliPanel({ onClose }: { onClose: () => void }): React.JS
       {worker && (
         <div className="banner ok small cli-worker">
           <div>
-            Subagenti su <strong>{workerLabel ?? worker.id}</strong>
+            {t("Subagenti su")}{' '}<strong>{workerLabel ?? worker.id}</strong>
             {worker.model ? t(" · modello {0}", [worker.model]) : t(" · modello predefinito della CLI")}
             {worker.auto
               ? t(" · scrittura automatica per gli implementer")
@@ -669,7 +669,7 @@ export function ExternalCliPanel({ onClose }: { onClose: () => void }): React.JS
                 checked={workerAuto}
                 onChange={(event) => setWorkerAuto(event.target.checked)}
               />
-              <span>scrittura automatica</span>
+              <span>{t("scrittura automatica")}</span>
             </label>
             <button
               className="ghost small"
@@ -679,11 +679,9 @@ export function ExternalCliPanel({ onClose }: { onClose: () => void }): React.JS
                 if (entry) void useAsWorker(entry.profile)
               }}
             >
-              aggiorna
-            </button>
+              {t("aggiorna")}</button>
             <button className="ghost small" onClick={() => void disconnect()} disabled={workerBusy}>
-              scollega
-            </button>
+              {t("scollega")}</button>
           </div>
         </div>
       )}
@@ -707,8 +705,7 @@ export function ExternalCliPanel({ onClose }: { onClose: () => void }): React.JS
         <button className="primary small" onClick={() => openDraft({ ...EMPTY_DRAFT })}>
           {t("+ Nuovo profilo")}</button>
         <button className="ghost small" onClick={() => fileInput.current?.click()}>
-          Importa JSON
-        </button>
+          {t("Importa JSON")}</button>
         <input
           ref={fileInput}
           type={t("file")}
@@ -721,8 +718,7 @@ export function ExternalCliPanel({ onClose }: { onClose: () => void }): React.JS
           }}
         />
         <button className="ghost small" onClick={() => void load()} disabled={loading}>
-          ricarica
-        </button>
+          {t("ricarica")}</button>
       </div>
 
       <div className="cli-search">
@@ -735,7 +731,7 @@ export function ExternalCliPanel({ onClose }: { onClose: () => void }): React.JS
             onChange={(event) => setSearch(event.target.value)}
           />
         </label>
-        {searchBusy && <span className="muted small">cerco nel PATH…</span>}
+        {searchBusy && <span className="muted small">{t("cerco nel PATH…")}</span>}
         {searchError && <span className="muted small">{searchError}</span>}
         {searchResults.length > 0 && (
           <div className="cli-search-results">
@@ -757,7 +753,7 @@ export function ExternalCliPanel({ onClose }: { onClose: () => void }): React.JS
         )}
       </div>
 
-      {loading && <p className="muted small">Leggo i profili…</p>}
+      {loading && <p className="muted small">{t("Leggo i profili…")}</p>}
 
       {!loading && profiles.length === 0 && (
         <div className="banner warn small">
@@ -773,7 +769,7 @@ export function ExternalCliPanel({ onClose }: { onClose: () => void }): React.JS
               <div>
                 <div className="cli-name">
                   {profile.label}
-                  {isWorker && <span className="cli-version">worker</span>}
+                  {isWorker && <span className="cli-version">{t("worker")}</span>}
                 </div>
                 <div className="cli-path">
                   {available ? (
@@ -791,7 +787,7 @@ export function ExternalCliPanel({ onClose }: { onClose: () => void }): React.JS
                   onClick={() => void test(profile.id, isWorker ? workerModel : undefined)}
                   disabled={testing === profile.id}
                 >
-                  {testing === profile.id ? 'provo…' : 'prova'}
+                  {testing === profile.id ? t("provo…") : 'prova'}
                 </button>
                 <button
                   className="ghost small"
@@ -803,8 +799,7 @@ export function ExternalCliPanel({ onClose }: { onClose: () => void }): React.JS
                 >
                   {t("modifica")}</button>
                 <button className="ghost small" onClick={() => exportProfile(profile)}>
-                  esporta
-                </button>
+                  {t("esporta")}</button>
                 <button className="ghost small" onClick={() => void remove(profile)}>
                   {t("elimina")}</button>
                 <button
@@ -817,7 +812,7 @@ export function ExternalCliPanel({ onClose }: { onClose: () => void }): React.JS
                   }}
                   disabled={workerBusy || !available}
                 >
-                  {isWorker ? 'in uso' : t("usa per i subagenti")}
+                  {isWorker ? t("in uso") : t("usa per i subagenti")}
                 </button>
               </div>
             </div>
@@ -828,22 +823,22 @@ export function ExternalCliPanel({ onClose }: { onClose: () => void }): React.JS
               <code>{profile.command}</code>
               {profile.args.length > 0 && <> {profile.args.join(' ')}</>}
               {' · '}
-              output {OUTPUT_LABELS[profile.output ?? 'auto']}
-              {profile.promptMode === 'stdin' ? ' · prompt su stdin' : ''}
+              {t("output")}{' '}{OUTPUT_LABELS[profile.output ?? 'auto']}
+              {profile.promptMode === 'stdin' ? t(" · prompt su stdin") : ''}
             </div>
 
             {result && (
               <div className={`cli-test ${result.ok ? 'ok' : 'bad'}`}>
                 {result.ok ? (
                   <>
-                    risponde in {(result.ms / 1000).toFixed(1)}s: <code>{result.text}</code>
+                    {t("risponde in")}{' '}{(result.ms / 1000).toFixed(1)}{t("s:")}{' '}<code>{result.text}</code>
                   </>
                 ) : (
-                  <>{t("non ha risposto:")}{' '}{result.error ?? 'output vuoto'}</>
+                  <>{t("non ha risposto:")}{' '}{result.error ?? t("output vuoto")}</>
                 )}
                 {result.command && (
                   <div className="muted small">
-                    comando: <code>{result.command}</code>
+                    {t("comando:")}{' '}<code>{result.command}</code>
                   </div>
                 )}
               </div>
@@ -857,16 +852,16 @@ export function ExternalCliPanel({ onClose }: { onClose: () => void }): React.JS
           <h4>{draft.id ? t("Modifica {0}", [draft.label || draft.id]) : t("Nuovo profilo CLI")}</h4>
 
           <label className="cli-field">
-            <span>Nome</span>
+            <span>{t("Nome")}</span>
             <input
               value={draft.label}
-              placeholder="es. CLI aziendale"
+              placeholder={t("es. CLI aziendale")}
               onChange={(event) => setDraft({ ...draft, label: event.target.value })}
             />
           </label>
 
           <label className="cli-field">
-            <span>Comando</span>
+            <span>{t("Comando")}</span>
             <input
               value={draft.command}
               placeholder={t("nome nel PATH oppure percorso assoluto")}
@@ -875,11 +870,11 @@ export function ExternalCliPanel({ onClose }: { onClose: () => void }): React.JS
           </label>
 
           {commandProbe.state === 'searching' && (
-            <p className="cli-hint muted small">cerco nel PATH…</p>
+            <p className="cli-hint muted small">{t("cerco nel PATH…")}</p>
           )}
           {commandProbe.state === 'exact' && (
             <p className="cli-hint ok small">
-              trovato: <code>{commandProbe.matches[0]?.path}</code>
+              {t("trovato:")}{' '}<code>{commandProbe.matches[0]?.path}</code>
               {commandProbe.matches[0] && commandProbe.matches[0].path !== draft.command && (
                 <button
                   type="button"
@@ -941,7 +936,7 @@ export function ExternalCliPanel({ onClose }: { onClose: () => void }): React.JS
               onClick={() => void analyze()}
               disabled={analyzing || !draft.command.trim()}
             >
-              {analyzing ? 'Leggo --help…' : 'Analizza --help'}
+              {analyzing ? t("Leggo --help…") : t("Analizza --help")}
             </button>
             <span className="muted small">
               {t("legge l’aiuto della CLI e propone i flag che riconosce; niente viene salvato")}</span>
@@ -954,13 +949,13 @@ export function ExternalCliPanel({ onClose }: { onClose: () => void }): React.JS
               <p className="small">
                 {analysis.path ? (
                   <>
-                    Trovata: <code>{analysis.path}</code>
+                    {t("Trovata:")}{' '}<code>{analysis.path}</code>
                   </>
                 ) : (
                   t("Comando non trovato")
                 )}
                 {analysis.version ? ` · ${analysis.version}` : ''}
-                {analysis.helpRead ? ' · aiuto letto' : t(" · aiuto non disponibile")}
+                {analysis.helpRead ? t(" · aiuto letto") : t(" · aiuto non disponibile")}
               </p>
               {analysis.findings.length > 0 && (
                 <ul className="cli-findings">
@@ -979,7 +974,7 @@ export function ExternalCliPanel({ onClose }: { onClose: () => void }): React.JS
               ))}
               {analysis.helpExcerpt && (
                 <details className="cli-help">
-                  <summary className="muted small">Aiuto letto</summary>
+                  <summary className="muted small">{t("Aiuto letto")}</summary>
                   <pre>{analysis.helpExcerpt}</pre>
                 </details>
               )}
@@ -992,24 +987,24 @@ export function ExternalCliPanel({ onClose }: { onClose: () => void }): React.JS
 
           <label className="cli-field">
             <span>
-              Argomenti <span className="muted small">{t("— uno per riga")}</span>
+              {t("Argomenti")}{' '}<span className="muted small">{t("— uno per riga")}</span>
             </span>
             <textarea
               rows={4}
               value={draft.argsText}
-              placeholder={'run\n--format\njson'}
+              placeholder={"run\n--format\njson"}
               onChange={(event) => setDraft({ ...draft, argsText: event.target.value })}
             />
           </label>
 
           <p className="muted small">
-            Segnaposto: <code>{'{prompt}'}</code>, <code>{'{workspace}'}</code>,{' '}
-            <code>{'{model}'}</code>, <code>{'{effort}'}</code>. Senza <code>{'{prompt}'}</code> {t("il prompt viene aggiunto come ultimo argomento. L’effort può stare anche nel modello, come")}{' '}
-            <code>{'--model {model}#{effort}'}</code>{t(": con «nessuno» resta solo il modello.")}</p>
+            {t("Segnaposto:")}{' '}<code>{"{prompt}"}</code>, <code>{"{workspace}"}</code>,{' '}
+            <code>{"{model}"}</code>, <code>{"{effort}"}</code>{t(". Senza")}{' '}<code>{"{prompt}"}</code> {t("il prompt viene aggiunto come ultimo argomento. L’effort può stare anche nel modello, come")}{' '}
+            <code>{"--model {model}#{effort}"}</code>{t(": con «nessuno» resta solo il modello.")}</p>
 
           <div className="cli-grid">
             <label className="cli-field">
-              <span>Prompt</span>
+              <span>{t("Prompt")}</span>
               <select
                 value={draft.promptMode}
                 onChange={(event) =>
@@ -1017,12 +1012,12 @@ export function ExternalCliPanel({ onClose }: { onClose: () => void }): React.JS
                 }
               >
                 <option value="arg">{t("come argomento")}</option>
-                <option value="stdin">su stdin</option>
+                <option value="stdin">{t("su stdin")}</option>
               </select>
             </label>
 
             <label className="cli-field">
-              <span>Output</span>
+              <span>{t("Output")}</span>
               <select
                 value={draft.output}
                 onChange={(event) =>
@@ -1039,7 +1034,7 @@ export function ExternalCliPanel({ onClose }: { onClose: () => void }): React.JS
           </div>
 
           <details className="cli-advanced">
-            <summary>Argomenti facoltativi</summary>
+            <summary>{t("Argomenti facoltativi")}</summary>
 
             <label className="cli-field">
               <span>
@@ -1048,7 +1043,7 @@ export function ExternalCliPanel({ onClose }: { onClose: () => void }): React.JS
               <textarea
                 rows={2}
                 value={draft.modelArgsText}
-                placeholder={'-m\n{model}'}
+                placeholder={"-m\n{model}"}
                 onChange={(event) => setDraft({ ...draft, modelArgsText: event.target.value })}
               />
             </label>
@@ -1056,25 +1051,25 @@ export function ExternalCliPanel({ onClose }: { onClose: () => void }): React.JS
             <div className="cli-grid">
               <label className="cli-field">
                 <span>
-                  Effort{' '}
+                  {t("Effort")}{' '}
                   <span className="muted small">{t("— aggiunti solo se scegli un livello")}</span>
                 </span>
                 <textarea
                   rows={2}
                   value={draft.effortArgsText}
-                  placeholder={'--effort\n{effort}'}
+                  placeholder={"--effort\n{effort}"}
                   onChange={(event) => setDraft({ ...draft, effortArgsText: event.target.value })}
                 />
               </label>
 
               <label className="cli-field">
                 <span>
-                  Valori effort{' '}
+                  {t("Valori effort")}{' '}
                   <span className="muted small">{t("— dal più basso, separati da virgola")}</span>
                 </span>
                 <input
                   value={draft.effortValuesText}
-                  placeholder="low, medium, high"
+                  placeholder={t("low, medium, high")}
                   onChange={(event) =>
                     setDraft({ ...draft, effortValuesText: event.target.value })
                   }
@@ -1084,7 +1079,7 @@ export function ExternalCliPanel({ onClose }: { onClose: () => void }): React.JS
 
             <label className="cli-field">
               <span>
-                Sola lettura <span className="muted small">{t("— per esploratori e reviewer")}</span>
+                {t("Sola lettura")}{' '}<span className="muted small">{t("— per esploratori e reviewer")}</span>
               </span>
               <textarea
                 rows={2}
@@ -1098,7 +1093,7 @@ export function ExternalCliPanel({ onClose }: { onClose: () => void }): React.JS
 
             <label className="cli-field">
               <span>
-                Scrittura automatica{' '}
+                {t("Scrittura automatica")}{' '}
                 <span className="muted small">{t("— solo se l’utente la abilita")}</span>
               </span>
               <textarea
@@ -1111,14 +1106,14 @@ export function ExternalCliPanel({ onClose }: { onClose: () => void }): React.JS
 
             <label className="cli-field">
               <span>
-                Output strutturato{' '}
+                {t("Output strutturato")}{' '}
                 <span className="muted small">
                   {t("— la CLI racconta cosa fa: comandi, file, worker")}</span>
               </span>
               <textarea
                 rows={2}
                 value={draft.outputArgsText}
-                placeholder={'--format\njson'}
+                placeholder={"--format\njson"}
                 onChange={(event) => setDraft({ ...draft, outputArgsText: event.target.value })}
               />
               <span className="muted small">
@@ -1127,7 +1122,7 @@ export function ExternalCliPanel({ onClose }: { onClose: () => void }): React.JS
 
             <label className="cli-field">
               <span>
-                Ragionamento{' '}
+                {t("Ragionamento")}{' '}
                 <span className="muted small">
                   {t("— la CLI racconta cosa sta pensando prima di agire")}</span>
               </span>
@@ -1184,7 +1179,7 @@ export function ExternalCliPanel({ onClose }: { onClose: () => void }): React.JS
             <div className="cli-grid">
               <label className="cli-field">
                 <span>
-                  {t("Percorso del testo")}{' '}<span className="muted small">— es. message.content</span>
+                  {t("Percorso del testo")}{' '}<span className="muted small">{t("— es. message.content")}</span>
                 </span>
                 <input
                   value={draft.textPath}
@@ -1216,7 +1211,7 @@ export function ExternalCliPanel({ onClose }: { onClose: () => void }): React.JS
                 />
               </label>
               <label className="cli-field">
-                <span>Timeout (secondi)</span>
+                <span>{t("Timeout (secondi)")}</span>
                 <input
                   value={draft.timeoutSeconds}
                   inputMode="numeric"
@@ -1225,7 +1220,7 @@ export function ExternalCliPanel({ onClose }: { onClose: () => void }): React.JS
                 />
               </label>
               <label className="cli-field">
-                <span>Worker in parallelo (2-6)</span>
+                <span>{t("Worker in parallelo (2-6)")}</span>
                 <input
                   value={draft.maxWorkers}
                   inputMode="numeric"
@@ -1236,7 +1231,7 @@ export function ExternalCliPanel({ onClose }: { onClose: () => void }): React.JS
             </div>
 
             <label className="cli-field">
-              <span>Note</span>
+              <span>{t("Note")}</span>
               <textarea
                 rows={2}
                 value={draft.notes}
@@ -1256,11 +1251,10 @@ export function ExternalCliPanel({ onClose }: { onClose: () => void }): React.JS
 
           <div className="cli-save">
             <button className="primary" onClick={() => void save()} disabled={saving}>
-              {saving ? 'salvo…' : t("Salva profilo")}
+              {saving ? t("salvo…") : t("Salva profilo")}
             </button>
             <button className="ghost" onClick={() => void runPreview()}>
-              Anteprima comando
-            </button>
+              {t("Anteprima comando")}</button>
             <button className="ghost" onClick={() => openDraft(null)}>
               {t("Annulla")}</button>
           </div>

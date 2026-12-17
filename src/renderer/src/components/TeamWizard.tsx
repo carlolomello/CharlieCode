@@ -50,17 +50,17 @@ interface TeamDraft {
 
 const ROLE_INFO: Record<SubagentRole, { label: string; hint: string; glyph: string }> = {
   explorer: {
-    label: 'Esploratore',
+    label: t("Esploratore"),
     hint: t("Legge il codice e riferisce. Non modifica file né esegue comandi."),
     glyph: '⌕'
   },
   reviewer: {
-    label: 'Analista / revisore',
+    label: t("Analista / revisore"),
     hint: t("Analizza, trova problemi e propone correzioni. Non modifica file."),
     glyph: '◎'
   },
   implementer: {
-    label: 'Operativo',
+    label: t("Operativo"),
     hint: t("Scrive file e documenti, crea fogli o testi, esegue comandi e verifica."),
     glyph: '✦'
   }
@@ -69,45 +69,45 @@ const ROLE_INFO: Record<SubagentRole, { label: string; hint: string; glyph: stri
 const ROLES: SubagentRole[] = ['explorer', 'reviewer', 'implementer']
 const EFFORT_LABELS: Record<EffortLevel, string> = {
   none: t("nessuno"),
-  low: 'basso',
-  high: 'alto',
-  max: 'massimo'
+  low: t("basso"),
+  high: t("alto"),
+  max: t("massimo")
 }
 
 const SKIN_OPTIONS: { value: NonNullable<TeamMascot['skin']>; label: string }[] = [
-  { value: 'skin', label: 'Chiara' },
-  { value: 'skin2', label: 'Ambrata' },
-  { value: 'skin3', label: 'Calda' },
-  { value: 'skin4', label: 'Scura' },
-  { value: 'skin5', label: 'Lunare' }
+  { value: 'skin', label: t("Chiara") },
+  { value: 'skin2', label: t("Ambrata") },
+  { value: 'skin3', label: t("Calda") },
+  { value: 'skin4', label: t("Scura") },
+  { value: 'skin5', label: t("Lunare") }
 ]
 const HAIR_OPTIONS: { value: NonNullable<TeamMascot['hair']>; label: string }[] = [
-  { value: 'hair', label: 'Castano' },
-  { value: 'hair2', label: 'Nero' },
-  { value: 'hair3', label: 'Rame' }
+  { value: 'hair', label: t("Castano") },
+  { value: 'hair2', label: t("Nero") },
+  { value: 'hair3', label: t("Rame") }
 ]
 const SHIRT_OPTIONS: { value: NonNullable<TeamMascot['shirt']>; label: string }[] = [
-  { value: 'shirt', label: 'Blu' },
-  { value: 'shirt2', label: 'Menta' },
-  { value: 'shirt3', label: 'Sole' },
-  { value: 'shirt4', label: 'Viola' }
+  { value: 'shirt', label: t("Blu") },
+  { value: 'shirt2', label: t("Menta") },
+  { value: 'shirt3', label: t("Sole") },
+  { value: 'shirt4', label: t("Viola") }
 ]
 const HAIR_STYLE_OPTIONS: { value: NonNullable<TeamMascot['hairStyle']>; label: string }[] = [
-  { value: 'short', label: 'Corto' },
-  { value: 'buzz', label: 'Rasato' },
-  { value: 'curly', label: 'Riccio' },
-  { value: 'bun', label: 'Chignon' },
-  { value: 'straight', label: 'Liscio' }
+  { value: 'short', label: t("Corto") },
+  { value: 'buzz', label: t("Rasato") },
+  { value: 'curly', label: t("Riccio") },
+  { value: 'bun', label: t("Chignon") },
+  { value: 'straight', label: t("Liscio") }
 ]
 const ACCESSORY_OPTIONS: { value: NonNullable<TeamMascot['accessory']>; label: string }[] = [
   { value: 'none', label: t("Nessuno") },
-  { value: 'bindi', label: 'Bindi' },
-  { value: 'turban', label: 'Turbante' },
-  { value: 'conical', label: 'Cappello' },
-  { value: 'wrap', label: 'Fascia' }
+  { value: 'bindi', label: t("Bindi") },
+  { value: 'turban', label: t("Turbante") },
+  { value: 'conical', label: t("Cappello") },
+  { value: 'wrap', label: t("Fascia") }
 ]
 const SPECIES_OPTIONS: { value: NonNullable<TeamMascot['species']>; label: string }[] = [
-  { value: 'human', label: 'Umano' },
+  { value: 'human', label: t("Umano") },
   { value: 'alien', label: t("Collega") }
 ]
 
@@ -123,12 +123,12 @@ interface Preset {
 const PRESETS: Preset[] = [
   {
     id: 'analista',
-    label: 'Analista',
-    tagline: 'Legge, capisce e riporta',
+    label: t("Analista"),
+    tagline: t("Legge, capisce e riporta"),
     role: 'reviewer',
     lookIndex: 2,
     instructions: [
-      '# Analista',
+      t("# Analista"),
       '',
       t("Analizzi il codice e i requisiti e riporti solo fatti verificati."),
       t("- Parti dai file indicati e da chi li usa; cita sempre `file:riga`."),
@@ -139,12 +139,12 @@ const PRESETS: Preset[] = [
   },
   {
     id: 'sviluppatore',
-    label: 'Sviluppatore',
-    tagline: 'Implementa e verifica',
+    label: t("Sviluppatore"),
+    tagline: t("Implementa e verifica"),
     role: 'implementer',
     lookIndex: 0,
     instructions: [
-      '# Sviluppatore',
+      t("# Sviluppatore"),
       '',
       t("Implementi la modifica richiesta nel progetto, con cambi minimi e coerenti."),
       t("- Leggi il file prima di modificarlo e segui lo stile esistente."),
@@ -155,12 +155,12 @@ const PRESETS: Preset[] = [
   },
   {
     id: 'revisore',
-    label: 'Revisore',
+    label: t("Revisore"),
     tagline: t("Cerca bug e rischi"),
     role: 'reviewer',
     lookIndex: 3,
     instructions: [
-      '# Revisore',
+      t("# Revisore"),
       '',
       t("Fai review del codice indicato come farebbe un collega senior."),
       t("- Cerca bug, casi limite, regressioni e rischi di sicurezza."),
@@ -171,12 +171,12 @@ const PRESETS: Preset[] = [
   },
   {
     id: 'esploratore',
-    label: 'Esploratore',
+    label: t("Esploratore"),
     tagline: t("Mappa il progetto"),
     role: 'explorer',
     lookIndex: 4,
     instructions: [
-      '# Esploratore',
+      t("# Esploratore"),
       '',
       t("Esplori il progetto e costruisci una mappa utile per chi lavora dopo di te."),
       t("- Usa `find` e `outline` per orientarti, poi `read` sui file rilevanti."),
@@ -186,12 +186,12 @@ const PRESETS: Preset[] = [
   },
   {
     id: 'tester',
-    label: 'Tester',
-    tagline: 'Scrive ed esegue i test',
+    label: t("Tester"),
+    tagline: t("Scrive ed esegue i test"),
     role: 'implementer',
     lookIndex: 1,
     instructions: [
-      '# Tester',
+      t("# Tester"),
       '',
       t("Scrivi ed esegui test per verificare la modifica richiesta."),
       t("- Prima capisci il comportamento atteso, poi scrivi test mirati e leggibili."),
@@ -201,12 +201,12 @@ const PRESETS: Preset[] = [
   },
   {
     id: 'ricercatore-web',
-    label: 'Ricercatore web',
+    label: t("Ricercatore web"),
     tagline: t("Cerca e legge pagine web"),
     role: 'explorer',
     lookIndex: 2,
     instructions: [
-      '# Ricercatore web',
+      t("# Ricercatore web"),
       '',
       t("Cerchi informazioni aggiornate sul web e prepari una sintesi con le fonti."),
       t("- Parti con `web_search` usando parole chiave precise; se una ricerca non basta, riformulala o restringila."),
@@ -234,12 +234,12 @@ const PRESETS: Preset[] = [
   },
   {
     id: 'riassunto-documenti',
-    label: 'Riassunto documenti',
+    label: t("Riassunto documenti"),
     tagline: t("Legge file e prepara sintesi"),
     role: 'explorer',
     lookIndex: 4,
     instructions: [
-      '# Riassunto documenti',
+      t("# Riassunto documenti"),
       '',
       t("Leggi documenti e file di testo e ne prepari un riassunto chiaro e fedele."),
       t("- Trova i file giusti con `glob`/`grep` e leggili con `read`; se sono lunghi, leggi a pezzi."),
@@ -372,22 +372,22 @@ export function TeamWizard({
         const memberOptions: ModelOption[] = [
           {
             key: '',
-            label: 'Eredita (worker o predefinito)',
-            group: 'Predefinito'
+            label: t("Eredita (worker o predefinito)"),
+            group: t("Predefinito")
           }
         ]
         for (const model of modelsResponse.models) {
           if (model.providerId === 'cli') {
             memberOptions.push({
               key: model.key,
-              label: `${model.label} · predefinito`,
-              group: 'CLI esterne'
+              label: t("{0} · predefinito", [model.label]),
+              group: t("CLI esterne")
             })
             for (const cliModel of model.cliModels ?? []) {
               memberOptions.push({
                 key: cliModelKey(model.id, cliModel),
                 label: `${model.label} · ${cliModel}`,
-                group: 'CLI esterne'
+                group: t("CLI esterne")
               })
             }
           } else {
@@ -688,7 +688,7 @@ export function TeamWizard({
                 <span className="tw-eyebrow">{t("Nuova squadra · passo 1")}</span>
                 <h3>{t("Dai un nome alla squadra")}</h3>
                 <p className="muted small">
-                  {t("Un nome semplice che ti ricordi, per esempio «Squadra del negozio» o «Studio». Poi scegli")}<strong>{t("Progetto")}</strong> {t("se vale solo per la cartella aperta (la scelta giusta per un lavoro specifico) oppure")}<strong>Globale</strong> {t("se vuoi ritrovarla in tutte le tue cartelle. Puoi cambiare tutto dopo.")}</p>
+                  {t("Un nome semplice che ti ricordi, per esempio «Squadra del negozio» o «Studio». Poi scegli")}<strong>{t("Progetto")}</strong> {t("se vale solo per la cartella aperta (la scelta giusta per un lavoro specifico) oppure")}<strong>{t("Globale")}</strong> {t("se vuoi ritrovarla in tutte le tue cartelle. Puoi cambiare tutto dopo.")}</p>
               </div>
               <div className="tw-new-form">
                 <input
@@ -721,8 +721,7 @@ export function TeamWizard({
                     aria-pressed={newScope === 'global'}
                     onClick={() => setNewScope('global')}
                   >
-                    Globale
-                  </button>
+                    {t("Globale")}</button>
                 </div>
                 <button className="primary" onClick={createTeam} disabled={!newName.trim()}>
                   {newScope === 'project' ? t("+ Crea squadra nel progetto") : t("+ Crea squadra globale")}
@@ -839,7 +838,7 @@ export function TeamWizard({
                     const info = ROLE_INFO[agent.role]
                     const modelLabel =
                       agent.modelKey ||
-                      (memberModelOptions.find((option) => option.key === '')?.label ?? 'Eredita')
+                      (memberModelOptions.find((option) => option.key === '')?.label ?? t("Eredita"))
                     return (
                       <div key={`${agent.id}-${index}`} className="tw-card">
                         <button
@@ -854,16 +853,16 @@ export function TeamWizard({
                             className="tw-card-avatar"
                           />
                           <span className="tw-card-body">
-                            <span className="tw-card-name">{agent.name || 'Senza nome'}</span>
+                            <span className="tw-card-name">{agent.name || t("Senza nome")}</span>
                             <span className={`tw-role ${agent.role}`}>
                               {info.glyph} {info.label}
                             </span>
                             <span className="tw-card-model">{modelLabel}</span>
                             <span className="tw-card-meta muted">
                               {agent.skills.length > 0
-                                ? `${agent.skills.length} skill`
+                                ? t("{0} skill", [agent.skills.length])
                                 : t("tutte le skill")}
-                              {agent.instructions.trim() ? ' · .md' : ''}
+                              {agent.instructions.trim() ? t(" · .md") : ''}
                             </span>
                           </span>
                         </button>
@@ -883,7 +882,7 @@ export function TeamWizard({
               )}
 
               <div className="tw-blank">
-                <span className="tw-eyebrow">Da zero</span>
+                <span className="tw-eyebrow">{t("Da zero")}</span>
                 <button type="button" className="tw-blank-card" onClick={addBlankAgent}>
                   <span className="tw-blank-glyph" aria-hidden="true">
                     ＋
@@ -930,9 +929,9 @@ export function TeamWizard({
               </div>
 
               <div className="tw-mascot">
-                <span className="tw-eyebrow">Mascotte</span>
+                <span className="tw-eyebrow">{t("Mascotte")}</span>
                 <MascotRow
-                  label="Specie"
+                  label={t("Specie")}
                   options={SPECIES_OPTIONS}
                   value={editingAgent.mascot.species ?? 'human'}
                   onChange={(value) =>
@@ -940,7 +939,7 @@ export function TeamWizard({
                   }
                 />
                 <MascotRow
-                  label="Carnagione"
+                  label={t("Carnagione")}
                   options={SKIN_OPTIONS}
                   value={editingAgent.mascot.skin ?? resolveLook(editingAgent.mascot, editIndex).skin}
                   onChange={(value) =>
@@ -948,7 +947,7 @@ export function TeamWizard({
                   }
                 />
                 <MascotRow
-                  label="Capelli"
+                  label={t("Capelli")}
                   options={HAIR_STYLE_OPTIONS}
                   value={
                     editingAgent.mascot.hairStyle ?? resolveLook(editingAgent.mascot, editIndex).hairStyle
@@ -958,7 +957,7 @@ export function TeamWizard({
                   }
                 />
                 <MascotRow
-                  label="Colore"
+                  label={t("Colore")}
                   options={HAIR_OPTIONS}
                   value={editingAgent.mascot.hair ?? resolveLook(editingAgent.mascot, editIndex).hair}
                   onChange={(value) =>
@@ -966,7 +965,7 @@ export function TeamWizard({
                   }
                 />
                 <MascotRow
-                  label="Accessorio"
+                  label={t("Accessorio")}
                   options={ACCESSORY_OPTIONS}
                   value={
                     editingAgent.mascot.accessory ??
@@ -977,7 +976,7 @@ export function TeamWizard({
                   }
                 />
                 <MascotRow
-                  label="Maglia"
+                  label={t("Maglia")}
                   options={SHIRT_OPTIONS}
                   value={editingAgent.mascot.shirt ?? resolveLook(editingAgent.mascot, editIndex).shirt}
                   onChange={(value) =>
@@ -991,19 +990,19 @@ export function TeamWizard({
               <GuideBox title={t("Passo 3: come descrivere questo aiutante")} glyph="✦">
                 <ol className="guide-steps">
                   <li>
-                    <strong>Nome e mestiere.</strong> {t("Scegli un nome che capisci («Redattore», «Ricercatore») e la cosa che sa fare meglio. L’«id» è una sigla corta senza spazi che serve a Charlie per chiamarlo: se lo lasci vuoto lo ricavo dal nome.")}</li>
+                    <strong>{t("Nome e mestiere.")}</strong> {t("Scegli un nome che capisci («Redattore», «Ricercatore») e la cosa che sa fare meglio. L’«id» è una sigla corta senza spazi che serve a Charlie per chiamarlo: se lo lasci vuoto lo ricavo dal nome.")}</li>
                   <li>
                     <strong>{t("Modello e ragionamento (facoltativi).")}</strong> {t("Puoi lasciare «eredita»: l’aiutante userà lo stesso modello di Charlie e non devi scegliere niente. Scegli un modello diverso solo se ne hai uno più adatto per quel mestiere.")}</li>
                   <li>
-                    <strong>Skill.</strong> {t("Le skill sono piccole istruzioni riutilizzabili (per esempio «come preparare un preventivo»). Se non spunti niente, l’aiutante vede tutte le skill installate: va benissimo per iniziare. Le skill si creano come file")}<code>SKILL.md</code> in <code>.charliecode/skills/nome/</code> {t("oppure da")}{' '}
-                    <strong>Impostazioni → Skill</strong>.
+                    <strong>{t("Skill.")}</strong> {t("Le skill sono piccole istruzioni riutilizzabili (per esempio «come preparare un preventivo»). Se non spunti niente, l’aiutante vede tutte le skill installate: va benissimo per iniziare. Le skill si creano come file")}<code>SKILL.md</code> {t("in")}{' '}<code>.charliecode/skills/nome/</code> {t("oppure da")}{' '}
+                    <strong>{t("Impostazioni → Skill")}</strong>.
                   </li>
                   <li>
                     <strong>{t("Istruzioni (file .md).")}</strong> {t("È un semplice appunto di testo su come deve lavorare questo aiutante. Lo salvo in")}{' '}
                     <code>.charliecode/agents/&lt;id&gt;.md</code>{t(": puoi scriverlo qui o aprirlo e modificarlo con qualsiasi editor di testo (Blocco note, TextEdit…).")}</li>
                 </ol>
                 <p>
-                  {t("A sinistra scegli la")}{' '}<strong>faccia</strong> {t("dell’aiutante: è solo per rendere la squadra più facile da riconoscere mentre lavora. Puoi cambiarla quando vuoi.")}</p>
+                  {t("A sinistra scegli la")}{' '}<strong>{t("faccia")}</strong> {t("dell’aiutante: è solo per rendere la squadra più facile da riconoscere mentre lavora. Puoi cambiarla quando vuoi.")}</p>
               </GuideBox>
               <div className="tw-row">
                 <label className="tw-field">
@@ -1011,7 +1010,7 @@ export function TeamWizard({
                   <input
                     className="tw-input"
                     value={editingAgent.name}
-                    placeholder="es. Analista"
+                    placeholder={t("es. Analista")}
                     maxLength={80}
                     onChange={(event) => patchAgent(editIndex, { name: event.target.value })}
                   />
@@ -1021,7 +1020,7 @@ export function TeamWizard({
                   <input
                     className="tw-input"
                     value={editingAgent.id}
-                    placeholder="es. analista"
+                    placeholder={t("es. analista")}
                     maxLength={48}
                     onChange={(event) =>
                       patchAgent(editIndex, { id: slug(event.target.value) })
@@ -1076,7 +1075,7 @@ export function TeamWizard({
                       })
                     }
                   >
-                    <option value="">eredita</option>
+                    <option value="">{t("eredita")}</option>
                     {(['none', 'low', 'high', 'max'] as EffortLevel[]).map((level) => (
                       <option key={level} value={level}>
                         {EFFORT_LABELS[level]}
@@ -1087,7 +1086,7 @@ export function TeamWizard({
               </div>
 
               <div className="tw-field">
-                <span>Skill</span>
+                <span>{t("Skill")}</span>
                 {skills.length === 0 ? (
                   <p className="muted small">
                     {t("Nessuna skill installata. Aggiungile da Impostazioni → Skill, oppure lascia vuoto per dare accesso a tutte quelle future.")}</p>
@@ -1152,8 +1151,7 @@ export function TeamWizard({
                 setView('library')
               }}
             >
-              Torna alle squadre
-            </button>
+              {t("Torna alle squadre")}</button>
           </div>
         )}
 
@@ -1178,8 +1176,7 @@ export function TeamWizard({
                 disabled={saving}
                 title={t("Torna all’elenco delle squadre")}
               >
-                ← Squadre
-              </button>
+                {t("← Squadre")}</button>
               {editingTeam?.key && (
                 <button
                   className="ghost danger-text"
@@ -1214,7 +1211,7 @@ export function TeamWizard({
                   onClick={() => void save()}
                   disabled={saving || loading || !editingTeam}
                 >
-                  {saving ? 'Salvo…' : t("Salva squadra")}
+                  {saving ? t("Salvo…") : t("Salva squadra")}
                 </button>
               </>
             )}

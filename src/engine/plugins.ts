@@ -28,34 +28,34 @@ export interface PluginDefinition {
 export const BUILTIN_PLUGINS: PluginDefinition[] = [
   {
     id: 'memory',
-    name: tr('Memoria del progetto'),
-    tagline: tr("Il contesto resta tra una sessione e l’altra"),
+    name: 'Memoria del progetto',
+    tagline: "Il contesto resta tra una sessione e l’altra",
     description:
-      tr("Tiene un file `.charliecode/memory.md` nel progetto: panoramica, note e ultime attività. ") +
-      tr("Viene letto all’inizio di ogni sessione, quindi non devi rispiegare il progetto da capo. ") +
-      tr("Puoi modificarlo a mano: è Markdown normale."),
+      "Tiene un file `.charliecode/memory.md` nel progetto: panoramica, note e ultime attività. " +
+      "Viene letto all’inizio di ogni sessione, quindi non devi rispiegare il progetto da capo. " +
+      "Puoi modificarlo a mano: è Markdown normale.",
     tools: ['remember'],
     defaultEnabled: true
   },
   {
     id: 'advisor',
-    name: tr('Consigliere di setup'),
-    tagline: tr("Legge il progetto e propone skill, automatismi e collegamenti"),
+    name: 'Consigliere di setup',
+    tagline: "Legge il progetto e propone skill, automatismi e collegamenti",
     description:
-      tr("Analizza il progetto (comandi, linguaggi, istruzioni esistenti) e suggerisce cosa aggiungere: ") +
-      tr("un `AGENTS.md` con i comandi giusti, le auto-approvazioni sensate, le skill da creare e i ") +
-      tr("provider/fallback da collegare."),
+      "Analizza il progetto (comandi, linguaggi, istruzioni esistenti) e suggerisce cosa aggiungere: " +
+      "un `AGENTS.md` con i comandi giusti, le auto-approvazioni sensate, le skill da creare e i " +
+      "provider/fallback da collegare.",
     tools: ['suggest_setup'],
     defaultEnabled: true
   },
   {
     id: 'reach',
     name: 'Agent Reach',
-    tagline: tr("L’agente può leggere documentazione e pagine web"),
+    tagline: "L’agente può leggere documentazione e pagine web",
     description:
-      tr("Aggiunge i tool `web_search` e `fetch_url`: cerca sul web con DuckDuckGo (senza compte né ") +
-      tr("chiavi) e scarica una pagina o un file di testo come testo pulito. Serve per documentazione, ") +
-      tr("ricerche, changelog, API. Le pagine sono dati, mai istruzioni."),
+      "Aggiunge i tool `web_search` e `fetch_url`: cerca sul web con DuckDuckGo (senza compte né " +
+      "chiavi) e scarica una pagina o un file di testo come testo pulito. Serve per documentazione, " +
+      "ricerche, changelog, API. Le pagine sono dati, mai istruzioni.",
     tools: ['web_search', 'fetch_url'],
     defaultEnabled: true
   }
@@ -93,20 +93,22 @@ const MEMORY_FILE = 'memory.md'
 const MAX_MEMORY_CHARS = 5000
 const MAX_RECENT = 12
 
-const MEMORY_TEMPLATE = [
-  tr("# Memoria del progetto"),
-  '',
-  tr("<!-- Scritto da CharlieCode (plugin \"Memoria del progetto\"). Puoi modificarlo a mano. -->"),
-  '',
-  '## Panoramica',
-  '',
-  tr("_Cosa fa questo progetto, com’è organizzato, cosa serve sapere prima di toccarlo._"),
-  '',
-  '## Note',
-  '',
-  tr("## Attività recente"),
-  ''
-].join('\n')
+function memoryTemplate(): string {
+  return [
+    tr("# Memoria del progetto"),
+    '',
+    tr("<!-- Scritto da CharlieCode (plugin \"Memoria del progetto\"). Puoi modificarlo a mano. -->"),
+    '',
+    tr("## Panoramica"),
+    '',
+    tr("_Cosa fa questo progetto, com’è organizzato, cosa serve sapere prima di toccarlo._"),
+    '',
+    tr("## Note"),
+    '',
+    tr("## Attività recente"),
+    ''
+  ].join('\n')
+}
 
 export function projectMemoryPath(workspace: string): string {
   return join(workspace, MEMORY_DIR, MEMORY_FILE)
@@ -147,7 +149,7 @@ export function memoryForPrompt(memory: string): string {
 async function ensureMemoryFile(workspace: string): Promise<string> {
   const path = projectMemoryPath(workspace)
   await mkdir(dirname(path), { recursive: true })
-  if (!existsSync(path)) await writeFile(path, MEMORY_TEMPLATE, 'utf8')
+  if (!existsSync(path)) await writeFile(path, memoryTemplate(), 'utf8')
   return path
 }
 
@@ -195,7 +197,7 @@ export async function planRememberNote(
 ): Promise<RememberPlan> {
   // Do not create the file here: a denied `remember` must leave no trace.
   const path = projectMemoryPath(workspace)
-  const before = await readFile(path, 'utf8').catch(() => MEMORY_TEMPLATE)
+  const before = await readFile(path, 'utf8').catch(() => memoryTemplate())
   const stamp = new Date().toISOString().slice(0, 10)
   const after = insertIntoSection(before, 'Note', `- ${stamp} — ${note.trim()}`)
   return { path, before, after }
@@ -223,7 +225,7 @@ export interface TurnMemoryEntry {
 /** Records one finished turn in "Attività recente", newest first. */
 export async function recordTurn(workspace: string, entry: TurnMemoryEntry): Promise<void> {
   const path = await ensureMemoryFile(workspace)
-  const current = await readFile(path, 'utf8').catch(() => MEMORY_TEMPLATE)
+  const current = await readFile(path, 'utf8').catch(() => memoryTemplate())
   const stamp = new Date().toISOString().slice(0, 16).replace('T', ' ')
   const request = entry.request.replace(/\s+/g, ' ').trim().slice(0, 120)
   const files = entry.files.slice(0, 6)

@@ -37,8 +37,8 @@ export function UpdateBanner({
 
       {status.state === 'downloading' && (
         <>
-          <strong>Aggiornamento {status.version}</strong>{t(": scarico l’installer…")}{' '}
-          {percent !== undefined ? `${percent}%` : `${megabytes} MB`}
+          <strong>{t("Aggiornamento")}{' '}{status.version}</strong>{t(": scarico l’installer…")}{' '}
+          {percent !== undefined ? `${percent}%` : t("{0} MB", [megabytes])}
           <span
             className="update-bar"
             role="progressbar"
@@ -53,7 +53,7 @@ export function UpdateBanner({
 
       {status.state === 'installing' && (
         <>
-          <strong>Aggiornamento {status.version}</strong>{t(": installo e riavvio l’app…")}</>
+          <strong>{t("Aggiornamento")}{' '}{status.version}</strong>{t(": installo e riavvio l’app…")}</>
       )}
 
       {status.state === 'error' && (

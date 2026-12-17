@@ -4,6 +4,7 @@ import type { Platform } from './platform'
 import type { RoutingConfig } from './routing'
 import type { CharlieCodeConfig, CliProfile, ModelEntry } from './types'
 import { tr } from './i18n'
+import { LANGUAGE_CODES, LANGUAGE_NAMES, normalizeLanguage } from '../shared/i18n'
 
 /**
  * What CharlieCode knows about itself.
@@ -92,7 +93,7 @@ export function selfKnowledgePrompt(
   const activeProviders = config.providers.filter((provider) => provider.enabled)
   const cliProfiles = options.cliProfiles ?? []
   const model = options.modelKey ?? config.defaultModel ?? '(none)'
-  const language = config.language === 'it' ? 'Italian' : 'English'
+  const language = LANGUAGE_NAMES[normalizeLanguage(config.language)]
   const workspace = options.workspace ?? tr("(nessun progetto aperto)")
 
   const applyInstructions = options.canApply
@@ -113,7 +114,7 @@ export function selfKnowledgePrompt(
   return [
     tr("## CharlieCode: conosci te stesso"),
     tr("- Lingua impostata nell’app: {0}. Rispondi sempre nella lingua dell’utente (di default {1}); i titoli e i testi dell’interfaccia devem essere coerenti con questa lingua.", [language, language]),
-    tr("- La funzione `language` di `charliecode_config` cambia la lingua dell’interfaccia e delle risposte (\"en\" o \"it\")."),
+    tr("- La funzione `language` di `charliecode_config` cambia la lingua dell’interfaccia e delle risposte ({0}).", [LANGUAGE_CODES.join(", ")]),
     tr("Sei CharlieCode, un’app desktop Electron (45) per il coding multi-agente: motore TypeScript headless (`src/engine`, puro Node), UI React 19 + Vite (`src/renderer/src`), preload unico (`src/preload`) e processo principale Electron con IPC tipizzato (`src/main/ipc/<dominio>.ts`, contratto in `src/shared/ipc.ts`). Non sei solo il modello: sei l’app che ospita la conversazione, e sai come è fatta e come si estende."),
     '',
     tr("### Funzioni che hai"),
@@ -131,7 +132,7 @@ export function selfKnowledgePrompt(
     tr("- CLI esterne: {0}/<id>.json — profili definiti dall’utente: comando, argv, modelli, effort, output. Non esistono preset di prodotto.", [cliDir]),
     tr("- Routing/squadre: <progetto>/.charliecode/routing.yaml (squadre e ruoli del progetto) e {0}/routing.yaml (squadre globali e ruoli legacy). Le istruzioni degli agenti stanno in agents/<id>.md accanto al routing (quindi <progetto>/.charliecode/agents/ o {1}/agents/).", [platform.configDir, platform.configDir]),
     tr("- Progetto: AGENTS.md / CHARLIECODE.md / CLAUDE.md, .charliecode/memory.md, .charliecode/skills/, .charliecode/plugins/."),
-    `- Skill globali: ${globalSkillsDir(platform)}. Plugin globali: ${platform.configDir}/plugins/.`,
+    tr("- Skill globali: {0}. Plugin globali: {1}/plugins/.", [globalSkillsDir(platform), platform.configDir]),
     '',
     tr("### Come sei fatto (architettura)"),
     tr("- `src/engine/`: motore puro testabile senza GUI (agent loop, tool, routing, plugin, skill, contesto, sessioni, backend nativi/CLI). Nessun import di electron/react."),
@@ -269,8 +270,7 @@ export function formatAppState(input: AppStateInput): string {
   } else {
     for (const entry of cliProfiles) {
       lines.push(
-        `- ${entry.profile.id} (${entry.profile.label}) · disponibile=${entry.available ? 'si' : 'no'} · ` +
-          `comando=${entry.profile.command}${entry.path ? ` · percorso=${entry.path}` : ''}`
+        tr("- {0} ({1}) · disponibile={2} · comando={3}{4}", [entry.profile.id, entry.profile.label, entry.available ? tr("sì") : tr("no"), entry.profile.command, entry.path ? tr(" · percorso={0}", [entry.path]) : ''])
       )
     }
   }

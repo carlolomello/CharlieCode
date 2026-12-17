@@ -26,14 +26,14 @@ const SUMMARY_EXAMPLES = [
 ]
 
 const TAG_SUGGESTIONS = [
-  'sito web',
-  'app mobile',
-  'gestione documenti',
+  t("sito web"),
+  t("app mobile"),
+  t("gestione documenti"),
   'automazione',
-  'dati e grafici',
-  'fatture e preventivi',
+  t("dati e grafici"),
+  t("fatture e preventivi"),
   'grafica',
-  'test e verifiche'
+  t("test e verifiche")
 ]
 
 const SUGGESTION_KEY = 'charliecode.onboarding.tags'
@@ -59,8 +59,8 @@ function writeSuggestedTags(tags: string[]): void {
 
 const STEPS = [
   { label: t("Il tuo progetto"), glyph: '▤' },
-  { label: 'Istruzioni', glyph: '✎' },
-  { label: 'Procedure (skill)', glyph: '✦' },
+  { label: t("Istruzioni"), glyph: '✎' },
+  { label: t("Procedure (skill)"), glyph: '✦' },
   { label: t("Fatto"), glyph: '✓' }
 ]
 
@@ -212,7 +212,7 @@ export function ProjectWizard({
     if (!facts) return []
     const items: string[] = []
     if (facts.languages.length > 0) items.push(t("file in {0}", [facts.languages.join(', ')]))
-    if (facts.packageManager) items.push(`gestore pacchetti ${facts.packageManager}`)
+    if (facts.packageManager) items.push(t("gestore pacchetti {0}", [facts.packageManager]))
     items.push(t("{0} file", [facts.files]))
     if (facts.isGit) items.push(t("cartella con cronologia git"))
     return items
@@ -235,7 +235,7 @@ export function ProjectWizard({
         <header className="wizard-head">
           <div>
             <span className="tw-eyebrow">{t("Wizard del progetto")}</span>
-            <h2>Prepariamo «{projectName}» insieme</h2>
+            <h2>{t("Prepariamo «")}{projectName}{t("» insieme")}</h2>
             <p className="muted small">
               {t("Ti spiego ogni passo con parole semplici. Puoi rispondere come parli, saltare quello che non ti va e cambiare tutto dopo.")}<strong>{t("Niente viene salvato senza il tuo OK.")}</strong>{' '}
               {t("Funziona anche senza un modello collegato.")}</p>
@@ -293,7 +293,7 @@ export function ProjectWizard({
               <label className="wizard-label" htmlFor="wizard-tag">
                 {t("2. Aggiungi qualche parola che descrive il progetto (tag)")}</label>
               <p className="wizard-help">
-                {t("I tag sono parole tue: scrivine una, premi")}{' '}<strong>Invio</strong> {t("o il pulsante")}{' '}
+                {t("I tag sono parole tue: scrivine una, premi")}{' '}<strong>{t("Invio")}</strong> {t("o il pulsante")}{' '}
                 <strong>{t("Aggiungi tag")}</strong>{t(". Vanno bene «fatture», «grafica», «studio», «sito del negozio», qualsiasi cosa. Servono a Charlie per capire meglio il contesto; puoi toglierli con ✕.")}</p>
               <div className="tag-input-row">
                 <input
@@ -304,11 +304,11 @@ export function ProjectWizard({
                   placeholder={t("Scrivi un tag e premi Invio (es. fatture, grafica, sito del negozio…)")}
                   onChange={(event) => setTagDraft(event.target.value)}
                   onKeyDown={(event) => {
-                    if (event.key === 'Enter' || event.key === ',') {
+                    if (event.key === "Enter" || event.key === ',') {
                       event.preventDefault()
                       addTag(tagDraft)
                     }
-                    if (event.key === 'Backspace' && !tagDraft && answers.kinds.length > 0) {
+                    if (event.key === "Backspace" && !tagDraft && answers.kinds.length > 0) {
                       removeTag(answers.kinds[answers.kinds.length - 1] as string)
                     }
                   }}
@@ -443,14 +443,14 @@ export function ProjectWizard({
           <div className="wizard-body wizard-form">
             <GuideBox title={t("Che cos’è una skill e come si crea")} glyph="✦">
               <p>
-                {t("Una")}{' '}<strong>skill</strong> {t("è una piccola istruzione riutilizzabile, come una ricetta incollata alla porta della cucina: per esempio «come controllare che il sito funzioni» oppure «come preparare un preventivo». Charlie non le legge tutte ogni volta: apre solo quella che serve in quel momento. Anche una skill è un semplice file di testo.")}</p>
+                {t("Una")}{' '}<strong>{t("skill")}</strong> {t("è una piccola istruzione riutilizzabile, come una ricetta incollata alla porta della cucina: per esempio «come controllare che il sito funzioni» oppure «come preparare un preventivo». Charlie non le legge tutte ogni volta: apre solo quella che serve in quel momento. Anche una skill è un semplice file di testo.")}</p>
               <p>
                 <strong>{t("Come si crea?")}</strong> {t("Una skill vive in una cartella con il suo nome, dentro il progetto:")}<code>.charliecode/skills/nome-skill/SKILL.md</code> {t("(oppure in")}{' '}
                 <code>~/.charliecode/skills/</code> {t("per averla in tutti i progetti). Il file inizia con il nome e una descrizione, poi ha i passi. Esempio:")}</p>
               <pre className="guide-code">{t("---\nname: prepara-preventivo\ndescription: Come preparare un preventivo per un cliente\n---\n\n# Preparare un preventivo\n\n1. Chiedi nome del cliente, servizi e importi.\n2. Prepara una tabella con voci, quantità e prezzi.\n3. Salva il file nella cartella preventivi.")}</pre>
               <p>
                 {t("Puoi scrivere questo file a mano con un editor di testo, oppure usare le skill che ho preparato per te qui sotto. Le puoi rivedere e modificare anche dopo da")}{' '}
-                <strong>Impostazioni → Skill</strong>.
+                <strong>{t("Impostazioni → Skill")}</strong>.
               </p>
             </GuideBox>
 
@@ -485,7 +485,7 @@ export function ProjectWizard({
                         className="ghost small"
                         onClick={() => setOpenBody(openBody === skill.id ? null : skill.id)}
                       >
-                        {openBody === skill.id ? 'nascondi testo' : t("leggi il testo")}
+                        {openBody === skill.id ? t("nascondi testo") : t("leggi il testo")}
                       </button>
                     </div>
                   </div>
@@ -506,9 +506,9 @@ export function ProjectWizard({
 
             {plan.autoApproveCommands.length > 0 && (
               <div className="wizard-auto">
-                <div className="wizard-label">Permessi automatici (facoltativo)</div>
+                <div className="wizard-label">{t("Permessi automatici (facoltativo)")}</div>
                 <p className="wizard-help">
-                  {t("Quando Charlie deve controllare che tutto funzioni, di solito ti chiede il permesso prima di lanciare un comando. Spuntando qui un comando gli permetti di eseguirlo senza chiedere ogni volta. Sono solo controlli di verifica, non scrivono file: puoi togliere la spunta a quelli che non ti convincono e cambiare idea in seguito da")}<strong>Impostazioni → Permessi</strong>.
+                  {t("Quando Charlie deve controllare che tutto funzioni, di solito ti chiede il permesso prima di lanciare un comando. Spuntando qui un comando gli permetti di eseguirlo senza chiedere ogni volta. Sono solo controlli di verifica, non scrivono file: puoi togliere la spunta a quelli che non ti convincono e cambiare idea in seguito da")}<strong>{t("Impostazioni → Permessi")}</strong>.
                 </p>
                 {plan.autoApproveCommands.map((prefix) => (
                   <label key={prefix} className="provider-toggle small-toggle">
@@ -554,7 +554,7 @@ export function ProjectWizard({
                 {t("Non ho scritto nessun file: avevi lasciato tutto deselezionato. Va bene lo stesso: potrai configurare il progetto più tardi.")}</p>
             )}
             {result.skipped.length > 0 && (
-              <p className="muted small">Saltate: {result.skipped.join(', ')}</p>
+              <p className="muted small">{t("Saltate:")}{' '}{result.skipped.join(', ')}</p>
             )}
             {result.autoApprove.length > 0 && (
               <p className="muted small">
@@ -567,7 +567,7 @@ export function ProjectWizard({
                 <li>
                   {t("Scrivi in basso nella chat cosa vuoi ottenere, con le tue parole. Esempio: «Guarda cosa c’è in questa cartella e dimmi da dove possiamo partire».")}</li>
                 <li>
-                  {t("Se vuoi solo un consiglio, resta su")}{' '}<strong>Piano</strong> {t("in alto. Quando sei d’accordo, passa a")}<strong>Build</strong> {t("(o premi «Esegui il piano»): Charlie propone le modifiche e ti chiede il permesso prima di applicarle.")}</li>
+                  {t("Se vuoi solo un consiglio, resta su")}{' '}<strong>{t("Piano")}</strong> {t("in alto. Quando sei d’accordo, passa a")}<strong>{t("Costruisci")}</strong> {t("(o premi «Esegui il piano»): Charlie propone le modifiche e ti chiede il permesso prima di applicarle.")}</li>
                 <li>
                   {t("Per lavori grandi, apri il selettore squadra in alto e premi «Gestisci squadre…»: ti spiego passo passo come aggiungere aiutanti. Se ti perdi, riapri la «Guida rapida» dalla barra a sinistra.")}</li>
               </ol>
@@ -585,8 +585,7 @@ export function ProjectWizard({
           <div className="wizard-nav">
             {step > 0 && step < 3 && (
               <button className="ghost" onClick={() => setStep(step - 1)} disabled={busy}>
-                ← Indietro
-              </button>
+                {t("← Indietro")}</button>
             )}
             {step === 0 && (
               <button
@@ -598,7 +597,7 @@ export function ProjectWizard({
                 }}
                 disabled={busy}
               >
-                {busy ? t("Preparo le istruzioni…") : 'Continua →'}
+                {busy ? t("Preparo le istruzioni…") : t("Continua →")}
               </button>
             )}
             {step === 1 && (

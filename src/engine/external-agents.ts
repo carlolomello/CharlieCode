@@ -1378,7 +1378,7 @@ export async function runExternalAgent(
     const removed = refused.some((entry) =>
       entry.group === 'args' ? true : placements[entry.group] === 'off'
     )
-    const how = removed ? 'senza quel flag' : tr("con il flag prima del sottocomando")
+    const how = removed ? tr("senza quel flag") : tr("con il flag prima del sottocomando")
     const outcome =
       result.code === 0 && !result.error
         ? tr("e il turno è andato a buon fine")

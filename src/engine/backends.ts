@@ -144,7 +144,7 @@ export function buildCliBriefing(input: {
     images > 0
       ? tr("Nota: questa conversazione contiene {0} immagine/i che questa CLI non può vedere. Non descriverne il contenuto e non dire che mancano.", [images])
       : '',
-    `Richiesta attuale:\n${prompt}`
+    tr("Richiesta attuale:\n{0}", [prompt])
   ]
     .filter(Boolean)
     .join('\n\n---\n\n')
@@ -170,7 +170,7 @@ export function buildCliResumePrompt(input: {
           .map((item) => `- ${item.name}: ${item.path}`)
           .join('\n')])
       : '',
-    `Richiesta attuale:\n${input.prompt.trim()}`
+    tr("Richiesta attuale:\n{0}", [input.prompt.trim()])
   ]
     .filter(Boolean)
     .join('\n\n')

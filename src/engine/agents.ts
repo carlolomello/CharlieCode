@@ -101,7 +101,7 @@ export async function loadProjectContext(
     const remaining = MAX_TOTAL - total
     const body = section.text.length > remaining ? section.text.slice(0, remaining) : section.text
     total += body.length
-    const label = section.source.scope === 'global' ? 'istruzioni globali' : tr("istruzioni del progetto")
+    const label = section.source.scope === 'global' ? tr("istruzioni globali") : tr("istruzioni del progetto")
     blocks.push(`## ${label} — ${section.source.path}\n\n${body}`)
   }
 

@@ -37,18 +37,18 @@ interface DrawerGroup {
 
 const DRAWER_GROUPS: DrawerGroup[] = [
   {
-    label: 'App',
+    label: t("App"),
     sections: [
       {
         id: 'language',
-        label: 'Lingua',
-        hint: 'Lingua dell’interfaccia e delle risposte.',
+        label: t("Lingua"),
+        hint: t("Lingua dell’interfaccia e delle risposte."),
         glyph: '◎'
       }
     ]
   },
   {
-    label: 'Connessioni',
+    label: t("Connessioni"),
     sections: [
       {
         id: 'models',
@@ -69,35 +69,35 @@ const DRAWER_GROUPS: DrawerGroup[] = [
       },
       {
         id: 'instructions',
-        label: 'Istruzioni',
-        hint: 'AGENTS.md, CHARLIECODE.md e regole globali.',
+        label: t("Istruzioni"),
+        hint: t("AGENTS.md, CHARLIECODE.md e regole globali."),
         glyph: '✎'
       }
     ]
   },
   {
-    label: 'Estensioni',
+    label: t("Estensioni"),
     sections: [
       {
         id: 'plugins',
-        label: 'Plugin',
+        label: t("Plugin"),
         hint: t("Memoria, consigliere di setup e lettura del web."),
         glyph: '❖'
       },
       {
         id: 'skills',
-        label: 'Skill',
+        label: t("Skill"),
         hint: t("Procedure riutilizzabili, globali o del progetto."),
         glyph: '✦'
       }
     ]
   },
   {
-    label: 'Sicurezza',
+    label: t("Sicurezza"),
     sections: [
       {
         id: 'permissions',
-        label: 'Permessi',
+        label: t("Permessi"),
         hint: t("Cosa può fare l’agente senza chiedere."),
         glyph: '⛨'
       }
@@ -393,7 +393,7 @@ export function SettingsDrawer({
       <div className="drawer drawer-wide" ref={drawerRef} onClick={(event) => event.stopPropagation()}>
         <div className="drawer-head">
           <div>
-            <h2>Impostazioni</h2>
+            <h2>{t("Impostazioni")}</h2>
             <p className="drawer-sub">
               {t("Connessioni, comportamento, estensioni e sicurezza in un posto solo.")}</p>
           </div>
@@ -446,7 +446,7 @@ export function SettingsDrawer({
                 <h3 id="set-models">{t("Modelli e chiavi")}</h3>
                 <GuideBox title={t("In parole semplici: provider, chiave, modello")} glyph="✧">
                   <p>
-                    {t("Un")}{' '}<strong>provider</strong> {t("è il servizio che ti dà il «cervello» di Charlie (per esempio OpenRouter o FreeLLMAPI). La")}<strong>{t("chiave")}</strong> {t("(o API key) è la password che ti identifica presso quel servizio: sembra una riga lunga di lettere e numeri, non è codice e non va condivisa. Il")}<strong>{t("modello")}</strong>{' '}
+                    {t("Un")}{' '}<strong>{t("provider")}</strong> {t("è il servizio che ti dà il «cervello» di Charlie (per esempio OpenRouter o FreeLLMAPI). La")}<strong>{t("chiave")}</strong> {t("(o API key) è la password che ti identifica presso quel servizio: sembra una riga lunga di lettere e numeri, non è codice e non va condivisa. Il")}<strong>{t("modello")}</strong>{' '}
                     {t("è il tipo di cervello che scegli nella barra in alto della chat.")}</p>
                   <p>
                     {t("Se è la tua prima volta, non serve compilare questi riquadri a mano: premi il pulsante qui sotto e ti spiego passo passo come collegare un modello gratuito. Le chiavi restano solo sul tuo computer e vengono usate solo verso il provider a cui appartengono.")}</p>
@@ -476,7 +476,7 @@ export function SettingsDrawer({
                             }
                           />
                           <span className="provider-label">{provider.label}</span>
-                          {provider.free && <span className="provider-badge">gratis</span>}
+                          {provider.free && <span className="provider-badge">{t("gratis")}</span>}
                         </label>
                         <span className={`key-state ${provider.hasKey ? 'ok' : 'warn'}`}>
                           {provider.hasKey ? `key ${provider.keyHint}` : t("nessuna key")}
@@ -549,19 +549,19 @@ export function SettingsDrawer({
                   {t("Qualsiasi endpoint OpenAI-compatible: LM Studio, Ollama, vLLM, un gateway aziendale, OpenRouter, OpenAI…")}</p>
                 <div className="add-provider">
                   <input
-                    placeholder="id (es. lmstudio)"
+                    placeholder={t("id (es. lmstudio)")}
                     value={newProvider.id}
                     onChange={(event) => setNewProvider({ ...newProvider, id: event.target.value })}
                   />
                   <input
-                    placeholder="nome (es. LM Studio)"
+                    placeholder={t("nome (es. LM Studio)")}
                     value={newProvider.label}
                     onChange={(event) =>
                       setNewProvider({ ...newProvider, label: event.target.value })
                     }
                   />
                   <input
-                    placeholder="base URL (es. http://localhost:1234/v1)"
+                    placeholder={t("base URL (es. http://localhost:1234/v1)")}
                     value={newProvider.baseUrl}
                     onChange={(event) =>
                       setNewProvider({ ...newProvider, baseUrl: event.target.value })
@@ -575,7 +575,7 @@ export function SettingsDrawer({
                     {t("Aggiungi")}</button>
                 </div>
 
-                <h3 id="set-cli">CLI esterne</h3>
+                <h3 id="set-cli">{t("CLI esterne")}</h3>
                 <p className="muted small">
                   {t("Una CLI già installata è un backend come gli altri. Scrivi il comando con cui la avvii —")}<code>opencode</code>, <code>axet-code</code>{t(", il tuo script — e CharlieCode legge il suo aiuto, trova i modelli e la mette nel selettore: nessuna chiave da incollare.")}</p>
                 <div className="setup-actions">
@@ -587,7 +587,7 @@ export function SettingsDrawer({
 
             {tab === 'plugins' && (
               <>
-                <h3 id="set-plugins">Plugin</h3>
+                <h3 id="set-plugins">{t("Plugin")}</h3>
                 <p className="muted small">
                   {t("I tre plugin di base arrivano con l’app. Gli altri li scrivi tu: una cartella con un")}<code>plugin.json</code>{t(", nel progetto (")}<code>.charliecode/plugins</code>{t(") o per tutti i progetti (")}<code>~/.charliecode/plugins</code>{t("). Un plugin aggiunge istruzioni al prompt e comandi che l’agente esegue con lo stesso permesso di")}{' '}
                   <code>bash</code>{t(". Non esegue codice all’avvio: quello che può fare è scritto nel manifest e lo vedi prima di approvarlo.")}</p>
@@ -647,7 +647,7 @@ export function SettingsDrawer({
                     onChange={(event) => setPluginName(event.target.value)}
                   />
                   <input
-                    placeholder="descrizione (opzionale)"
+                    placeholder={t("descrizione (opzionale)")}
                     value={pluginDescription}
                     onChange={(event) => setPluginDescription(event.target.value)}
                   />
@@ -663,7 +663,7 @@ export function SettingsDrawer({
                     onClick={() => void createPlugin()}
                     disabled={pluginBusy || !pluginName.trim()}
                   >
-                    {pluginBusy ? 'Creo…' : t("Crea")}
+                    {pluginBusy ? t("Creo…") : t("Crea")}
                   </button>
                 </div>
 
@@ -688,7 +688,7 @@ export function SettingsDrawer({
                     onClick={() => void installPlugin()}
                     disabled={pluginBusy || !pluginUrl.trim()}
                   >
-                    {pluginBusy ? 'Installo…' : t("Installa")}
+                    {pluginBusy ? t("Installo…") : t("Installa")}
                   </button>
                 </div>
                 <div className="setup-actions">
@@ -720,7 +720,7 @@ export function SettingsDrawer({
                     className="ghost"
                     onClick={() => void window.charliecode.openProjectMemory()}
                     disabled={!workspace}
-                    title={workspace ? 'Apre .charliecode/memory.md' : t("Apri prima un progetto")}
+                    title={workspace ? t("Apre .charliecode/memory.md") : t("Apri prima un progetto")}
                   >
                     {t("Apri memoria del progetto")}</button>
                   <button
@@ -728,7 +728,7 @@ export function SettingsDrawer({
                     onClick={() => void runSetupAdvisor()}
                     disabled={setupBusy || !workspace}
                   >
-                    {setupBusy ? 'Analizzo…' : t("Consigli di setup")}
+                    {setupBusy ? t("Analizzo…") : t("Consigli di setup")}
                   </button>
                   <button
                     className="ghost"
@@ -758,7 +758,7 @@ export function SettingsDrawer({
                 <h3 id="set-routing">{t("Squadre di aiutanti")}</h3>
                 <p className="muted small">
                   {t("Una squadra è un gruppo di aiutanti a cui Charlie può passare un pezzo di lavoro. Ogni aiutante ha nome, mestiere, istruzioni, faccia e, se vuoi, un modello suo. Le squadre")}<strong>{t("di progetto")}</strong> {t("compaiono solo in questa cartella; quelle")}{' '}
-                  <strong>globali</strong> {t("valgono in tutti i tuoi progetti. Non sai cosa mettere? Premi")}<strong>{t("Costruisci squadra")}</strong>{t(": ti spiego tutto passo passo e parti da un’idea pronta.")}</p>
+                  <strong>{t("globali")}</strong> {t("valgono in tutti i tuoi progetti. Non sai cosa mettere? Premi")}<strong>{t("Costruisci squadra")}</strong>{t(": ti spiego tutto passo passo e parti da un’idea pronta.")}</p>
                 {routing?.error && <div className="banner warn">{routing.error}</div>}
                 {routing && routing.teams.length > 0 ? (
                   <div className="settings-teams">
@@ -815,7 +815,7 @@ export function SettingsDrawer({
                         <code>{route.role}</code>
                         <span>
                           {route.modelKey}
-                          {route.effort ? ` · effort ${route.effort}` : ''}
+                          {route.effort ? t(" · effort {0}", [route.effort]) : ''}
                         </span>
                       </div>
                     ))}
@@ -845,7 +845,7 @@ export function SettingsDrawer({
 
             {tab === 'skills' && (
               <>
-                <h3 id="set-skills">Skill</h3>
+                <h3 id="set-skills">{t("Skill")}</h3>
                 <GuideBox title={t("Che cos’è una skill e come si crea")} glyph="✦">
                   <p>
                     {t("Una skill è una piccola procedura riutilizzabile, come una ricetta: per esempio «come preparare un preventivo» o «come controllare che una pagina funzioni». Charlie legge solo il nome e la descrizione; apre il testo intero solo quando gli serve, quindi non è mai un peso.")}</p>
@@ -903,7 +903,7 @@ export function SettingsDrawer({
                     onClick={() => void installSkill()}
                     disabled={skillBusy || !skillUrl.trim()}
                   >
-                    {skillBusy ? 'Installo…' : t("Installa")}
+                    {skillBusy ? t("Installo…") : t("Installa")}
                   </button>
                 </div>
                 <div className="setup-actions">
@@ -928,35 +928,40 @@ export function SettingsDrawer({
                 <p className="muted small">
                   {t('Scegli la lingua dell’interfaccia e delle risposte di Charlie. L’inglese è il predefinito; puoi cambiarla quando vuoi.')}
                 </p>
-                <div className="tw-scope-switch" role="group" aria-label={t('Lingua')}>
-                  {LANGUAGES.map((entry) => (
-                    <button
-                      key={entry.value}
-                      type="button"
-                      className={language === entry.value ? 'active' : ''}
-                      aria-pressed={language === entry.value}
-                      onClick={() => {
-                        if (entry.value === language) return
-                        sessionStorage.setItem('charliecode.reopen', 'settings')
-                        void onChangeLanguage(entry.value)
-                      }}
-                    >
-                      {entry.label}
-                    </button>
-                  ))}
+                <div className="language-picker">
+                  <label className="language-picker-label" htmlFor="settings-language">
+                    {t("Lingua dell’interfaccia")}
+                  </label>
+                  <select
+                    id="settings-language"
+                    className="select language-select"
+                    value={language}
+                    onChange={(event) => {
+                      const next = event.target.value as Language
+                      if (next === language) return
+                      sessionStorage.setItem('charliecode.reopen', 'settings')
+                      void onChangeLanguage(next)
+                    }}
+                  >
+                    {LANGUAGES.map((entry) => (
+                      <option key={entry.value} value={entry.value}>
+                        {entry.label}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </>
             )}
 
             {tab === 'permissions' && (
               <>
-                <h3 id="set-permissions">Permessi automatici</h3>
+                <h3 id="set-permissions">{t("Permessi automatici")}</h3>
                 <p className="muted small">
                   {t("Tool e comandi che CharlieCode esegue senza chiedere. I tool di sola lettura partono già approvati; aggiungi un comando bash per approvare tutti i suoi figli, es.")}<code>git status</code>.
                 </p>
                 <div className="auto-approve">
                   <div className="auto-approve-group">
-                    <div className="auto-approve-label">Tool</div>
+                    <div className="auto-approve-label">{t("Tool")}</div>
                     <div className="auto-approve-chips">
                       {(autoApprove?.tools ?? []).map((tool) => (
                         <span key={tool} className="chip">
@@ -970,7 +975,7 @@ export function SettingsDrawer({
                         </span>
                       ))}
                       <input
-                        placeholder="es. write"
+                        placeholder={t("es. write")}
                         value={newToolDraft}
                         onChange={(event) => setNewToolDraft(event.target.value)}
                         onKeyDown={(event) => {
@@ -982,7 +987,7 @@ export function SettingsDrawer({
                     </div>
                   </div>
                   <div className="auto-approve-group">
-                    <div className="auto-approve-label">Comandi bash</div>
+                    <div className="auto-approve-label">{t("Comandi bash")}</div>
                     <div className="auto-approve-chips">
                       {(autoApprove?.commands ?? []).map((command) => (
                         <span key={command} className="chip">
@@ -996,7 +1001,7 @@ export function SettingsDrawer({
                         </span>
                       ))}
                       <input
-                        placeholder="es. git status"
+                        placeholder={t("es. git status")}
                         value={newCommandDraft}
                         onChange={(event) => setNewCommandDraft(event.target.value)}
                         onKeyDown={(event) => {
@@ -1015,7 +1020,7 @@ export function SettingsDrawer({
               <>
                 <h3 id="set-instructions">{t("Istruzioni del progetto")}</h3>
                 <p className="muted small">
-                  CharlieCode legge <code>AGENTS.md</code>, <code>CHARLIECODE.md</code> e{' '}
+                  {t("CharlieCode legge")}{' '}<code>AGENTS.md</code>, <code>CHARLIECODE.md</code> e{' '}
                   <code>CLAUDE.md</code> {t("dalla radice del progetto, più un")}{' '}<code>AGENTS.md</code>{' '}
                   {t("globale in")} <code>{info?.configDir ?? '~/.charliecode'}</code>.
                 </p>
@@ -1029,9 +1034,9 @@ export function SettingsDrawer({
             )}
 
             <div className="drawer-foot">
-              <span className="muted small">CharlieCode v{info?.version ?? '—'}</span>
+              <span className="muted small">{t("CharlieCode v")}{info?.version ?? '—'}</span>
               <button className="ghost" disabled={updateCheck === 'checking'} onClick={onCheckUpdates}>
-                {updateCheck === 'checking' ? 'Controllo…' : 'Controlla aggiornamenti'}
+                {updateCheck === 'checking' ? t("Controllo…") : t("Controlla aggiornamenti")}
               </button>
               {updateCheck === 'current' && <span className="muted small">{t("Sei aggiornato.")}</span>}
               {updateCheck === 'unknown' && (

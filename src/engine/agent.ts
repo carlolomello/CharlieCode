@@ -555,7 +555,7 @@ export async function runAgent(
                   summary: message,
                   ms: Date.now() - started
                 })
-                return { ok: false, text: `Subagente fallito: ${message}`, summary: message }
+                return { ok: false, text: tr("Subagente fallito: {0}", [message]), summary: message }
               }
             }
 
@@ -608,7 +608,7 @@ export async function runAgent(
                 summary: message,
                 ms: Date.now() - started
               })
-              return { ok: false, text: `Subagente fallito: ${message}`, summary: message }
+              return { ok: false, text: tr("Subagente fallito: {0}", [message]), summary: message }
             }
           }
 

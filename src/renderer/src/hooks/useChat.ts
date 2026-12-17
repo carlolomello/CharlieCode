@@ -50,7 +50,7 @@ const TEXT_EXTENSIONS = new Set([
 
 function attachmentKind(name: string, mime: string): 'image' | 'text' | undefined {
   if (/^image\/(png|jpe?g|webp|gif|bmp|avif)$/i.test(mime)) return 'image'
-  if (mime.startsWith('text/')) return 'text'
+  if (mime.startsWith("text/")) return 'text'
   const extension = name.split('.').pop()?.toLowerCase() ?? ''
   if (TEXT_EXTENSIONS.has(extension)) return 'text'
   return undefined
@@ -60,7 +60,7 @@ function readFileAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
     reader.onload = () => resolve(String(reader.result ?? ''))
-    reader.onerror = () => reject(reader.error ?? new Error('lettura fallita'))
+    reader.onerror = () => reject(reader.error ?? new Error(t("lettura fallita")))
     reader.readAsDataURL(file)
   })
 }
@@ -69,7 +69,7 @@ function readFileAsText(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
     reader.onload = () => resolve(String(reader.result ?? ''))
-    reader.onerror = () => reject(reader.error ?? new Error('lettura fallita'))
+    reader.onerror = () => reject(reader.error ?? new Error(t("lettura fallita")))
     reader.readAsText(file)
   })
 }
@@ -85,7 +85,7 @@ export function applyChatEvent(item: ChatItem, event: EngineEvent): ChatItem {
       return {
         ...item,
         modelKey: event.modelKey,
-        meta: event.fallbackFrom ? `fallback da ${event.fallbackFrom}` : item.meta
+        meta: event.fallbackFrom ? t("fallback da {0}", [event.fallbackFrom]) : item.meta
       }
     case 'delta':
       // Subagent text belongs to its own card, not to the main answer.
@@ -177,11 +177,11 @@ export function applyChatEvent(item: ChatItem, event: EngineEvent): ChatItem {
         pending: false,
         meta: [
           item.meta,
-          event.steps ? `${event.steps} step` : undefined,
-          event.toolCalls ? `${event.toolCalls} tool` : undefined,
-          `primo token ${event.ttftMs}ms`,
-          `totale ${event.ms}ms`,
-          event.usage?.outputTokens ? `${event.usage.outputTokens} token` : undefined,
+          event.steps ? t("{0} step", [event.steps]) : undefined,
+          event.toolCalls ? t("{0} tool", [event.toolCalls]) : undefined,
+          t("primo token {0}ms", [event.ttftMs]),
+          t("totale {0}ms", [event.ms]),
+          event.usage?.outputTokens ? t("{0} token", [event.usage.outputTokens]) : undefined,
           event.aborted ? 'interrotto' : undefined
         ]
           .filter(Boolean)
@@ -470,11 +470,11 @@ export function useChat(options: UseChatOptions) {
         continue
       }
       if (kind === 'image' && file.size > MAX_IMAGE_BYTES) {
-        setAttachError(`Immagine troppo grande: ${file.name} (max 6 MB).`)
+        setAttachError(t("Immagine troppo grande: {0} (max 6 MB).", [file.name]))
         continue
       }
       if (kind === 'text' && file.size > MAX_TEXT_BYTES) {
-        setAttachError(`Documento troppo grande: ${file.name} (max 200 KB).`)
+        setAttachError(t("Documento troppo grande: {0} (max 200 KB).", [file.name]))
         continue
       }
 
@@ -484,7 +484,7 @@ export function useChat(options: UseChatOptions) {
         accepted.push({
           localId: crypto.randomUUID(),
           name: file.name,
-          mime: mime || (kind === 'image' ? 'image/png' : 'text/plain'),
+          mime: mime || (kind === 'image' ? "image/png" : "text/plain"),
           kind,
           size: file.size,
           data
@@ -587,7 +587,7 @@ export function useChat(options: UseChatOptions) {
           setItems((previous) =>
             previous.map((item) =>
               item.id === assistantMessageId
-                ? { ...item, pending: false, error: result.error ?? 'avvio fallito' }
+                ? { ...item, pending: false, error: result.error ?? t("avvio fallito") }
                 : item
             )
           )

@@ -39,14 +39,14 @@ On Windows, SmartScreen may warn about an unsigned binary: *More info* → *Run 
 
 ### Updates
 
-The packaged app checks this repository when it opens. If the latest release has something newer than the build you are running, a dialog says which build is on the release page and offers **Aggiorna ora** / **Più tardi**. Yes downloads the installer for this machine and installs it: on macOS the dmg is mounted and the bundle swapped in place, on Windows the NSIS installer runs silently into the folder the app already uses. Either way the app relaunches itself; the download progress is a banner at the top of the window, and a failure there explains itself and links to the release page.
+The packaged app checks this repository when it opens. If the latest release has something newer than the build you are running, a dialog says which build is on the release page and offers **Update now** / **Later**. Yes downloads the installer for this machine and installs it: on macOS the dmg is mounted and the bundle swapped in place, on Windows the NSIS installer runs silently into the folder the app already uses. Either way the app relaunches itself; the download progress is a banner at the top of the window, and a failure there explains itself and links to the release page.
 
 | Detail | Behaviour |
 | --- | --- |
 | Asset | `-arm64.dmg` on Apple Silicon (Intel dmg as fallback), `.dmg` on Intel, `Setup.exe` on Windows. Nothing is offered elsewhere. |
 | "Newer" | Version first. Because a release tag's assets can be replaced, the same version still counts when the asset was uploaded after this build — the build time is stamped into the app at compile time, with a 15-minute margin so an app never offers to update to itself. |
-| "Più tardi" | Remembered in `~/.charliecode/updates.json` for that asset only; the next release asks again. The build that gets installed is remembered too, so it never offers itself. |
-| On request | **Controlla aggiornamenti** at the bottom of the settings drawer runs the same check on the spot, ignoring a previous "più tardi", and says whether you are up to date. |
+| "Later" | Remembered in `~/.charliecode/updates.json` for that asset only; the next release asks again. The build that gets installed is remembered too, so it never offers itself. |
+| On request | **Check for updates** at the bottom of the settings drawer runs the same check on the spot, ignoring a previous "later", and says whether you are up to date. |
 | What changed | The dialog carries a short excerpt of the release notes, so the question says what the new build brings before anything is downloaded. |
 | Integrity | The downloaded file is hashed and compared with the `sha256` digest GitHub keeps for the asset. A mismatch deletes it and stops before the installer runs. Old uploads without a digest only get the size check. |
 | Backup | The replaced bundle stays next to the app as `CharlieCode.app.old` until the next launch has loaded its window. If a build does not start, restore it by hand: `mv /Applications/CharlieCode.app.old /Applications/CharlieCode.app`. |
@@ -330,7 +330,7 @@ The system prompt carries only **name and description**; the body is read throug
 
 ## First run
 
-1. Launch CharlieCode and pick the interface language (English by default, Italiano). The setup screen offers to **install or launch FreeLLMAPI** if it is missing.
+1. Launch CharlieCode and pick the interface language (English by default, with ten more languages available). The setup screen offers to **install or launch FreeLLMAPI** if it is missing.
 2. Open the FreeLLMAPI dashboard and add **at least one free provider key** (Google AI Studio, Groq, Cerebras, OpenRouter…). Each is a free signup of a few minutes.
 3. Copy the **unified key** (`freellmapi-…`) from the dashboard header.
 4. Paste it in CharlieCode: **⚙ Settings → Models** → *FreeLLMAPI* → *Save*.
@@ -468,7 +468,7 @@ Rules worth knowing:
 | **Permissions** | Ask-first for destructive tools, with allow-always per tool and per command prefix. |
 | **Subagents** | Parallel, isolated, role-scoped, depth 2. |
 | **Teams** | Visual wizard for named agent teams: per-agent model, effort, skills, `.md` instructions and mascot. Global teams for every project, project teams for the open repository only. Create, edit and delete from the wizard or settings; select the active team from the topbar. |
-| **Settings** | Groups for connections, project, extensions, security and the app language (English by default, Italiano available). Team management lives under Project. |
+| **Settings** | Groups for connections, project, extensions, security and the app language (English by default, with ten more languages available: Italiano, Español, Français, Deutsch, Português, Nederlands, Polski, Русский, 日本語, 简体中文). Team management lives under Project. |
 | **Model picker** | Grouped by provider, `free ·` marks free models, one entry per router. CLI profiles appear in the same list, with their own model selector when the CLI exposes one. Each row has a `☆` star: starred models sit in a **Favorites** group at the top of the list, so a long catalog does not have to be searched every time. The backend you used last is restored at startup, and each CLI keeps its own model, so a restart does not leave you with nothing selected. |
 | **Effort** | Per model: `default` / `low` / `high` / `max`, forwarded as `reasoning_effort`. Non-reasoning models only offer `default`. |
 | **Attachments** | Drag, paste or **+ Attach**. Images go to vision models; documents are inlined as fenced blocks. |
@@ -532,7 +532,7 @@ Everything lives in `~/.charliecode/` (override with `CHARLIECODE_CONFIG_DIR`):
 
 | File | Contents |
 | --- | --- |
-| `config.json` | providers, capability overrides, default model, fallback chain, auto-approve, `language` (`en` or `it`) |
+| `config.json` | providers, capability overrides, default model, fallback chain, auto-approve, `language` (`en`, `it`, `es`, `fr`, `de`, `pt`, `nl`, `pl`, `ru`, `ja`, `zh`) |
 | `credentials.json` | API keys per provider (mode `600`) |
 | `clis/` | user-defined CLI profiles: command, argv, models, effort, output (no product presets) |
 | `skills/` | global skills, loaded on demand by the `skill` tool |

@@ -1,6 +1,7 @@
 import { BUILTIN_PLUGINS } from './plugins'
 import type { AgentSettings, CharlieCodeConfig, EffortLevel, Language, ModelOverride } from './types'
 import { tr } from './i18n'
+import { LANGUAGE_CODES, isLanguage } from '../shared/i18n'
 
 /**
  * The app's own configuration is part of the product surface: the agent may be
@@ -138,8 +139,8 @@ export function applyConfigPatch(
   }
 
   if (patch.language !== undefined) {
-    if (patch.language !== 'en' && patch.language !== 'it') {
-      throw new Error('language must be "en" or "it".')
+    if (!isLanguage(patch.language)) {
+      throw new Error(tr("La lingua deve essere una delle seguenti: {0}.", [LANGUAGE_CODES.join(', ')]))
     }
     const current = next.language ?? 'en'
     if (current !== patch.language) {
@@ -303,7 +304,7 @@ export function applyConfigPatch(
     for (const [id, state] of Object.entries(patch.plugins)) {
       if (!known.has(id as (typeof BUILTIN_PLUGINS)[number]['id'])) {
         throw new Error(
-          `Plugin sconosciuto: "${id}". Disponibili: ${[...known].join(', ')}.`
+          tr("Plugin sconosciuto: \"{0}\". Disponibili: {1}.", [id, [...known].join(', ')])
         )
       }
       if (!state || typeof state.enabled !== 'boolean') {

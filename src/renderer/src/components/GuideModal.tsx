@@ -46,12 +46,12 @@ const STEPS: {
   },
   {
     glyph: '◐',
-    title: t("4 · Piano o Build: decidere o fare"),
+    title: t("4 · Piano o Costruisci: decidere o fare"),
     what:
-      t("In alto trovi due pulsanti: «Piano» e «Build». Piano serve a pensare: Charlie esplora, legge e propone un piano, senza modificare niente. Build serve a fare: Charlie può scrivere file ed eseguire comandi, sempre chiedendoti il permesso per le azioni importanti."),
+      t("In alto trovi due pulsanti: «Piano» e «Costruisci». Piano serve a pensare: Charlie esplora, legge e propone un piano, senza modificare niente. Costruisci serve a fare: Charlie può scrivere file ed eseguire comandi, sempre chiedendoti il permesso per le azioni importanti."),
     how:
-      t("Se non sei sicuro, parti da Piano: leggi il piano e poi premi «Esegui il piano» (oppure passa a Build). Le modifiche ai file si vedono con «Modifiche», il contenuto del progetto con «Pannello». Puoi cambiare idea in qualsiasi momento."),
-    example: t("Esempio: in Piano chiedi «come organizzeresti la cartella?»; poi in Build «fallo» e approva le modifiche.")
+      t("Se non sei sicuro, parti da Piano: leggi il piano e poi premi «Esegui il piano» (oppure passa a Costruisci). Le modifiche ai file si vedono con «Modifiche», il contenuto del progetto con «Pannello». Puoi cambiare idea in qualsiasi momento."),
+    example: t("Esempio: in Piano chiedi «come organizzeresti la cartella?»; poi in Costruisci «fallo» e approva le modifiche.")
   },
   {
     glyph: '⬡',
@@ -82,7 +82,7 @@ const STEPS: {
   },
   {
     glyph: '⚙',
-    title: '8 · Impostazioni e aiuto',
+    title: t("8 · Impostazioni e aiuto"),
     what:
       t("Da «Impostazioni» (in basso a sinistra) gestisci tutto: modelli e chiavi, progetto, istruzioni, plugin, skill e permessi. Ogni sezione ha un’etichetta che dice a cosa serve, e il pulsante «Controlla aggiornamenti» aggiorna l’app."),
     how:
@@ -112,7 +112,7 @@ export function GuideModal({
         <header className="guide-modal-head">
           <div>
             <span className="tw-eyebrow">{t("Guida rapida")}</span>
-            <h2>CharlieCode spiegato semplice</h2>
+            <h2>{t("CharlieCode spiegato semplice")}</h2>
             <p className="muted small">
               {t("Otto passi per usare l’app partendo da zero. Non serve essere uno sviluppatore: leggi con calma, prova, e torna qui quando vuoi.")}</p>
             <div className="guide-status">
@@ -132,7 +132,7 @@ export function GuideModal({
         <div className="guide-modal-body">
           <GuideBox title={t("Come è fatta questa guida")} glyph="✧" tone="tip">
             <p>
-              Ogni scheda risponde a due domande: <strong>{t("a cosa serve")}</strong> e{' '}
+              {t("Ogni scheda risponde a due domande:")}{' '}<strong>{t("a cosa serve")}</strong> e{' '}
               <strong>{t("come si fa")}</strong>{t(". Le scritte in piccolo sotto sono esempi concreti: puoi copiarli e adattarli ai tuoi file. Tieni questa guida aperta in una finestra e prova nell’altra.")}</p>
           </GuideBox>
           <div className="guide-grid">

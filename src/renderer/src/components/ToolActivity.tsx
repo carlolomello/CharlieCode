@@ -47,13 +47,13 @@ const TOOL_ICONS: Record<string, string> = {
 function statusLabel(status: ToolLog['status']): string {
   switch (status) {
     case 'running':
-      return 'in corso'
+      return t("in corso")
     case 'ok':
       return 'ok'
     case 'error':
       return t("errore")
     case 'denied':
-      return 'negato'
+      return t("negato")
   }
 }
 
@@ -128,7 +128,7 @@ function SubagentCard({
           <button
             className="subagent-stop"
             title={t("Ferma questo subagente")}
-            aria-label={`Ferma ${run.name}`}
+            aria-label={t("Ferma {0}", [run.name])}
             onClick={() => onCancel(run.agentId)}
           >
             ■
@@ -138,7 +138,7 @@ function SubagentCard({
           <button
             className="subagent-retry"
             title={t("Riprova questo subagente: gli altri restano come sono")}
-            aria-label={`Riprova ${run.name}`}
+            aria-label={t("Riprova {0}", [run.name])}
             onClick={() => onRetry(run.agentId)}
           >
             ↻

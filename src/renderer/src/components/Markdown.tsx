@@ -1,4 +1,5 @@
 import { memo, useDeferredValue, useMemo, type ReactNode } from 'react'
+import { t } from '../i18n'
 
 /**
  * A small, dependency-free Markdown renderer.
@@ -271,8 +272,7 @@ function CodeBlock({ lang, text }: { lang?: string; text: string }): React.JSX.E
             void navigator.clipboard.writeText(text)
           }}
         >
-          copia
-        </button>
+          {t("copia")}</button>
       </div>
       <pre>
         <code>{text}</code>

@@ -378,7 +378,7 @@ export async function installUserPluginFromGit(
     })
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
-    throw new Error(`git clone fallito: ${message.split('\n')[0]}`)
+    throw new Error(tr("git clone fallito: {0}", [message.split('\n')[0]]))
   }
 
   const plugin = await readPluginDir(destination, target)

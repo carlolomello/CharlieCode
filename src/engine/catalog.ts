@@ -117,12 +117,12 @@ export interface ProviderModelsResult {
 const UNAVAILABLE_REASONS: Record<string, string> = {
   no_key: tr("nessuna key del provider"),
   no_models: tr("nessun modello abilitato"),
-  rate_limited: 'rate limit',
-  disabled: 'provider disabilitato'
+  rate_limited: tr("rate limit"),
+  disabled: tr("provider disabilitato")
 }
 
 function describeReason(reason: unknown): string {
-  if (typeof reason !== 'string') return 'motivo sconosciuto'
+  if (typeof reason !== 'string') return tr("motivo sconosciuto")
   return UNAVAILABLE_REASONS[reason] ?? reason.replace(/_/g, ' ')
 }
 
@@ -232,7 +232,7 @@ export async function fetchProviderModels(
     notice =
       tr("{0} modelli del router non sono utilizzabili ({1}). ", [unavailable.length, detail]) +
       tr("Apri la dashboard di {0} → Keys e aggiungi almeno una chiave gratuita ", [provider.label]) +
-      `(Google AI Studio, Groq, Cerebras, OpenRouter…).`
+      tr("(Google AI Studio, Groq, Cerebras, OpenRouter…).")
   }
 
   return { models, notice }

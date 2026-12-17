@@ -55,6 +55,7 @@ export { hasShellOperator, isPrivateAddress, isRiskyRegex, matchesApprovedComman
 import type { ResolvedPath } from './tool-paths'
 import { resolveWorkspacePath } from './tool-paths'
 import { tr } from './i18n'
+import { LANGUAGE_CODES } from '../shared/i18n'
 export type { ResolvedPath } from './tool-paths'
 export { resolveWorkspacePath } from './tool-paths'
 
@@ -979,7 +980,7 @@ export function buildTools(runtime: ToolRuntime) {
               .describe(tr("read = stato esatto; apply = salva un patch validato")),
             patch: z
               .object({
-                language: z.enum(['en', 'it']).optional(),
+                language: z.enum(LANGUAGE_CODES).optional(),
                 defaultModel: z
                   .string()
                   .nullable()
@@ -1382,7 +1383,7 @@ export async function fetchAsText(
       })
       if (response.status < 300 || response.status >= 400) break
       const location = response.headers.get('location')
-      if (!location) throw new Error(`Redirect senza Location da ${current.hostname}.`)
+      if (!location) throw new Error(tr("Redirect senza Location da {0}.", [current.hostname]))
       const next = new URL(location, current)
       if (next.protocol !== 'http:' && next.protocol !== 'https:') {
         throw new Error(tr("Redirect verso un protocollo non ammesso."))

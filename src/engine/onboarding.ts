@@ -29,12 +29,12 @@ const MAX_AGENTS_CHARS = 32_000
 
 const KINDS: { id: string; label: string; hint: string }[] = [
   { id: 'web', label: 'Web app', hint: tr("frontend, componenti, stato") },
-  { id: 'api', label: 'API / backend', hint: 'endpoint, database, servizi' },
-  { id: 'cli', label: 'CLI / tool', hint: 'comandi, argomenti, output' },
+  { id: 'api', label: 'API / backend', hint: tr("endpoint, database, servizi") },
+  { id: 'cli', label: 'CLI / tool', hint: tr("comandi, argomenti, output") },
   { id: 'library', label: 'Libreria', hint: tr("API pubblica, compatibilità") },
-  { id: 'data', label: 'Data / ML', hint: 'dataset, training, notebook' },
-  { id: 'mobile', label: 'Mobile', hint: 'iOS, Android, schermate' },
-  { id: 'other', label: 'Altro', hint: 'descrivilo tu' }
+  { id: 'data', label: 'Data / ML', hint: tr("dataset, training, notebook") },
+  { id: 'mobile', label: 'Mobile', hint: tr("iOS, Android, schermate") },
+  { id: 'other', label: tr("Altro"), hint: tr("descrivilo tu") }
 ]
 
 function markerPath(workspace: string): string {
@@ -105,15 +105,15 @@ export function draftAgentsMd(scan: ProjectScan, answers: OnboardingAnswers): st
 
   const lines: string[] = [`# ${name}`, '']
   if (summary) lines.push(summary, '')
-  if (kinds.length > 0) lines.push(`Tipo: ${kinds.join(', ')}.`, '')
+  if (kinds.length > 0) lines.push(tr("Tipo: {0}.", [kinds.join(', ')]), '')
 
-  lines.push('## Stack', '')
-  if (scan.languages.length > 0) lines.push(`- Linguaggi: ${scan.languages.join(', ')}`)
-  if (scan.packageManager) lines.push(`- Package manager: ${scan.packageManager}`)
+  lines.push(tr("## Stack"), '')
+  if (scan.languages.length > 0) lines.push(tr("- Linguaggi: {0}", [scan.languages.join(', ')]))
+  if (scan.packageManager) lines.push(tr("- Package manager: {0}", [scan.packageManager]))
   if (scan.isGit) lines.push(tr("- Repository git: sì"))
   lines.push('')
 
-  lines.push('## Comandi', '')
+  lines.push(tr("## Comandi"), '')
   if (scan.commands.length > 0) {
     for (const command of scan.commands) lines.push(`- \`${command}\``)
   } else {
@@ -121,7 +121,7 @@ export function draftAgentsMd(scan: ProjectScan, answers: OnboardingAnswers): st
   }
   lines.push('')
 
-  lines.push('## Regole', '')
+  lines.push(tr("## Regole"), '')
   lines.push(tr("- Prima di modificare un file, leggilo."))
   lines.push(tr("- Dopo una modifica, verifica con il comando più stretto disponibile."))
   if (scan.commands.some((command) => command.includes('test'))) {

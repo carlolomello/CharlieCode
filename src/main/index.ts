@@ -31,7 +31,7 @@ import { registerWorkspaceIpc } from './ipc/workspace'
 import { notifyConfigChanged, notifyModelsChanged } from './events'
 import { checkForUpdates, cleanupPreviousBundles } from './updater'
 import { appMenuTemplate, REPOSITORY_URL } from './menu'
-import { translate } from '../shared/i18n'
+import { normalizeLanguage, translate } from '../shared/i18n'
 import { presenceSink, TurnPresence } from './presence'
 import {
   deleteSession,
@@ -282,7 +282,7 @@ function registerIpc(): void {
       const { config } = await loadConfig(platform)
       const next: CharlieCodeConfig = {
         ...config,
-        language: language === 'it' ? 'it' : 'en'
+        language: normalizeLanguage(language)
       }
       await saveConfig(platform, next)
       setEngineLanguage(next.language)

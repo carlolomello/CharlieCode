@@ -281,7 +281,7 @@ export function planPrompt(input: {
     tr("- \"instructions\" deve essere autosufficiente: cosa creare o cambiare, nomi esatti, cosa riportare;"),
     tr("- non pianificare deploy, validate, publish, push o migrate: li esegue il turno finale."),
     input.context ? tr("\nRegole del progetto:\n{0}", [input.context]) : '',
-    `\nRichiesta da pianificare:\n${input.prompt}`
+    tr("\nRichiesta da pianificare:\n{0}", [input.prompt])
   ]
     .filter(Boolean)
     .join('\n')
@@ -342,7 +342,7 @@ export function integrationPrompt(input: {
     '',
     reports,
     '',
-    `Richiesta originale:\n${input.prompt}`,
+    tr("Richiesta originale:\n{0}", [input.prompt]),
     '',
     tr("Ora chiudi tu il turno:"),
     tr("- leggi i file toccati e verifica che il risultato sia coerente e completo;"),

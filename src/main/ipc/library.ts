@@ -98,7 +98,7 @@ export function registerLibraryIpc(): void {
       ...user.map((plugin) => ({
         id: plugin.key,
         name: plugin.name,
-        tagline: plugin.source === 'project' ? tr("Plugin del progetto") : 'Plugin globale',
+        tagline: plugin.source === 'project' ? tr("Plugin del progetto") : tr("Plugin globale"),
         description: plugin.description || tr("Nessuna descrizione."),
         tools: plugin.commands.map((command) => pluginToolName(plugin.id, command.id)),
         enabled: config.plugins?.[plugin.key]?.enabled === true,

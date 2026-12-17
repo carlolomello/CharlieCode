@@ -5188,3 +5188,28 @@ select:focus,
   line-height: 1.5;
   color: var(--text-muted);
 }
+
+
+/* language picklist --------------------------------------------------------- */
+.language-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.language-picker-label {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.language-select {
+  min-width: 200px;
+  cursor: pointer;
+}
+
+.wizard-head-side .language-select {
+  min-width: 150px;
+}

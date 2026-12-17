@@ -121,7 +121,7 @@ const MAX_TEAMS = 20
 
 export const EMPTY_ROUTING: RoutingConfig = { enabled: false, roles: {}, agents: [], teams: [] }
 
-export const ROUTING_TEMPLATE = tr("# Routing e squadra dei subagenti di CharlieCode.\n# Senza questo file, ogni subagente usa il modello principale (o la CLI worker).\n# Il modello può essere un modello nativo (\"provider::model\") o una CLI\n# (\"cli:<profilo>\" oppure \"cli:<profilo>::<modello>\").\nenabled: false\n\nroles:\n  explorer:\n    # Modello economico per cercare nel codice.\n    # model: provider::model\n    # effort: low\n  reviewer:\n    # model: provider::model\n  implementer:\n    # model: provider::model\n    # effort: high\n\n# Squadra personalizzata: aggiungila con il wizard \"Costruisci squadra\".\n# agents:\n#   - id: analista\n#     name: Analista\n#     role: reviewer\n#     model: provider::model\n#     effort: low\n#     skills: [code-review]\n#     instructions: agents/analista.md\n#     mascot:\n#       skin: skin3\n#       hairStyle: bun\n#       shirt: shirt3\n#       accessory: bindi\n")
+export const ROUTING_TEMPLATE = ("# Routing e squadra dei subagenti di CharlieCode.\n# Senza questo file, ogni subagente usa il modello principale (o la CLI worker).\n# Il modello può essere un modello nativo (\"provider::model\") o una CLI\n# (\"cli:<profilo>\" oppure \"cli:<profilo>::<modello>\").\nenabled: false\n\nroles:\n  explorer:\n    # Modello economico per cercare nel codice.\n    # model: provider::model\n    # effort: low\n  reviewer:\n    # model: provider::model\n  implementer:\n    # model: provider::model\n    # effort: high\n\n# Squadra personalizzata: aggiungila con il wizard \"Costruisci squadra\".\n# agents:\n#   - id: analista\n#     name: Analista\n#     role: reviewer\n#     model: provider::model\n#     effort: low\n#     skills: [code-review]\n#     instructions: agents/analista.md\n#     mascot:\n#       skin: skin3\n#       hairStyle: bun\n#       shirt: shirt3\n#       accessory: bindi\n")
 
 function routingPath(workspace: string | undefined, home: string): string {
   if (workspace) return join(workspace, ROUTING_DIR, ROUTING_FILE)
@@ -444,7 +444,7 @@ export function parseRouting(
   } else if (rawRoles) {
     for (const [name, value] of Object.entries(rawRoles as Record<string, unknown>)) {
       if (!SUBAGENT_ROLES.includes(name as SubagentRole)) {
-        problems.push(`Ruolo sconosciuto: "${name}".`)
+        problems.push(tr("Ruolo sconosciuto: \"{0}\".", [name]))
         continue
       }
       if (!value || typeof value !== 'object') {
@@ -528,7 +528,7 @@ export async function ensureRoutingFile(
   const path = routingPath(workspace, home)
   if (existsSync(path)) return path
   await mkdir(dirname(path), { recursive: true })
-  await writeFile(path, ROUTING_TEMPLATE, 'utf8')
+  await writeFile(path, tr(ROUTING_TEMPLATE), 'utf8')
   return path
 }
 

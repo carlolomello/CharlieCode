@@ -23,9 +23,9 @@ import type {
 type Tab = 'preview' | 'code' | 'browser'
 
 const TABS: { id: Tab; label: string }[] = [
-  { id: 'preview', label: 'Anteprima' },
-  { id: 'code', label: 'Codice' },
-  { id: 'browser', label: 'Browser' }
+  { id: 'preview', label: t("Anteprima") },
+  { id: 'code', label: t("Codice") },
+  { id: 'browser', label: t("Browser") }
 ]
 
 const TAB_KEY = 'charliecode.workbench.tab'
@@ -91,9 +91,9 @@ export function WorkbenchPanel({
   }, [tab])
 
   return (
-    <aside className="workbench" aria-label="Anteprima, codice e browser">
+    <aside className="workbench" aria-label={t("Anteprima, codice e browser")}>
       <header className="workbench-head">
-        <div className="workbench-tabs" role="tablist" aria-label="Pannello">
+        <div className="workbench-tabs" role="tablist" aria-label={t("Pannello")}>
           {TABS.map((entry) => (
             <button
               key={entry.id}
@@ -181,9 +181,7 @@ function PreviewTab({ workspace }: { workspace: string }): React.JSX.Element {
 
       {scripts.length > 0 && (
         <p className="muted small workbench-hint">
-          {t("Il progetto parte con")}{' '}{scripts.map((script) => `pnpm ${script}`).join(' · ')}: avvialo nel
-          terminale, poi ricarica.
-        </p>
+          {t("Il progetto parte con")}{' '}{scripts.map((script) => `pnpm ${script}`).join(' · ')}{t(": avvialo nel terminale, poi ricarica.")}</p>
       )}
 
       {url ? (
@@ -243,7 +241,7 @@ function BrowserTab({ workspace }: { workspace: string }): React.JSX.Element {
           className="ghost small"
           onClick={() => setHistory((previous) => previous.slice(0, -1))}
           disabled={history.length < 2}
-          title="Indietro"
+          title={t("Indietro")}
         >
           ‹
         </button>
@@ -251,7 +249,7 @@ function BrowserTab({ workspace }: { workspace: string }): React.JSX.Element {
           className="ghost small"
           onClick={() => setFrameKey((key) => key + 1)}
           disabled={!current}
-          title="Ricarica"
+          title={t("Ricarica")}
         >
           ↻
         </button>
@@ -269,7 +267,7 @@ function BrowserTab({ workspace }: { workspace: string }): React.JSX.Element {
           key={`${current}-${frameKey}`}
           className="workbench-frame"
           src={current}
-          title="Browser"
+          title={t("Browser")}
           sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
         />
       ) : (
@@ -366,7 +364,7 @@ function CodeTab({ workspace }: { workspace: string }): React.JSX.Element {
               ↻
             </button>
           </div>
-          {loading ? <p className="muted small">carico…</p> : rows}
+          {loading ? <p className="muted small">{t("carico…")}</p> : rows}
         </div>
 
         <div className="code-view">
@@ -377,7 +375,7 @@ function CodeTab({ workspace }: { workspace: string }): React.JSX.Element {
                   {file.path}
                 </span>
                 <span className="muted small">
-                  {file.binary ? 'binario' : `${formatBytes(file.size)}${file.truncated ? ' · primi 200 kB' : ''}`}
+                  {file.binary ? t("binario") : `${formatBytes(file.size)}${file.truncated ? t(" · primi 200 kB") : ''}`}
                 </span>
               </div>
               {file.binary ? (

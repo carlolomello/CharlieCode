@@ -48,10 +48,10 @@ import {
 } from './selection'
 
 const EFFORT_LABEL: Record<EffortLevel, string> = {
-  none: 'predefinito',
-  low: 'basso',
-  high: 'alto',
-  max: 'massimo'
+  none: t("predefinito"),
+  low: t("basso"),
+  high: t("alto"),
+  max: t("massimo")
 }
 
 function shortKey(key: string): string {
@@ -456,7 +456,7 @@ export default function App() {
   // excluded: it requires an explicit decision.
   useEffect(() => {
     const onKey = (event: globalThis.KeyboardEvent): void => {
-      if (event.key !== 'Escape' || permission) return
+      if (event.key !== "Escape" || permission) return
       if (teamPreview) {
         setTeamPreview(false)
         return
@@ -743,7 +743,7 @@ export default function App() {
   )
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>): void => {
-    if (event.key === 'Enter' && !event.shiftKey) {
+    if (event.key === "Enter" && !event.shiftKey) {
       event.preventDefault()
       void send()
     }
@@ -874,7 +874,7 @@ export default function App() {
             >
               {effortOptions.map((level) => (
                 <option key={level} value={level}>
-                  ragionamento: {EFFORT_LABEL[level]}
+                  {t("ragionamento:")}{' '}{EFFORT_LABEL[level]}
                 </option>
               ))}
             </select>
@@ -921,14 +921,13 @@ export default function App() {
                 onClick={() => setMode('plan')}
                 title={t("Sola lettura: esplora e propone un piano, senza modificare file")}
               >
-                Piano
-              </button>
+                {t("Piano")}</button>
               <button
                 className={`mode-option ${mode === 'build' ? 'active' : ''}`}
                 onClick={() => setMode('build')}
                 title={t("L'agente può scrivere file ed eseguire comandi")}
               >
-                Build
+                {t("Costruisci")}
               </button>
             </div>
 
@@ -943,8 +942,7 @@ export default function App() {
                 title={t("Anteprima, codice e browser, accanto alla chat")}
                 aria-pressed={workbenchOpen}
               >
-                ◫ Pannello
-              </button>
+                {t("◫ Pannello")}</button>
             )}
             {workspace && (
               <button
@@ -955,8 +953,7 @@ export default function App() {
                 }}
                 title={t("Cosa è cambiato nel progetto (git)")}
               >
-                Modifiche
-                {changesCount > 0 && <span className="changes-count">{changesCount}</span>}
+                {t("Modifiche")}{' '}{changesCount > 0 && <span className="changes-count">{changesCount}</span>}
               </button>
             )}
             {workspace && (
@@ -1095,11 +1092,11 @@ export default function App() {
                 <article>
                   <span className="welcome-step-num">2</span>
                   <strong>{t("Scrivi cosa vuoi fare")}</strong>
-                  <p>{t("Parla come faresti con una persona. In alto tieni «Piano» per farti proporre un piano, «Build» per farlo davvero.")}</p>
+                  <p>{t("Parla come faresti con una persona. In alto tieni «Piano» per farti proporre un piano, «Costruisci» per farlo davvero.")}</p>
                 </article>
                 <article>
                   <span className="welcome-step-num">3</span>
-                  <strong>Approva o chiedi aiuto</strong>
+                  <strong>{t("Approva o chiedi aiuto")}</strong>
                   <p>{t("Charlie chiede il permesso prima di toccare qualcosa. Se ti perdi, apri la Guida rapida.")}</p>
                 </article>
               </div>
@@ -1143,10 +1140,9 @@ export default function App() {
                         className="handoff-chip"
                         title={t("Hai cambiato backend: la conversazione e il progetto sono gli stessi")}
                       >
-                        ↪ contesto condiviso
-                      </span>
+                        {t("↪ contesto condiviso")}</span>
                     )}
-                    {item.pending && <span className="pulse">sta scrivendo</span>}
+                    {item.pending && <span className="pulse">{t("sta scrivendo")}</span>}
                   </div>
                   {(item.attachments?.length ?? 0) > 0 && (
                     <div className="message-attachments">
@@ -1203,7 +1199,7 @@ export default function App() {
                           }}
                         >
                           {t("▶ Esegui il piano")}</button>
-                        <span className="muted small">{t("passa in Build e applica le modifiche")}</span>
+                        <span className="muted small">{t("passa in Costruisci e applica le modifiche")}</span>
                       </div>
                     )}
                   {item.error && <div className="message-error">{item.error}</div>}
@@ -1237,13 +1233,13 @@ export default function App() {
                 <div className="working-text">
                   <strong>
                     {runningSubagents.length > 0
-                      ? `Charlie supervisiona ${runningSubagents.length} subagent${runningSubagents.length === 1 ? 'e' : 'i'}`
-                      : 'Charlie sta lavorando'}
+                      ? t("Charlie supervisiona {0} subagent{1}", [runningSubagents.length, runningSubagents.length === 1 ? 'e' : 'i'])
+                      : t("Charlie sta lavorando")}
                   </strong>
                   <span>
                     {runningSubagents.length > 0
                       ? runningSubagents.map((run) => run.name).join(' · ')
-                      : 'strumenti, diff e subagenti in corso…'}
+                      : t("strumenti, diff e subagenti in corso…")}
                   </span>
                 </div>
               </div>
@@ -1269,7 +1265,7 @@ export default function App() {
         <footer
           className={`composer ${dragging ? 'dragging' : ''}`}
           onDragOver={(event) => {
-            if (!event.dataTransfer.types.includes('Files')) return
+            if (!event.dataTransfer.types.includes("Files")) return
             event.preventDefault()
             setDragging(true)
           }}
@@ -1337,8 +1333,8 @@ export default function App() {
                   className={`ctx-badge ${context.compacted ? 'compacted' : ''}`}
                   title={t("Il prossimo turno invia {0} token su un budget di {1}. Contesto salvato: {2} token in {3} messaggi.", [context.tokens, context.budget, context.totalTokens, context.messages])}
                 >
-                  contesto {formatTokens(context.tokens)} / {formatTokens(context.budget)}
-                  {context.compacted ? ` · da ${formatTokens(context.totalTokens)}` : ''}
+                  {t("contesto")}{' '}{formatTokens(context.tokens)} / {formatTokens(context.budget)}
+                  {context.compacted ? t(" · da {0}", [formatTokens(context.totalTokens)]) : ''}
                 </span>
               )}
               {context?.compacted && (
@@ -1348,7 +1344,7 @@ export default function App() {
                   disabled={contextBusy}
                   title={t("Sostituisce il contesto salvato con un riepilogo dei turni più vecchi. La chat e i file restano completi.")}
                 >
-                  {contextBusy ? 'Compatto…' : 'Compatta'}
+                  {contextBusy ? t("Compatto…") : t("Compatta")}
                 </button>
               )}
               {contextNotice && <span className="ctx-notice">{contextNotice}</span>}
@@ -1367,22 +1363,19 @@ export default function App() {
             />
             <button
               className="ghost attach-button"
-              title="Allega immagini o documenti"
+              title={t("Allega immagini o documenti")}
               onClick={() => fileInputRef.current?.click()}
               disabled={!modelKey || loadingSession}
             >
-              + Allega
-            </button>
+              {t("+ Allega")}</button>
             <span className="muted small">
               {selectedModel
-                ? `${selectedModel.caps.tools ? 'strumenti' : 'senza strumenti'} · ${
-                    selectedModel.caps.vision ? 'immagini' : t("solo testo")
-                  } · ${Math.round(selectedModel.caps.contextWindow / 1024)}k contesto`
+                ? t("{0} · {1} · {2}k contesto", [selectedModel.caps.tools ? t("strumenti") : t("senza strumenti"), selectedModel.caps.vision ? t("immagini") : t("solo testo"), Math.round(selectedModel.caps.contextWindow / 1024)])
                 : t("nessun modello")}
             </span>
             {streamingId ? (
               <button className="danger" onClick={() => void stop()}>
-                Stop
+                {t("Ferma")}
               </button>
             ) : (
               <button
@@ -1390,8 +1383,7 @@ export default function App() {
                 onClick={() => void send()}
                 disabled={(!input.trim() && attachments.length === 0) || !modelKey}
               >
-                Invia
-              </button>
+                {t("Invia")}</button>
             )}
           </div>
         </footer>

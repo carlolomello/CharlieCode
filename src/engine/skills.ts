@@ -213,7 +213,7 @@ export async function installSkillFromGit(
     })
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
-    throw new Error(`git clone fallito: ${message.split('\n')[0]}`)
+    throw new Error(tr("git clone fallito: {0}", [message.split('\n')[0]]))
   }
 
   const installed = await readSkillsIn(destination, target === 'project' ? 'project' : 'global')

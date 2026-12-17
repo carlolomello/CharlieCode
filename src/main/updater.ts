@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { app, BrowserWindow, dialog, net, shell } from 'electron'
 import type { UpdateCheckResult, UpdateStatus } from '../shared/ipc'
-import { translate, type Language } from '../shared/i18n'
+import { localeFor, normalizeLanguage, translate, type Language } from '../shared/i18n'
 import {
   decideUpdate,
   parseRelease,
@@ -70,8 +70,9 @@ function buildTime(): string {
 
 function formatDate(value: string, language: Language = 'en'): string {
   const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return language === 'it' ? 'data sconosciuta' : 'unknown date'
-  return date.toLocaleString(language === 'it' ? 'it-IT' : 'en-US', {
+  const lang = normalizeLanguage(language)
+  if (Number.isNaN(date.getTime())) return translate(lang, 'data sconosciuta')
+  return date.toLocaleString(localeFor(lang), {
     dateStyle: 'medium',
     timeStyle: 'short'
   })
@@ -155,11 +156,12 @@ async function exists(path: string): Promise<boolean> {
 async function download(
   asset: ReleaseAsset,
   target: string,
-  onProgress: (received: number, total: number) => void
+  onProgress: (received: number, total: number) => void,
+  language: Language = 'en'
 ): Promise<void> {
   const response = await net.fetch(asset.url, { headers: { 'User-Agent': 'CharlieCode' } })
   if (!response.ok || !response.body) {
-    throw new Error(`Download failed (HTTP ${response.status}).`)
+    throw new Error(translate(language, 'Download fallito (HTTP {0}).', [response.status]))
   }
 
   const header = Number(response.headers.get('content-length') ?? '')
@@ -194,10 +196,10 @@ async function download(
   // A truncated download must never reach the installer.
   if (asset.size > 0 && received < asset.size) {
     await rm(target, { force: true }).catch(() => undefined)
-    throw new Error('The download stopped before the end of the file.')
+    throw new Error(translate(language, 'Il download si è interrotto prima della fine del file.'))
   }
   onProgress(received, total || received)
-  await verifyDigest(target, asset)
+  await verifyDigest(target, asset, language)
 }
 
 /**
@@ -205,7 +207,7 @@ async function download(
  * uploaded. Older uploads carry no digest, and then there is nothing to check:
  * the size check above still catches a truncated download.
  */
-async function verifyDigest(file: string, asset: ReleaseAsset): Promise<void> {
+async function verifyDigest(file: string, asset: ReleaseAsset, language: Language = 'en'): Promise<void> {
   const expected = sha256FromDigest(asset.digest)
   if (!expected) return
 
@@ -214,7 +216,7 @@ async function verifyDigest(file: string, asset: ReleaseAsset): Promise<void> {
   if (hash.digest('hex') === expected) return
 
   await rm(file, { force: true }).catch(() => undefined)
-  throw new Error('The downloaded file does not match the published checksum.')
+  throw new Error(translate(language, 'Il file scaricato non corrisponde al checksum pubblicato.'))
 }
 
 /** `/Applications/CharlieCode.app`, from the running executable. */
@@ -230,9 +232,14 @@ function appBundlePath(): string | undefined {
  * to the old one and moved into place, so a failure can put the old one back
  * instead of leaving the machine without an app.
  */
-async function installMac(dmg: string, markInstalled: () => Promise<void>): Promise<void> {
+async function installMac(
+  dmg: string,
+  markInstalled: () => Promise<void>,
+  language: Language = 'en'
+): Promise<void> {
+  const lt = (text: string, vars?: unknown[]): string => translate(language, text, vars)
   const target = appBundlePath()
-  if (!target) throw new Error('Cannot find where the app is installed.')
+  if (!target) throw new Error(lt('Non riesco a trovare dove è installata l’app.'))
 
   const mount = join(tmpdir(), `charliecode-dmg-${Date.now()}`)
   await mkdir(mount, { recursive: true })
@@ -243,7 +250,7 @@ async function installMac(dmg: string, markInstalled: () => Promise<void>): Prom
 
     const entries = await readdir(mount)
     const bundle = entries.find((entry) => entry.endsWith('.app'))
-    if (!bundle) throw new Error('The dmg does not contain CharlieCode.app.')
+    if (!bundle) throw new Error(lt('Il dmg non contiene CharlieCode.app.'))
 
     const staging = `${target}.update`
     const previous = `${target}.old`
@@ -257,7 +264,7 @@ async function installMac(dmg: string, markInstalled: () => Promise<void>): Prom
     // swap: `mv` into an existing folder would nest the app inside it.
     await removeTree(previous)
     if (await exists(previous)) {
-      throw new Error(`Non riesco a liberare ${previous}: rimuovilo e riprova.`)
+      throw new Error(lt('Non riesco a liberare {0}: rimuovilo e riprova.', [previous]))
     }
     await run('mv', [target, previous])
     try {
@@ -282,7 +289,8 @@ async function installMac(dmg: string, markInstalled: () => Promise<void>): Prom
 /** Runs the NSIS installer silently, into the folder the app already uses. */
 async function installWindows(
   installer: string,
-  markInstalled: () => Promise<void>
+  markInstalled: () => Promise<void>,
+  _language: Language = 'en'
 ): Promise<void> {
   const directory = dirname(app.getPath('exe'))
   // The installer is already on disk and silent; recording it here keeps the
@@ -301,17 +309,18 @@ async function installWindows(
 async function install(
   downloaded: string,
   asset: ReleaseAsset,
-  markInstalled: () => Promise<void>
+  markInstalled: () => Promise<void>,
+  language: Language = 'en'
 ): Promise<void> {
   if (process.platform === 'darwin' && /\.dmg$/i.test(asset.name)) {
-    await installMac(downloaded, markInstalled)
+    await installMac(downloaded, markInstalled, language)
     return
   }
   if (process.platform === 'win32' && /\.exe$/i.test(asset.name)) {
-    await installWindows(downloaded, markInstalled)
+    await installWindows(downloaded, markInstalled, language)
     return
   }
-  throw new Error(`Nessun programma di installazione per ${asset.name}.`)
+  throw new Error(translate(language, 'Nessun programma di installazione per {0}.', [asset.name]))
 }
 
 function releaseLink(url: string | undefined): string | undefined {
@@ -419,9 +428,14 @@ export async function checkForUpdates(
   })
 
   try {
-    await download(candidate.asset, target, (received, total) => {
-      context.send({ state: 'downloading', version: candidate.version, received, total })
-    })
+    await download(
+      candidate.asset,
+      target,
+      (received, total) => {
+        context.send({ state: 'downloading', version: candidate.version, received, total })
+      },
+      context.language ?? 'en'
+    )
     context.send({ state: 'installing', version: candidate.version })
     // Recorded before the relaunch, so the build that starts does not offer
     // the installer it was just made from.
@@ -432,7 +446,7 @@ export async function checkForUpdates(
         installedAssetId: candidate.asset.id
       })
     }
-    await install(target, candidate.asset, markInstalled)
+    await install(target, candidate.asset, markInstalled, context.language ?? 'en')
     // Unreachable in practice: both installers end the app. The type needs it.
     return { state: 'offered', version: candidate.version }
   } catch (error) {

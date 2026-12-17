@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { t } from '../i18n'
 
 /**
  * The reasoning a CLI streamed before its answer.
@@ -30,7 +31,7 @@ export function ThinkingBlock({
     <div className={`thinking ${live ? 'live' : 'done'}`}>
       <button className="thinking-head" onClick={() => setOpen((value) => !value)}>
         <span className="thinking-caret">{open ? '▾' : '▸'}</span>
-        <span className="thinking-title">Ragionamento</span>
+        <span className="thinking-title">{t("Ragionamento")}</span>
         {live && <span className="thinking-pulse" />}
       </button>
       {open && <div className="thinking-body">{trimmed}</div>}
