@@ -1,3 +1,11 @@
+## Changes in 0.5.0
+
+- **Lavoro remoto:** nuovo collegamento tra app desktop e PWA mobile tramite relay Cloudflare. In **Impostazioni → Lavoro remoto** attivi la connessione, scegli i progetti visibili dal telefono e generi un codice monouso di 6 cifre. Il desktop apre solo una connessione in uscita: nessuna porta aperta e nessun tunnel da installare.
+- **PWA mobile:** apri `https://charliecode-remote.carlo-lomello.workers.dev/app/`, inserisci il codice e segui le chat in streaming, interrompi un turno e rispondi alle richieste di permesso. Il desktop resta l’unico posto dove girano modelli, chiavi API e codice; chat e diff non vengono salvati nel database.
+- **Sicurezza remota:** sola lettura e piano di default. Per scrivere o eseguire comandi serve l’interruttore «Consenti modifiche da remoto» sul desktop; dalla PWA puoi solo consentire una volta o negare, e «Consenti sempre» resta sul computer. I telefoni collegati si revocano dalle impostazioni.
+- **Messaggi CLI prima della risposta:** le righe di attività, i tool e i subagenti ora compaiono sopra la risposta finale, non più a cascata sotto. La risposta resta l’ultimo blocco del messaggio e mantiene il focus.
+- **Sito vetrina:** pubblicata la pagina di presentazione su Cloudflare con funzionalità, download e sezione lavoro remoto.
+
 ## Changes in 0.4.3
 
 - **No 10-minute cutoff on long reasoning:** external CLI workers no longer have a default 600-second timeout. A model that reasons for more than 10 minutes is no longer killed mid-work. If you want a limit, set **Timeout (seconds)** in the CLI profile; leave it empty for no limit.

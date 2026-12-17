@@ -1196,15 +1196,6 @@ export default function App() {
                       ))}
                     </div>
                   )}
-                  {item.role === 'assistant' && item.content ? (
-                    <div className="message-body assistant">
-                      <Markdown text={item.content} />
-                    </div>
-                  ) : (
-                    <div className="message-body">
-                      {item.content || (item.pending || (item.attachments?.length ?? 0) > 0 ? '' : '—')}
-                    </div>
-                  )}
                   {item.role === 'assistant' && (
                     <ToolActivity
                       logs={item.tools ?? []}
@@ -1220,6 +1211,15 @@ export default function App() {
                   )}
                   {item.role === 'assistant' && (item.thinking ?? '').trim().length > 0 && (
                     <ThinkingBlock text={item.thinking ?? ''} live={Boolean(item.pending)} />
+                  )}
+                  {item.role === 'assistant' && item.content ? (
+                    <div className="message-body assistant">
+                      <Markdown text={item.content} />
+                    </div>
+                  ) : (
+                    <div className="message-body">
+                      {item.content || (item.pending || (item.attachments?.length ?? 0) > 0 ? '' : '—')}
+                    </div>
                   )}
                   {item.role === 'assistant' &&
                     item.mode === 'plan' &&
