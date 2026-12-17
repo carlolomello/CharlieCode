@@ -5283,3 +5283,25 @@ select:focus,
 .wizard-head-side .language-select {
   min-width: 150px;
 }
+
+/* Lavoro remoto: codice monouso e link PWA nelle impostazioni. */
+.remote-code {
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: 0.28em;
+  text-align: center;
+  padding: 14px 10px;
+  border-radius: var(--radius-md, 14px);
+  border: 1px solid var(--line, #27334a);
+  background: rgba(8, 12, 19, 0.55);
+  color: var(--brand-300, #a8c1ff);
+}
+
+.remote-link {
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm, 10px);
+  background: rgba(8, 12, 19, 0.45);
+  border: 1px solid var(--line-soft, #1c2637);
+}

@@ -26,6 +26,8 @@ import { registerLibraryIpc } from './ipc/library'
 import { registerProvidersIpc } from './ipc/providers'
 import { registerRuntimesIpc } from './ipc/runtimes'
 import { registerChatIpc } from './ipc/chat'
+import { registerRemoteIpc } from './ipc/remote'
+import { RemoteBridge } from './remote/bridge'
 import { cliStatus, registerClisIpc } from './ipc/clis'
 import { registerWorkspaceIpc } from './ipc/workspace'
 import { notifyConfigChanged, notifyModelsChanged } from './events'
@@ -353,6 +355,8 @@ function registerIpc(): void {
     }
   }
 
+  registerChatIpc({ presence, applyAgentConfig })
+  registerRemoteIpc(remoteBridge)
   registerClisIpc({ askModel })
 
   ipcMain.handle('charliecode:open-external', async (_event, url: string): Promise<void> => {
@@ -407,8 +411,6 @@ function registerIpc(): void {
     }
   )
 
-  registerChatIpc({ presence, applyAgentConfig })
-
   ipcMain.handle('charliecode:open-config', async (): Promise<void> => {
     await shell.openPath(platform.configDir)
   })
@@ -424,6 +426,17 @@ const presence = new TurnPresence(
       : {})
   })
 )
+
+const remoteBridge = new RemoteBridge({
+  platform,
+  onStatus: (status) => {
+    for (const window of BrowserWindow.getAllWindows()) {
+      if (!window.isDestroyed() && !window.webContents.isDestroyed()) {
+        window.webContents.send('charliecode:remote:changed', status)
+      }
+    }
+  }
+})
 
 /** The menu is data; this is the only place that turns it into a real one. */
 async function installMenu(): Promise<void> {
@@ -514,6 +527,14 @@ if (!gotSingleInstanceLock) {
     registerIpc()
     const window = createWindow()
     void installMenu()
+    void loadConfig(platform).then(({ config }) => {
+      remoteBridge.setWorkspaces(
+        [config.workspace, ...config.recentWorkspaces].filter(
+          (path): path is string => typeof path === 'string' && path.length > 0
+        )
+      )
+      return remoteBridge.init()
+    })
 
     if (process.platform === 'darwin') {
       app.setAboutPanelOptions({
@@ -553,6 +574,10 @@ if (!gotSingleInstanceLock) {
     })
   })
 }
+
+app.on('before-quit', () => {
+  void remoteBridge.stop()
+})
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()

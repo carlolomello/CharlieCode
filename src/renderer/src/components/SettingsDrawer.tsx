@@ -11,6 +11,7 @@ import { LANGUAGES, type Language } from '../../../shared/i18n'
 import { t } from '../i18n'
 import { Markdown } from './Markdown'
 import { GuideBox } from './GuideBox'
+import { RemotePanel } from './RemotePanel'
 import type { SetupPath } from './SetupWizard'
 
 /**
@@ -28,7 +29,7 @@ import type { SetupPath } from './SetupWizard'
  * extensions, security. A grouped navigation says what each section is for,
  * and the pane shows one section at a time.
  */
-type DrawerSection = 'language' | 'models' | 'plugins' | 'project' | 'skills' | 'permissions' | 'instructions'
+type DrawerSection = 'language' | 'models' | 'remote' | 'plugins' | 'project' | 'skills' | 'permissions' | 'instructions'
 
 interface DrawerGroup {
   label: string
@@ -55,6 +56,12 @@ const DRAWER_GROUPS: DrawerGroup[] = [
         label: t("Modelli e chiavi"),
         hint: t("Provider, chiavi, catalogo e endpoint raggiungibili."),
         glyph: '◈'
+      },
+      {
+        id: 'remote',
+        label: t("Lavoro remoto"),
+        hint: t("PWA, telefono e collegamento al desktop."),
+        glyph: '⇄'
       }
     ]
   },
@@ -584,6 +591,8 @@ export function SettingsDrawer({
                 </div>
               </>
             )}
+
+            {tab === 'remote' && <RemotePanel onError={onError} />}
 
             {tab === 'plugins' && (
               <>

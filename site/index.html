@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0b0e14" />
+    <meta
+      name="description"
+      content="CharlieCode: agente di coding multi-agente per desktop. Pianifica, modifica e verifica il tuo codice con una squadra di agenti che progetti tu."
+    />
+    <title>CharlieCode — il tuo team di coding, sul tuo computer</title>
+    <link rel="icon" type="image/svg+xml" href="/assets/icon.svg" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="nav">
+      <a class="brand" href="/">
+        <img src="/assets/icon.svg" alt="" width="34" height="34" />
+        <span>CharlieCode</span>
+      </a>
+      <nav class="nav-links" aria-label="Navigazione principale">
+        <a href="#funzioni">Funzioni</a>
+        <a href="#remoto">Lavoro remoto</a>
+        <a href="#team">Squadre</a>
+        <a class="button small" href="https://github.com/carlolomello/CharlieCode/releases/latest">Download</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="hero-copy">
+          <div class="eyebrow">App desktop · macOS e Windows</div>
+          <h1>Il tuo team di coding.<br /><span>Sul tuo computer.</span></h1>
+          <p class="lead">
+            CharlieCode è un agente di coding multi-agente con una vera interfaccia grafica.
+            Puntalo su una cartella, descrivi cosa vuoi e lui esplora, pianifica, modifica i file,
+            esegue i comandi e ti mostra ogni diff prima di toccare il disco.
+          </p>
+          <div class="hero-actions">
+            <a class="button primary" href="https://github.com/carlolomello/CharlieCode/releases/latest">
+              ↓ Scarica per macOS / Windows
+            </a>
+            <a class="button ghost" href="https://github.com/carlolomello/CharlieCode">Vedi su GitHub</a>
+          </div>
+          <ul class="hero-points">
+            <li>Nessun account, nessun abbonamento</li>
+            <li>Modelli gratuiti di default, oppure le tue chiavi</li>
+            <li>Chiavi e codice restano sulla tua macchina</li>
+          </ul>
+        </div>
+
+        <div class="app-shot" aria-label="Anteprima dell'interfaccia di CharlieCode">
+          <div class="shot-bar">
+            <span class="dot red"></span><span class="dot amber"></span><span class="dot green"></span>
+            <span class="shot-title">CharlieCode</span>
+          </div>
+          <div class="shot-body">
+            <aside class="shot-side">
+              <div class="shot-brand"><img src="/assets/icon.svg" alt="" width="26" height="26" /> CharlieCode</div>
+              <div class="shot-project">▾ sito-web</div>
+              <div class="shot-chat active">Sistema di prenotazioni</div>
+              <div class="shot-chat">Landing page contatti</div>
+              <div class="shot-chat">Refactor componenti</div>
+              <div class="shot-project">▾ api-ordini</div>
+              <div class="shot-chat">Test endpoint pagamenti</div>
+              <div class="shot-settings">⚙ Impostazioni</div>
+            </aside>
+            <div class="shot-main">
+              <div class="shot-top">
+                <span class="pill">Automatic (router sceglie)</span>
+                <span class="pill active">Pianifica</span>
+                <span class="pill">Costruisci</span>
+                <span class="shot-team">Squadra: Website</span>
+              </div>
+              <div class="shot-msg user">Aggiungi il filtro per data alle prenotazioni e aggiorna i test.</div>
+              <div class="shot-msg bot">
+                <div class="shot-role">Charlie</div>
+                <p>Esploro il progetto e preparo un piano in sola lettura.</p>
+                <div class="shot-tool">✎ src/bookings/filters.ts <span>+42 −3</span></div>
+                <div class="shot-tool">✓ src/bookings/filters.test.ts <span>12 test</span></div>
+                <div class="shot-diff">+ export function filterByDate(bookings, range) {<br />+   return bookings.filter((b) =&gt; within(b.date, range))<br />+ }</div>
+                <div class="shot-permission">
+                  <strong>Permesso richiesto</strong>
+                  <span>Scrivere src/bookings/filters.ts</span>
+                </div>
+              </div>
+              <div class="shot-composer">Scrivi cosa vuoi ottenere…</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="strip" aria-label="Punti chiave">
+        <div><strong>Piano prima del codice</strong><span>Modalità Plan in sola lettura, un clic per eseguire.</span></div>
+        <div><strong>Diff prima di scrivere</strong><span>Vedi ogni modifica prima che arrivi sul disco.</span></div>
+        <div><strong>Multi-agente reale</strong><span>Subagenti in parallelo con contesto isolato.</span></div>
+        <div><strong>Local-first</strong><span>Nessun cloud CharlieCode, nessuna chiave condivisa.</span></div>
+      </section>
+
+      <section id="funzioni" class="section">
+        <div class="section-head">
+          <div class="eyebrow">Cosa sa fare</div>
+          <h2>Un assistente che lavora come un team.</h2>
+          <p>
+            Non solo chiamate parallele: ruoli, modelli, istruzioni e mascotte per ogni agente.
+            Charlie coordina, tu approvi le azioni che contano.
+          </p>
+        </div>
+        <div class="grid">
+          <article class="card">
+            <div class="card-icon">◈</div>
+            <h3>Bring your own backend</h3>
+            <p>
+              Modelli OpenAI-compatibili, FreeLLMAPI, Ollama, LM Studio e anche le CLI che già usi
+              (opencode, Codex, Claude Code). Stesso thread, stesso progetto.
+            </p>
+          </article>
+          <article class="card">
+            <div class="card-icon">⛨</div>
+            <h3>Sicuro per costruzione</h3>
+            <p>
+              Il piano è in sola lettura, ogni scrittura passa da un diff e da un cancello di
+              permessi con «una volta», «sempre» e «nega».
+            </p>
+          </article>
+          <article class="card">
+            <div class="card-icon">⚡</div>
+            <h3>Veloce sui repo grandi</h3>
+            <p>
+              Indice locale BM25 per <code>find</code> e <code>outline</code>, contesto misurato e
+              compattato invece di troncato. Nessun embedding o servizio esterno.
+            </p>
+          </article>
+          <article class="card">
+            <div class="card-icon">✦</div>
+            <h3>Plugin e skill</h3>
+            <p>
+              Memoria del progetto, consigliere di setup, lettura del web. Le tue procedure in
+              <code>SKILL.md</code> e plugin con manifest leggibile.
+            </p>
+          </article>
+          <article class="card">
+            <div class="card-icon">⌘</div>
+            <h3>Un'interfaccia viva</h3>
+            <p>
+              Tema glass con luci aurora, workbench con preview, codice e browser, mascotte e
+              squadra animate mentre lavorano.
+            </p>
+          </article>
+          <article class="card">
+            <div class="card-icon">↻</div>
+            <h3>Si aggiorna da solo</h3>
+            <p>
+              Controlla le release, verifica l'hash del pacchetto e installa la nuova versione
+              senza chiederti di cercare il download.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section id="team" class="section alternate">
+        <div class="split">
+          <div>
+            <div class="eyebrow">Squadre</div>
+            <h2>Disegna i tuoi agenti.</h2>
+            <p>
+              Nel wizard visuale dai a ogni membro un nome, un ruolo, un modello, il livello di
+              effort, le skill, un file di istruzioni e persino la sua faccia. Salva squadre
+              globali o legate a un singolo repository.
+            </p>
+            <ul class="checks">
+              <li>Esploratore in sola lettura, revisore, sviluppatore</li>
+              <li>Contesto isolato per ogni worker, con card e stop propri</li>
+              <li>Le stesse regole del progetto: <code>AGENTS.md</code> e memoria condivisa</li>
+              <li>Team turn da CLI: piano, ondate parallele e integrazione finale</li>
+            </ul>
+          </div>
+          <div class="team-card">
+            <div class="agent">
+              <div class="avatar cyan">A</div>
+              <div><strong>Analista</strong><span>reviewer · modello veloce · read-only</span></div>
+            </div>
+            <div class="agent">
+              <div class="avatar violet">S</div>
+              <div><strong>Sviluppatore</strong><span>implementer · effort alto · scrive</span></div>
+            </div>
+            <div class="agent">
+              <div class="avatar green">T</div>
+              <div><strong>Tester</strong><span>reviewer · skill code-review</span></div>
+            </div>
+            <div class="agent">
+              <div class="avatar amber">C</div>
+              <div><strong>Charlie</strong><span>lead · coordina e integra</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="remoto" class="section">
+        <div class="section-head">
+          <div class="eyebrow">Nuovo · Lavoro remoto</div>
+          <h2>Il desktop lavora. Il telefono decide.</h2>
+          <p>
+            Collega un telefono con la PWA e segui le chat, invii richieste o approvi un permesso
+            anche quando non sei alla scrivania. Il codice non lascia mai il tuo computer.
+          </p>
+        </div>
+        <div class="grid three">
+          <article class="card">
+            <div class="card-icon">⇄</div>
+            <h3>Solo connessioni in uscita</h3>
+            <p>
+              L'app desktop apre un WebSocket verso Cloudflare. Nessuna porta aperta, nessun
+              tunnel da installare, nessun accesso diretto al computer.
+            </p>
+          </article>
+          <article class="card">
+            <div class="card-icon">▣</div>
+            <h3>Codice monouso</h3>
+            <p>
+              Il telefono si collega con un codice di 6 cifre che scade in 5 minuti. Puoi revocare
+              un dispositivo in qualsiasi momento dalle impostazioni.
+            </p>
+          </article>
+          <article class="card">
+            <div class="card-icon">⛨</div>
+            <h3>Sola lettura di default</h3>
+            <p>
+              Dal telefono si pianifica e si esplora. Per scrivere serve un interruttore esplicito
+              sul desktop, e ogni azione chiede comunque conferma.
+            </p>
+          </article>
+        </div>
+        <p class="note">
+          La PWA funziona quando CharlieCode è aperto sul computer. Chat, transcript e diff passano
+          dal relay ma non vengono salvati nel database: il database conserva solo dispositivi e
+          abilitazioni.
+        </p>
+      </section>
+
+      <section class="cta">
+        <img src="/assets/icon.svg" alt="" width="64" height="64" />
+        <h2>Provalo sul tuo prossimo progetto.</h2>
+        <p>Gratis, open source, Apache 2.0. macOS e Windows.</p>
+        <div class="hero-actions center">
+          <a class="button primary" href="https://github.com/carlolomello/CharlieCode/releases/latest">
+            ↓ Scarica CharlieCode
+          </a>
+          <a class="button ghost" href="https://github.com/carlolomello/CharlieCode">Codice sorgente</a>
+        </div>
+        <p class="tiny">
+          Le build macOS sono firmate ad-hoc: al primo avvio fai clic destro → Apri.
+        </p>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div>© 2026 CharlieCode · Licenza Apache 2.0</div>
+      <div class="footer-links">
+        <a href="https://github.com/carlolomello/CharlieCode">GitHub</a>
+        <a href="https://github.com/carlolomello/CharlieCode/releases/latest">Release</a>
+        <a href="/app/">Lavoro remoto (PWA)</a>
+      </div>
+    </footer>
+  </body>
+</html>

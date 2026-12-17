@@ -36,6 +36,7 @@ import type {
   WorkspaceFile
 } from '../shared/ipc'
 import type { Session, SessionSummary } from '../engine/sessions'
+import type { RemoteStatus } from '../shared/remote'
 import type { ContextStats, ExternalWorkerConfig, FileDiff, PermissionDecision } from '../engine/types'
 
 const api: CharlieCodeApi = {
@@ -252,6 +253,26 @@ const api: CharlieCodeApi = {
     ipcRenderer.invoke('charliecode:clis:connect', payload) as Promise<CliConnectReport>,
   setCliWorker: (worker: ExternalWorkerConfig | null) =>
     ipcRenderer.invoke('charliecode:clis:set-worker', worker) as Promise<CliProfilesStatus>,
+
+  remoteStatus: () => ipcRenderer.invoke('charliecode:remote:status') as Promise<RemoteStatus>,
+  remoteUpdate: (patch) =>
+    ipcRenderer.invoke('charliecode:remote:update', patch) as Promise<RemoteStatus>,
+  remotePairingStart: () =>
+    ipcRenderer.invoke('charliecode:remote:pairing-start') as Promise<{
+      code: string
+      expiresAt: string
+    }>,
+  remoteRevokeDevice: (id: string) =>
+    ipcRenderer.invoke('charliecode:remote:devices:revoke', id) as Promise<RemoteStatus>,
+  onRemoteChanged: (callback: (status: RemoteStatus) => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, status: RemoteStatus): void => {
+      callback(status)
+    }
+    ipcRenderer.on('charliecode:remote:changed', listener)
+    return () => {
+      ipcRenderer.removeListener('charliecode:remote:changed', listener)
+    }
+  },
 
   routing: () => ipcRenderer.invoke('charliecode:routing:status') as Promise<RoutingStatus>,
   openRouting: () => ipcRenderer.invoke('charliecode:routing:open') as Promise<RoutingStatus>,

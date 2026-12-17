@@ -9,6 +9,11 @@
   "packageManager": "pnpm@9.15.9",
   "scripts": {
     "dev": "node scripts/dev.mjs",
+    "site:deploy": "pnpm --filter @charliecode/cloud deploy",
+    "cloud:dev": "pnpm --filter @charliecode/cloud dev",
+    "cloud:build": "pnpm --filter @charliecode/cloud build",
+    "cloud:test": "pnpm --filter @charliecode/cloud test",
+    "pwa:build": "pnpm --filter @charliecode/pwa build",
     "build": "electron-vite build",
     "preview": "electron-vite preview",
     "dist:mac": "electron-vite build && electron-builder --mac",

@@ -9,6 +9,11 @@ import type {
 
 export type { SubagentRole, TeamAgentDraft, TeamMascot }
 import type { Session, SessionSummary } from '../engine/session-types'
+import type {
+  RemotePairingStart,
+  RemoteSettingsPatch,
+  RemoteStatus
+} from './remote'
 
 export type { CliIntrospection }
 import type {
@@ -323,6 +328,13 @@ export interface CharlieCodeApi {
    */
   connectCli(payload: { command: string; label?: string }): Promise<CliConnectReport>
   setCliWorker(worker: ExternalWorkerConfig | null): Promise<CliProfilesStatus>
+
+  /** Remote work: outbound relay, pairing and paired phones. */
+  remoteStatus(): Promise<RemoteStatus>
+  remoteUpdate(patch: RemoteSettingsPatch): Promise<RemoteStatus>
+  remotePairingStart(): Promise<RemotePairingStart>
+  remoteRevokeDevice(id: string): Promise<RemoteStatus>
+  onRemoteChanged(callback: (status: RemoteStatus) => void): () => void
 }
 
 /* ------------------------------ agent CLIs ------------------------------ */

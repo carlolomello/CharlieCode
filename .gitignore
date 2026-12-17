@@ -1,6 +1,10 @@
 node_modules/
 out/
 dist/
+cloud/dist/
+cloud/pwa/dist/
+cloud/.wrangler/
+**/.wrangler/
 release/
 .dev/
 .env

@@ -1,6 +1,6 @@
 import { stat } from 'node:fs/promises'
 import { resolve } from 'node:path'
-import { app, ipcMain } from 'electron'
+import { app, BrowserWindow, ipcMain } from 'electron'
 import { buildSystemPrompt, nativeBackend } from '../../engine/agent'
 import type { AppConfigPatch } from '../../engine/app-config'
 import { selfKnowledgePrompt } from '../../engine/self-knowledge'
@@ -48,7 +48,11 @@ import type {
   ToolLog
 } from '../../engine/types'
 import type {
+  ChatEventEnvelope,
+  ChatSessionEnvelope,
   ChatStartPayload,
+  ChatStartResult,
+  PermissionEnvelope
 } from '../../shared/ipc'
 
 /**
@@ -83,14 +87,45 @@ const turns = new Map<string, Promise<void>>()
 const permissionResolvers = new Map<string, (decision: PermissionDecision) => void>()
 const permissionRequests = new Map<string, string>()
 
-/** Wires one permission request to the renderer and waits for the answer. */
+let presence!: TurnPresence
+let applyAgentConfig!: ChatDeps['applyAgentConfig']
+
+/**
+ * Where a turn reports its stream and asks for permissions.
+ *
+ * The local window and the remote relay are two origins over the same turn:
+ * extracting the service means a remote prompt hits the exact same checks,
+ * session store and permission resolver as one typed in the app.
+ */
+export interface ChatOrigin {
+  sender?: Electron.WebContents
+  remote?: {
+    onEvent: (envelope: ChatEventEnvelope) => void
+    onSession: (envelope: ChatSessionEnvelope) => void
+    onPermission: (envelope: PermissionEnvelope) => void
+    /** The request was answered locally or remotely: every client closes it. */
+    onPermissionResolved?: (permissionId: string) => void
+  }
+}
+
+function sendLocal(origin: ChatOrigin, channel: string, payload: unknown): void {
+  if (origin.sender && !origin.sender.isDestroyed()) origin.sender.send(channel, payload)
+}
+
+function broadcastLocal(channel: string, payload: unknown): void {
+  for (const window of BrowserWindow.getAllWindows()) {
+    if (!window.isDestroyed() && !window.webContents.isDestroyed()) {
+      window.webContents.send(channel, payload)
+    }
+  }
+}
+
+/** Wires one permission request to local and remote clients; first answer wins. */
 async function askUser(
-  sender: Electron.WebContents,
+  origin: ChatOrigin,
   requestId: string,
   request: PermissionRequest
 ): Promise<PermissionDecision> {
-  if (sender.isDestroyed()) return 'deny'
-
   const decision = await new Promise<PermissionDecision>((resolve) => {
     const timer = setTimeout(() => {
       permissionResolvers.delete(request.id)
@@ -105,8 +140,17 @@ async function askUser(
       resolve(value)
     })
     permissionRequests.set(request.id, requestId)
-    sender.send(tr("charliecode:chat:permission"), { requestId, request })
+    const envelope: PermissionEnvelope = { requestId, request }
+    if (origin.remote) {
+      origin.remote.onPermission(envelope)
+      // The local window sees the same request: a remote turn must never ask
+      // for a write the person in front of the computer cannot see.
+      broadcastLocal(tr("charliecode:chat:permission"), envelope)
+    } else {
+      sendLocal(origin, tr("charliecode:chat:permission"), envelope)
+    }
   })
+  origin.remote?.onPermissionResolved?.(request.id)
 
   if (decision === 'allow-always') {
     // Reload: the user may have changed a setting in the drawer while the turn
@@ -128,17 +172,18 @@ async function askUser(
   return decision
 }
 
-export function registerChatIpc({ presence, applyAgentConfig }: ChatDeps): void {
-ipcMain.handle(tr("charliecode:chat:permission-response"), (_event, permissionId: string, decision: PermissionDecision): void => {
+export function respondPermission(permissionId: string, decision: PermissionDecision): void {
   permissionResolvers.get(permissionId)?.(decision)
-})
+}
 
-ipcMain.handle(
-  tr("charliecode:chat:start"),
-  async (
-    event,
-    payload: ChatStartPayload
-  ): Promise<{ ok: boolean; error?: string; sessionId?: string }> => {
+/**
+ * Runs one turn for whichever origin asked. The local IPC handler and the
+ * remote bridge both call this; there is no second copy of the turn logic.
+ */
+export async function startChat(
+  payload: ChatStartPayload,
+  origin: ChatOrigin
+): Promise<ChatStartResult> {
     if (!payload || typeof payload.requestId !== 'string' || typeof payload.text !== 'string') {
       return { ok: false, error: tr("Richiesta non valida.") }
     }
@@ -172,7 +217,6 @@ ipcMain.handle(
     // parent has already integrated their results by then.
     const retries = new SubagentRetries()
     subagentRetries.set(payload.requestId, retries)
-    const sender = event.sender
 
     const { config } = await loadConfig(platform)
     setEngineLanguage(config.language)
@@ -339,12 +383,12 @@ ipcMain.handle(
         }
         if (engineEvent.type === 'error') failure = engineEvent.message
         presence.event(payload.requestId, engineEvent)
-        if (!sender.isDestroyed()) {
-          sender.send(tr("charliecode:chat:event"), {
-            requestId: payload.requestId,
-            event: engineEvent
-          })
+        const envelope: ChatEventEnvelope = {
+          requestId: payload.requestId,
+          event: engineEvent
         }
+        sendLocal(origin, tr("charliecode:chat:event"), envelope)
+        origin.remote?.onEvent(envelope)
       }
 
       try {
@@ -455,7 +499,7 @@ ipcMain.handle(
               stateDir: platform.configDir,
               // A team turn spawns several CLI processes: the user sees the
               // plan and can stop it before any of them starts.
-              askPermission: (request) => askUser(sender, payload.requestId, request),
+              askPermission: (request) => askUser(origin, payload.requestId, request),
               cancellation,
               retries
             }).run({
@@ -530,7 +574,7 @@ ipcMain.handle(
               routing,
               appVersion: app.getVersion(),
               applyConfig: applyAgentConfig,
-              askPermission: (request) => askUser(sender, payload.requestId, request),
+              askPermission: (request) => askUser(origin, payload.requestId, request),
               cancellation,
               retries,
               emit
@@ -554,12 +598,12 @@ ipcMain.handle(
         }
       } catch (error) {
         failure = error instanceof Error ? error.message : String(error)
-        if (!sender.isDestroyed()) {
-          sender.send(tr("charliecode:chat:event"), {
-            requestId: payload.requestId,
-            event: { type: 'error', message: failure }
-          })
+        const errorEnvelope: ChatEventEnvelope = {
+          requestId: payload.requestId,
+          event: { type: 'error', message: failure }
         }
+        sendLocal(origin, tr("charliecode:chat:event"), errorEnvelope)
+        origin.remote?.onEvent(errorEnvelope)
       } finally {
         inFlight.delete(payload.requestId)
         presence.endTurn(payload.requestId)
@@ -595,14 +639,14 @@ ipcMain.handle(
             await writeAgentContext(platform, session.id, [...fullHistory, ...persisted])
           }
           const saved = await readSession(platform, session.id)
-          if (!sender.isDestroyed()) {
-            sender.send(tr("charliecode:chat:session"), {
-              requestId: payload.requestId,
-              sessionId: session.id,
-              title: saved?.title ?? session.title,
-              updatedAt: saved?.updatedAt ?? new Date().toISOString()
-            })
+          const sessionEnvelope: ChatSessionEnvelope = {
+            requestId: payload.requestId,
+            sessionId: session.id,
+            title: saved?.title ?? session.title,
+            updatedAt: saved?.updatedAt ?? new Date().toISOString()
           }
+          sendLocal(origin, tr("charliecode:chat:session"), sessionEnvelope)
+          origin.remote?.onSession(sessionEnvelope)
         } catch (persistError) {
           console.error(tr("[charliecode] impossibile salvare la sessione:"), persistError)
         }
@@ -613,10 +657,9 @@ ipcMain.handle(
     void turn
 
     return { ok: true, sessionId: session.id }
-  }
-)
+}
 
-ipcMain.handle(tr("charliecode:chat:stop"), async (_event, requestId: string): Promise<void> => {
+export async function stopChat(requestId: string): Promise<void> {
   // Read before aborting: the turn's own `finally` removes the entry.
   const turn = turns.get(requestId)
   inFlight.get(requestId)?.abort()
@@ -626,7 +669,25 @@ ipcMain.handle(tr("charliecode:chat:stop"), async (_event, requestId: string): P
     permissionResolvers.get(permissionId)?.('deny')
   }
   await turn?.catch(() => undefined)
-})
+}
+
+export function registerChatIpc(deps: ChatDeps): void {
+  presence = deps.presence
+  applyAgentConfig = deps.applyAgentConfig
+
+  ipcMain.handle(tr("charliecode:chat:permission-response"), (_event, permissionId: string, decision: PermissionDecision): void => {
+    respondPermission(permissionId, decision)
+  })
+
+  ipcMain.handle(
+    tr("charliecode:chat:start"),
+    async (event, payload: ChatStartPayload): Promise<ChatStartResult> =>
+      startChat(payload, { sender: event.sender })
+  )
+
+  ipcMain.handle(tr("charliecode:chat:stop"), async (_event, requestId: string): Promise<void> => {
+    await stopChat(requestId)
+  })
 
 /**
  * Stops one subagent of a running turn. The renderer is untrusted: the ids
