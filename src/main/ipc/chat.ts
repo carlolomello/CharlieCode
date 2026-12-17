@@ -145,7 +145,8 @@ ipcMain.handle(
     if (inFlight.has(payload.requestId)) {
       return { ok: false, error: tr("Richiesta già in corso") }
     }
-    if (!payload.text.trim()) {
+    const isRetry = payload.retry === true
+    if (!isRetry && !payload.text.trim()) {
       return { ok: false, error: tr("Il messaggio è vuoto.") }
     }
     // A message without files simply has no `attachments` field: only a
@@ -176,6 +177,19 @@ ipcMain.handle(
     const { config } = await loadConfig(platform)
     setEngineLanguage(config.language)
     const existing = payload.sessionId ? await readSession(platform, payload.sessionId) : undefined
+    // Retry reruns the last user request in the same session: the user message
+    // and the failed answer stay where they are on disk, and the new answer
+    // replaces the failed message. The context sidecar from the failed turn
+    // already ends with that user request, so nothing is duplicated.
+    const retryText = isRetry
+      ? ([...(existing?.messages ?? [])].reverse().find((message) => message.role === 'user')?.content ?? '')
+      : payload.text
+    if (isRetry && (!existing || !retryText.trim())) {
+      return {
+        ok: false,
+        error: tr("Impossibile riprovare: nessuna richiesta precedente in questa chat.")
+      }
+    }
     // Free chat: no project needed. Tools work in the CharlieCode config
     // folder so the agent sees skills, plugins, routing and config (the
     // credentials file stays blocked inside the tools themselves).
@@ -224,30 +238,33 @@ ipcMain.handle(
       }))
 
     // Attachments are validated and written before the stream starts, so a
-    // rejected file never leaves a half turn on disk.
+    // rejected file never leaves a half turn on disk. A retry keeps the
+    // original user message and its attachments untouched.
     let attachmentRefs: Awaited<ReturnType<typeof saveAttachments>> = []
-    try {
-      attachmentRefs = await saveAttachments(
-        platform,
-        session.id,
-        payload.userMessageId,
-        payload.attachments ?? []
-      )
-    } catch (error) {
-      return {
-        ok: false,
-        error: error instanceof Error ? error.message : String(error),
-        sessionId: session.id
+    if (!isRetry) {
+      try {
+        attachmentRefs = await saveAttachments(
+          platform,
+          session.id,
+          payload.userMessageId,
+          payload.attachments ?? []
+        )
+      } catch (error) {
+        return {
+          ok: false,
+          error: error instanceof Error ? error.message : String(error),
+          sessionId: session.id
+        }
       }
-    }
 
-    await appendMessage(platform, session.id, {
-      id: payload.userMessageId,
-      role: 'user',
-      content: payload.text,
-      createdAt: new Date().toISOString(),
-      ...(attachmentRefs.length > 0 ? { attachments: attachmentRefs } : {})
-    })
+      await appendMessage(platform, session.id, {
+        id: payload.userMessageId,
+        role: 'user',
+        content: payload.text,
+        createdAt: new Date().toISOString(),
+        ...(attachmentRefs.length > 0 ? { attachments: attachmentRefs } : {})
+      })
+    }
     await updateSession(platform, session.id, {
       modelKey: payload.modelKey,
       effort: payload.effort ?? config.effort,
@@ -335,17 +352,27 @@ ipcMain.handle(
         const savedContext = await readAgentContext(platform, session.id)
         // The sidecar is written at the end of a turn, so it never contains
         // the message that opens the next one: append it explicitly.
-        const currentUser = await materializeModelHistory(platform, [
-          {
-            role: 'user',
-            content: payload.text,
-            ...(attachmentRefs.length > 0 ? { attachments: attachmentRefs } : {})
-          }
-        ])
-        fullHistory =
-          savedContext.length > 0
-            ? appendCurrentUser(savedContext, currentUser)
-            : await materializeModelHistory(platform, toChatHistory(stored))
+        if (isRetry) {
+          // The failed assistant message has `error` and is filtered out of
+          // toChatHistory; the sidecar from the failed turn ends with the user
+          // request, so the retry starts exactly from where it stopped.
+          fullHistory =
+            savedContext.length > 0
+              ? savedContext
+              : await materializeModelHistory(platform, toChatHistory(stored))
+        } else {
+          const currentUser = await materializeModelHistory(platform, [
+            {
+              role: 'user',
+              content: payload.text,
+              ...(attachmentRefs.length > 0 ? { attachments: attachmentRefs } : {})
+            }
+          ])
+          fullHistory =
+            savedContext.length > 0
+              ? appendCurrentUser(savedContext, currentUser)
+              : await materializeModelHistory(platform, toChatHistory(stored))
+        }
         const projectContext = chatOnly
           ? { system: '' }
           : await loadProjectContext(platform, toolWorkspace)
@@ -421,7 +448,7 @@ ipcMain.handle(
               ...(payload.effort ? { effort: payload.effort } : {}),
               team: payload.team === true,
               ...(cliTeamBrief ? { teamInstructions: cliTeamBrief } : {}),
-              prompt: payload.text,
+              prompt: retryText,
               history,
               system: cliSystem,
               home: platform.homeDir,

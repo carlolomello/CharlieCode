@@ -1827,5 +1827,6 @@
   "Spiegami in parole semplici come funziona CharlieCode e cosa posso farci.": "Explique em palavras simples como funciona o CharlieCode e o que posso fazer com ele.",
   "Come funziona CharlieCode?": "Como funciona o CharlieCode?",
   "Installa questa skill: ": "Instale esta habilidade:",
-  "Installa una skill da un link": "Instalar uma habilidade a partir de um link"
+  "Installa una skill da un link": "Instalar uma habilidade a partir de um link",
+  "Impossibile riprovare: nessuna richiesta precedente in questa chat.": "Não é possível tentar novamente: não há solicitação anterior neste chat."
 }

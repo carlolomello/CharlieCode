@@ -1827,5 +1827,6 @@
   "Spiegami in parole semplici come funziona CharlieCode e cosa posso farci.": "Объясните простыми словами, как работает CharlieCode и что я могу с ним сделать.",
   "Come funziona CharlieCode?": "Как работает CharlieCode?",
   "Installa questa skill: ": "Установите этот навык:",
-  "Installa una skill da un link": "Установить навык по ссылке"
+  "Installa una skill da un link": "Установить навык по ссылке",
+  "Impossibile riprovare: nessuna richiesta precedente in questa chat.": "Невозможно повторить попытку: в этом чате нет предыдущего запроса."
 }

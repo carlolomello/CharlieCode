@@ -81,6 +81,12 @@ export interface ChatStartPayload {
   workspacePath?: string
   /** Free chat without a project: tools see the CharlieCode config folder. */
   chatOnly?: boolean
+  /**
+   * Retry a failed assistant turn in the same session: no new user message,
+   * history starts from the last user request and the failed message is
+   * replaced by the new answer.
+   */
+  retry?: boolean
   /** `plan` explores read-only; `build` can write. Defaults to build. */
   mode?: 'plan' | 'build'
   /** Images (data URL) and documents (raw text) attached to this turn. */

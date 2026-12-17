@@ -639,6 +639,96 @@ export function useChat(options: UseChatOptions) {
     ]
   )
 
+  /**
+   * Retries a failed assistant message in place: same message id and session,
+   * no duplicate user message. Main reuses the stored context up to the last
+   * user request, so the model resumes the task that failed.
+   */
+  const retryFailed = useCallback(
+    async (messageId: string): Promise<void> => {
+      if (streamingId || !modelKey || !sessionId) return
+      if (!workspace && !chatOnly) return
+      const target = items.find((item) => item.id === messageId)
+      if (!target || target.role !== 'assistant' || !target.error || target.pending) return
+      const epoch = viewEpoch.current
+      const requestId = crypto.randomUUID()
+      const retryMode = chatOnly ? 'build' : target.mode ?? mode
+
+      setItems((previous) =>
+        previous.map((item) => {
+          if (item.id !== messageId) return item
+          const { error: _error, meta: _meta, thinking: _thinking, ...rest } = item
+          return {
+            ...rest,
+            pending: true,
+            requestId,
+            content: '',
+            tools: [],
+            subagents: [],
+            mode: retryMode
+          }
+        })
+      )
+      setStreamingId(requestId)
+      setFatal(null)
+
+      try {
+        const result = await window.charliecode.startChat({
+          requestId,
+          sessionId,
+          userMessageId: crypto.randomUUID(),
+          assistantMessageId: messageId,
+          modelKey: backendKey,
+          text: '',
+          effort,
+          mode: retryMode,
+          team: chatOnly ? false : teamActive,
+          ...(teamId && !chatOnly ? { teamId } : {}),
+          ...(chatOnly ? { chatOnly: true } : { workspacePath: workspace as string }),
+          retry: true,
+          attachments: []
+        })
+
+        if (epoch !== viewEpoch.current) return
+        if (!result.ok) {
+          setItems((previous) =>
+            previous.map((item) =>
+              item.id === messageId
+                ? { ...item, pending: false, error: result.error ?? t("avvio fallito") }
+                : item
+            )
+          )
+          setStreamingId(null)
+          return
+        }
+        if (result.sessionId) setSessionId(result.sessionId)
+      } catch (error) {
+        if (epoch !== viewEpoch.current) return
+        const message = error instanceof Error ? error.message : String(error)
+        setItems((previous) =>
+          previous.map((item) =>
+            item.id === messageId ? { ...item, pending: false, error: message } : item
+          )
+        )
+        setStreamingId(null)
+      }
+    },
+    [
+      backendKey,
+      chatOnly,
+      effort,
+      items,
+      mode,
+      modelKey,
+      sessionId,
+      setFatal,
+      streamingId,
+      teamActive,
+      teamId,
+      workspace
+    ]
+  )
+
   const stop = useCallback(async (): Promise<void> => {
     if (!streamingId) return
     await window.charliecode.stopChat(streamingId)
@@ -681,6 +771,7 @@ export function useChat(options: UseChatOptions) {
     addFiles,
     removeAttachment,
     send,
+    retryFailed,
     stop,
     cancelSubagent,
     retrySubagent

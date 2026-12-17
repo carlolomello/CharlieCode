@@ -241,6 +241,7 @@ export default function App() {
     addFiles,
     removeAttachment,
     send,
+    retryFailed,
     stop,
     cancelSubagent,
     retrySubagent
@@ -1240,7 +1241,20 @@ export default function App() {
                         <span className="muted small">{t("passa in Costruisci e applica le modifiche")}</span>
                       </div>
                     )}
-                  {item.error && <div className="message-error">{item.error}</div>}
+                  {item.error && (
+                    <div className="message-error retryable">
+                      <span>{item.error}</span>
+                      {item.role === 'assistant' && sessionId && !item.pending && !streamingId && (
+                        <button
+                          className="ghost small retry-failed"
+                          title={t("Riprova")}
+                          onClick={() => void retryFailed(item.id)}
+                        >
+                          ↻ {t("Riprova")}
+                        </button>
+                      )}
+                    </div>
+                  )}
                   {item.meta && <div className="message-meta">{item.meta}</div>}
                 </article>
               ))}

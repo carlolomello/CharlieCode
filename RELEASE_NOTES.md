@@ -1,3 +1,7 @@
+## Changes in 0.4.2
+
+- **Retry a failed answer:** when a model fails, the error message now has a **Riprova** button. It reruns the same request in the same chat, replaces the failed answer and restarts from the stored context up to the last user message, without duplicating your message. Works in projects and in free chat, with native models and CLI backends.
+
 ## Changes in 0.4.1
 
 - **Reasoning after the logs:** in an assistant message the tool activity and subagent cards now come first, and the reasoning block sits at the bottom, so while the model thinks the answer is above and the reasoning is below the logs.

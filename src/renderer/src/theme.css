@@ -872,6 +872,25 @@ input[type='checkbox'] {
   font-size: var(--text-sm);
 }
 
+.message-error.retryable {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.message-error.retryable > span {
+  flex: 1 1 200px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.retry-failed {
+  flex: none;
+  color: inherit;
+  border-color: color-mix(in srgb, var(--state-danger) 40%, transparent);
+}
+
 .message-attachments {
   display: flex;
   flex-wrap: wrap;

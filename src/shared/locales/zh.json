@@ -1827,5 +1827,6 @@
   "Spiegami in parole semplici come funziona CharlieCode e cosa posso farci.": "用简单的语言解释 CharlieCode 的工作原理以及我可以用它做什么。",
   "Come funziona CharlieCode?": "CharlieCode 是如何工作的？",
   "Installa questa skill: ": "安装这个技能：",
-  "Installa una skill da un link": "从链接安装技能"
+  "Installa una skill da un link": "从链接安装技能",
+  "Impossibile riprovare: nessuna richiesta precedente in questa chat.": "无法重试：此聊天中没有先前的请求。"
 }

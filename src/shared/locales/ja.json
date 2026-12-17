@@ -1827,5 +1827,6 @@
   "Spiegami in parole semplici come funziona CharlieCode e cosa posso farci.": "CharlieCode がどのように機能し、それを使って何ができるのかを簡単な言葉で説明します。",
   "Come funziona CharlieCode?": "CharlieCodeはどのように機能しますか?",
   "Installa questa skill: ": "このスキルをインストールします。",
-  "Installa una skill da un link": "リンクからスキルをインストールする"
+  "Installa una skill da un link": "リンクからスキルをインストールする",
+  "Impossibile riprovare: nessuna richiesta precedente in questa chat.": "再試行できません: このチャットには以前のリクエストがありません。"
 }
