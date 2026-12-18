@@ -4091,7 +4091,14 @@ button.ghost:hover,
 
 .thinking-caret {
   flex: none;
-  font-size: 9px;
+  display: block;
+  color: currentColor;
+  transform: rotate(-90deg);
+  transition: transform 0.15s ease;
+}
+
+.thinking-caret.open {
+  transform: rotate(0deg);
 }
 
 .thinking-pulse {

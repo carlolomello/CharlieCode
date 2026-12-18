@@ -29,8 +29,27 @@ export function ThinkingBlock({
 
   return (
     <div className={`thinking ${live ? 'live' : 'done'}`}>
-      <button className="thinking-head" onClick={() => setOpen((value) => !value)}>
-        <span className="thinking-caret">{open ? '▾' : '▸'}</span>
+      <button
+        className="thinking-head"
+        onClick={() => setOpen((value) => !value)}
+        aria-expanded={open}
+      >
+        <svg
+          className={`thinking-caret ${open ? 'open' : ''}`}
+          viewBox="0 0 16 16"
+          width="12"
+          height="12"
+          aria-hidden="true"
+        >
+          <path
+            d="M4 6l4 4 4-4"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
         <span className="thinking-title">{t("Ragionamento")}</span>
         {live && <span className="thinking-pulse" />}
       </button>

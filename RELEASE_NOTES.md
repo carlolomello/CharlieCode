@@ -1,3 +1,7 @@
+## Changes in 0.5.1
+
+- **Ragionamento comprimibile:** il blocco «Ragionamento» ha ora una freccetta a chevron per comprimerlo ed espanderlo con un clic. Resta aperto mentre la CLI pensa e si richiude da solo a fine turno.
+
 ## Changes in 0.5.0
 
 - **Lavoro remoto:** nuovo collegamento tra app desktop e PWA mobile tramite relay Cloudflare. In **Impostazioni → Lavoro remoto** attivi la connessione, scegli i progetti visibili dal telefono e generi un codice monouso di 6 cifre. Il desktop apre solo una connessione in uscita: nessuna porta aperta e nessun tunnel da installare.
