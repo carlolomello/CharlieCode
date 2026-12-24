@@ -11,11 +11,17 @@ import {
   writeAudit
 } from './auth'
 import { DeviceChannel } from './channel'
+import {
+  endpointFingerprint,
+  pushConfig,
+  pushEndpoint,
+  sealEndpoint,
+  type PushEnv
+} from './push'
 
 export { DeviceChannel }
 
-interface Env {
-  DB: D1Database
+interface Env extends PushEnv {
   ASSETS: Fetcher
   CHANNEL: DurableObjectNamespace
   SESSION_SECRET: string
@@ -189,6 +195,7 @@ async function revokeDevice(request: Request, env: Env, deviceId: string): Promi
     .bind(new Date().toISOString(), deviceId, desktop.id)
     .run()
   if (!result.meta.changes) return error(404, 'Dispositivo non trovato.')
+  await env.DB.prepare('DELETE FROM push_subscriptions WHERE device_id = ?').bind(deviceId).run()
   await writeAudit(env.DB, {
     desktopId: desktop.id,
     deviceId,
@@ -275,6 +282,60 @@ async function upgradeWebSocket(request: Request, env: Env): Promise<Response> {
   return stub.fetch(new Request('https://channel/ws', { method: 'GET', headers }))
 }
 
+async function pushKeyResponse(env: Env): Promise<Response> {
+  const config = await pushConfig(env)
+  return json(config ? { enabled: true, publicKey: config.publicKey } : { enabled: false })
+}
+
+async function subscribePush(request: Request, env: Env): Promise<Response> {
+  const mobile = await authenticateMobile(env.DB, request, env.SESSION_SECRET)
+  if (!mobile) return error(401, 'Sessione non valida.')
+  const config = await pushConfig(env)
+  if (!config) return error(503, 'Avvisi push non configurati sul relay.')
+  const body = await readJson<{ subscription?: { endpoint?: unknown } }>(request)
+  const endpoint = pushEndpoint(body?.subscription?.endpoint)
+  if (!endpoint) return error(400, 'Abbonamento push non valido.')
+  const fingerprint = await endpointFingerprint(endpoint)
+  const sealed = await sealEndpoint(config, mobile.desktopId, mobile.deviceId, endpoint, fingerprint)
+  const now = new Date().toISOString()
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM push_subscriptions WHERE device_id = ?').bind(mobile.deviceId),
+    env.DB.prepare(
+      `INSERT OR REPLACE INTO push_subscriptions
+       (fingerprint, desktop_id, device_id, endpoint_iv, endpoint_ciphertext, public_key, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`
+    ).bind(
+      fingerprint,
+      mobile.desktopId,
+      mobile.deviceId,
+      sealed.iv,
+      sealed.ciphertext,
+      config.publicKey,
+      now
+    )
+  ])
+  await writeAudit(env.DB, {
+    desktopId: mobile.desktopId,
+    deviceId: mobile.deviceId,
+    action: 'push.subscribe'
+  })
+  return json({ ok: true })
+}
+
+async function unsubscribePush(request: Request, env: Env): Promise<Response> {
+  const mobile = await authenticateMobile(env.DB, request, env.SESSION_SECRET)
+  if (!mobile) return error(401, 'Sessione non valida.')
+  await env.DB.prepare('DELETE FROM push_subscriptions WHERE device_id = ?')
+    .bind(mobile.deviceId)
+    .run()
+  await writeAudit(env.DB, {
+    desktopId: mobile.desktopId,
+    deviceId: mobile.deviceId,
+    action: 'push.unsubscribe'
+  })
+  return json({ ok: true })
+}
+
 function withSecurityHeaders(response: Response): Response {
   const headers = new Headers(response.headers)
   headers.set('x-content-type-options', 'nosniff')
@@ -313,6 +374,12 @@ export default {
         )
       } else if (url.pathname === '/api/ws-ticket' && request.method === 'POST') {
         response = await issueTicket(request, env)
+      } else if (url.pathname === '/api/push/key' && request.method === 'GET') {
+        response = await pushKeyResponse(env)
+      } else if (url.pathname === '/api/push/subscribe' && request.method === 'POST') {
+        response = await subscribePush(request, env)
+      } else if (url.pathname === '/api/push/unsubscribe' && request.method === 'POST') {
+        response = await unsubscribePush(request, env)
       } else if (url.pathname === '/ws' && request.method === 'GET') {
         response = await upgradeWebSocket(request, env)
       } else {

@@ -5305,3 +5305,38 @@ select:focus,
   background: rgba(8, 12, 19, 0.45);
   border: 1px solid var(--line-soft, #1c2637);
 }
+
+/* Pairing QR: drawn locally, same frame as the code above it. */
+.remote-qr-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--radius-md, 14px);
+  border: 1px solid var(--line-soft, #1c2637);
+  background: rgba(8, 12, 19, 0.45);
+  text-align: center;
+}
+
+.remote-qr {
+  display: block;
+  border-radius: var(--radius-sm, 10px);
+  background: #fff;
+  padding: 6px;
+}
+
+.remote-qr-missing {
+  font-size: 12px;
+  color: var(--muted, #8b9bb4);
+}
+
+.voice-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: var(--radius-md, 14px);
+  border: 1px solid var(--line-soft, #1c2637);
+  background: rgba(8, 12, 19, 0.35);
+}

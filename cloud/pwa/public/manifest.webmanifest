@@ -22,5 +22,32 @@
       "type": "image/png",
       "purpose": "any maskable"
     }
+  ],
+  "id": "/app/",
+  "shortcuts": [
+    {
+      "name": "Nuova chat",
+      "short_name": "Nuova chat",
+      "url": "/app/?new=1",
+      "icons": [
+        {
+          "src": "/app/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Le mie chat",
+      "short_name": "Chat",
+      "url": "/app/",
+      "icons": [
+        {
+          "src": "/app/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
   ]
 }

@@ -2,6 +2,14 @@
 import { env, SELF } from 'cloudflare:test'
 import { describe, expect, it } from 'vitest'
 import { serializeRelayMessage, type RelayMessage } from '../../src/shared/remote'
+import {
+  endpointFingerprint,
+  openEndpoint,
+  pushConfig,
+  pushEndpoint,
+  sealEndpoint,
+  vapidAuthorization
+} from '../worker/push'
 
 const BASE = 'https://example.com'
 
@@ -170,5 +178,88 @@ describe('Cloudflare relay', () => {
 
     desktopWs.close()
     mobileWs.close()
+  })
+})
+
+describe('push notifications', () => {
+  it('stays disabled and protected when push keys are not configured', async () => {
+    const key = await SELF.fetch(`${BASE}/api/push/key`)
+    expect(key.status).toBe(200)
+    expect(await key.json()).toEqual({ enabled: false })
+
+    const desktop = await register('Push desktop')
+    const { cookie } = await pair(desktop.token, 'Phone')
+    const body = JSON.stringify({
+      subscription: { endpoint: 'https://fcm.googleapis.com/fcm/send/abc123' }
+    })
+    const unauth = await SELF.fetch(`${BASE}/api/push/subscribe`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body
+    })
+    expect(unauth.status).toBe(401)
+    const disabled = await SELF.fetch(`${BASE}/api/push/subscribe`, {
+      method: 'POST',
+      headers: { cookie, 'content-type': 'application/json' },
+      body
+    })
+    expect(disabled.status).toBe(503)
+  })
+
+  it('accepts only known push endpoints', () => {
+    expect(pushEndpoint('https://fcm.googleapis.com/fcm/send/abc:123')).not.toBeNull()
+    expect(pushEndpoint('https://updates.push.services.mozilla.com/wpush/v2/token')).not.toBeNull()
+    expect(pushEndpoint('https://web.push.apple.com/token')).not.toBeNull()
+    expect(pushEndpoint('http://fcm.googleapis.com/fcm/send/abc')).toBeNull()
+    expect(pushEndpoint('https://evil.example/fcm/send/abc')).toBeNull()
+    expect(pushEndpoint('https://fcm.googleapis.com/fcm/send/abc?x=1')).toBeNull()
+    expect(pushEndpoint('https://fcm.googleapis.com/fcm/send/abc/def')).toBeNull()
+    expect(pushEndpoint(null)).toBeNull()
+  })
+
+  it('seals the endpoint and builds a VAPID header', async () => {
+    const pair = (await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, [
+      'sign',
+      'verify'
+    ])) as CryptoKeyPair
+    const raw = new Uint8Array((await crypto.subtle.exportKey('raw', pair.publicKey)) as ArrayBuffer)
+    const jwk = await crypto.subtle.exportKey('jwk', pair.privateKey)
+    const b64u = (bytes: Uint8Array): string => {
+      let binary = ''
+      for (const byte of bytes) binary += String.fromCharCode(byte)
+      return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '')
+    }
+    const vault = crypto.getRandomValues(new Uint8Array(32))
+    const baseEnv = (env as unknown as { DB: D1Database }).DB
+    const pushEnv = {
+      DB: baseEnv,
+      PUSH_ENABLED: 'true',
+      PUSH_VAPID_PUBLIC_KEY: b64u(raw),
+      PUSH_VAPID_PRIVATE_JWK: JSON.stringify(jwk),
+      PUSH_VAULT_KEY: b64u(vault),
+      PUSH_SUBJECT: 'mailto:test@example.com'
+    }
+    expect(await pushConfig({ DB: baseEnv })).toBeNull()
+    expect(await pushConfig({ ...pushEnv, PUSH_ENABLED: 'false' })).toBeNull()
+    const config = await pushConfig(pushEnv)
+    expect(config).not.toBeNull()
+    if (!config) return
+
+    const endpoint = pushEndpoint('https://fcm.googleapis.com/fcm/send/abc:123')
+    expect(endpoint).not.toBeNull()
+    if (!endpoint) return
+    const fingerprint = await endpointFingerprint(endpoint)
+    const sealed = await sealEndpoint(config, 'desk_1', 'dev_1', endpoint, fingerprint)
+    expect(sealed.ciphertext).not.toContain('fcm.googleapis.com')
+
+    const opened = await openEndpoint(config, 'desk_1', 'dev_1', { fingerprint, ...sealed })
+    expect(opened?.href).toBe(endpoint.href)
+    // A row moved to another device does not decrypt: the AAD binds it.
+    expect(await openEndpoint(config, 'desk_1', 'dev_2', { fingerprint, ...sealed })).toBeNull()
+    expect(await openEndpoint(config, 'desk_1', 'dev_1', { fingerprint: 'other', ...sealed })).toBeNull()
+
+    const authorization = await vapidAuthorization(config, endpoint, 1_700_000_000_000)
+    expect(authorization.startsWith('vapid t=')).toBe(true)
+    expect(authorization).toContain(', k=' + pushEnv.PUSH_VAPID_PUBLIC_KEY)
   })
 })

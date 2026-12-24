@@ -9,6 +9,8 @@ import {
   type RemoteSessionSummary
 } from '../../../src/shared/remote'
 import type { PermissionRequest, ToolLog } from '../../../src/engine/types'
+import { InstallBanner } from './InstallBanner'
+import { disablePush, enablePush, getPushState, type PushState } from './push'
 
 interface Me {
   device: { id: string; name: string }
@@ -75,6 +77,8 @@ export default function App(): React.JSX.Element {
   const [permission, setPermission] = useState<PendingPermission | null>(null)
   const [notice, setNotice] = useState('')
   const [sidebarOpen, setSidebarOpen] = useState(true)
+  const [push, setPush] = useState<PushState>({ supported: false, subscribed: false, enabled: false })
+  const [pushBusy, setPushBusy] = useState(false)
 
   const socketRef = useRef<WebSocket | null>(null)
   const reconnectTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -339,6 +343,18 @@ export default function App(): React.JSX.Element {
     return () => closeSocket()
   }, [me, connectSocket, closeSocket])
 
+  // The bell is useful only once paired, and only if the relay has push keys.
+  useEffect(() => {
+    if (!me) return
+    let cancelled = false
+    void getPushState().then((state) => {
+      if (!cancelled) setPush(state)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [me])
+
   const claimPairing = useCallback(async (): Promise<void> => {
     const code = pairCode.replace(/\D/g, '')
     if (code.length !== 6) {
@@ -387,6 +403,29 @@ export default function App(): React.JSX.Element {
     setInput('')
     setSidebarOpen(false)
   }, [])
+
+  const togglePush = useCallback(async (): Promise<void> => {
+    setPushBusy(true)
+    setNotice('')
+    try {
+      setPush(push.subscribed ? await disablePush() : await enablePush())
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : String(error))
+    } finally {
+      setPushBusy(false)
+    }
+  }, [push.subscribed])
+
+  // The manifest shortcut opens `/app/?new=1`: start a chat and clean the URL
+  // so a reload does not open another empty chat.
+  useEffect(() => {
+    const params = new URLSearchParams(location.search)
+    if (params.get('new') !== '1') return
+    params.delete('new')
+    const query = params.toString()
+    history.replaceState(null, '', `${location.pathname}${query ? `?${query}` : ''}${location.hash}`)
+    newChat()
+  }, [newChat])
 
   const backToList = useCallback((): void => {
     setSidebarOpen(true)
@@ -541,11 +580,27 @@ export default function App(): React.JSX.Element {
             <span className="dot" />
             {desktopOnline && wsConnected ? 'Desktop online' : 'Desktop offline'}
           </span>
+          {push.supported && push.enabled && (
+            <button
+              className={`ghost small ${push.subscribed ? 'push-on' : ''}`}
+              disabled={pushBusy}
+              onClick={() => void togglePush()}
+              title={
+                push.subscribed
+                  ? 'Avvisi sul telefono attivi: tocca per spegnerli'
+                  : 'Avvisami quando un turno finisce o serve un permesso'
+              }
+            >
+              {push.subscribed ? '🔔 Avvisi attivi' : '🔔 Avvisi'}
+            </button>
+          )}
           <button className="ghost small" onClick={() => void logout()}>
             Esci
           </button>
         </div>
       </header>
+
+      <InstallBanner />
 
       {!desktopOnline && (
         <div className="banner warn">

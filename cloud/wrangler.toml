@@ -27,3 +27,11 @@ new_sqlite_classes = ["DeviceChannel"]
 
 # SESSION_SECRET is a Wrangler secret in production and lives in cloud/.dev.vars
 # for local development. It signs the phone session cookie.
+
+# Phone notifications stay off until these Wrangler secrets exist on the Worker
+# (generate them with `node scripts/vapid.mjs` from cloud/):
+#   PUSH_ENABLED=true
+#   PUSH_VAPID_PUBLIC_KEY=...   (base64url, 65 bytes)
+#   PUSH_VAPID_PRIVATE_JWK=...  (EC P-256 JWK of the same key)
+#   PUSH_VAULT_KEY=...          (base64url, 32 bytes: encrypts stored endpoints)
+#   PUSH_SUBJECT=mailto:you@example.com

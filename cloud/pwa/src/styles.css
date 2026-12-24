@@ -200,3 +200,26 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   .chat-title { max-width: 58vw; }
   .brand-sub { max-width: 130px; }
 }
+
+/* Install banner and guide: same glass card as the pairing screen. */
+.install-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.install-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.install-sheet {
+  margin: auto;
+  width: min(420px, calc(100vw - 32px));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: #10151f;
+}
+.install-sheet h2 { font-size: 18px; margin: 0; }
+.install-sheet-actions { display: flex; justify-content: flex-end; }
+.push-on { color: var(--green, #6ee7b7); border-color: rgba(110, 231, 183, 0.4); }

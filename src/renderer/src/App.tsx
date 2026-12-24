@@ -38,6 +38,7 @@ import { ModelPicker, type ModelOption } from './components/ModelPicker'
 import type { Language } from '../../shared/i18n'
 import { applyLanguage } from './i18n'
 import { t } from './i18n'
+import { announcePermission, announceTurnEnded, announceTurnStarted } from './voice'
 import {
   readSelection,
   withCliModel,
@@ -679,6 +680,32 @@ export default function App() {
     const current = items.find((item) => item.requestId === streamingId)
     return (current?.subagents ?? []).filter((run) => run.status === 'running')
   }, [items, streamingId])
+
+  /**
+   * Spoken announcements follow the turn's life: start, end (success or error)
+   * and permission prompts. The effect hears the transitions, so events that
+   * update the transcript do not repeat the same sentence.
+   */
+  const announcedTurn = useRef<string | null>(null)
+  useEffect(() => {
+    const previous = announcedTurn.current
+    if (!previous && streamingId) announceTurnStarted()
+    if (previous && !streamingId) {
+      const item = items.find(
+        (entry) => entry.requestId === previous && entry.role === 'assistant'
+      )
+      announceTurnEnded(!item?.error)
+    }
+    announcedTurn.current = streamingId
+  }, [streamingId, items])
+
+  const announcedPermission = useRef<string | null>(null)
+  useEffect(() => {
+    if (!permission) return
+    if (announcedPermission.current === permission.request.id) return
+    announcedPermission.current = permission.request.id
+    announcePermission(permission.request.title)
+  }, [permission])
 
   const groupedModels = useMemo(() => {
     const groups = new Map<string, ModelEntry[]>()

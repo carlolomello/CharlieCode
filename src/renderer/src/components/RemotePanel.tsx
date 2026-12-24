@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { RemoteStatus } from '../../../shared/remote'
+import { QrCode } from './QrCode'
 import { t } from '../i18n'
 
 interface RemotePanelProps {
@@ -212,6 +213,12 @@ export function RemotePanel({ onError }: RemotePanelProps): React.JSX.Element {
           </p>
           {status.pairUrl && (
             <>
+              <div className="remote-qr-wrap">
+                <QrCode value={status.pairUrl} />
+                <p className="muted small">
+                  {t("Inquadra il codice con la fotocamera del telefono: la PWA si apre già col codice inserito.")}
+                </p>
+              </div>
               <div className="remote-link">
                 <code>{status.pairUrl}</code>
               </div>

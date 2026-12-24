@@ -5,10 +5,12 @@ import {
   type RelayMessage,
   type RemoteRole
 } from '../../src/shared/remote'
+import { deliverPush, type PushEnv } from './push'
 
 interface Attachment {
   role: RemoteRole
   deviceId?: string
+  desktopId?: string
 }
 
 /**
@@ -21,9 +23,11 @@ interface Attachment {
  */
 export class DeviceChannel implements DurableObject {
   private readonly ctx: DurableObjectState
+  private readonly env: PushEnv
 
-  constructor(ctx: DurableObjectState, _env: unknown) {
+  constructor(ctx: DurableObjectState, env: PushEnv) {
     this.ctx = ctx
+    this.env = env
   }
 
   async fetch(request: Request): Promise<Response> {
@@ -43,6 +47,7 @@ export class DeviceChannel implements DurableObject {
     }
     const role = request.headers.get('x-remote-role')
     const deviceId = request.headers.get('x-remote-device') ?? undefined
+    const desktopId = request.headers.get('x-remote-desktop') ?? undefined
     if (role !== 'desktop' && role !== 'mobile') {
       return new Response('forbidden', { status: 403 })
     }
@@ -52,7 +57,11 @@ export class DeviceChannel implements DurableObject {
     // Tags let us find the desktop socket and each phone without waking the
     // object from storage.
     const tag = role === 'desktop' ? 'desktop' : `mobile:${deviceId ?? 'unknown'}`
-    server.serializeAttachment({ role, ...(deviceId ? { deviceId } : {}) } satisfies Attachment)
+    server.serializeAttachment({
+      role,
+      ...(deviceId ? { deviceId } : {}),
+      ...(desktopId ? { desktopId } : {})
+    } satisfies Attachment)
     this.ctx.acceptWebSocket(server, [tag])
 
     const online = this.hasDesktop()
@@ -86,6 +95,7 @@ export class DeviceChannel implements DurableObject {
       }
       if (parsed.type === 'pong') return
       this.broadcast(parsed, 'mobile')
+      this.notify(attachment.desktopId, parsed)
       return
     }
 
@@ -115,6 +125,21 @@ export class DeviceChannel implements DurableObject {
 
   webSocketError(ws: WebSocket): void {
     this.webSocketClose(ws)
+  }
+
+  /**
+   * Wakes the phones that are not connected. A turn that ends or a permission
+   * request is worth a notification; the notification itself carries no text.
+   * A phone with a live socket already received the event, so it is skipped.
+   */
+  private notify(desktopId: string | undefined, message: RelayMessage): void {
+    if (!desktopId || this.mobileSockets().length > 0) return
+    const relevant =
+      message.type === 'permission.request' ||
+      (message.type === 'chat.event' &&
+        (message.event.type === 'done' || message.event.type === 'error'))
+    if (!relevant) return
+    void this.ctx.waitUntil(deliverPush(this.env, desktopId).catch(() => 0))
   }
 
   private desktopSocket(): WebSocket | undefined {

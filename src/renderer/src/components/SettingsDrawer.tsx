@@ -12,6 +12,18 @@ import { t } from '../i18n'
 import { Markdown } from './Markdown'
 import { GuideBox } from './GuideBox'
 import { RemotePanel } from './RemotePanel'
+import {
+  getSystemVoices,
+  isSpeechSupported,
+  readVoiceEnabled,
+  readVoicePreference,
+  saveVoiceEnabled,
+  saveVoicePreference,
+  speakText,
+  stopSpeaking,
+  voiceKey,
+  type VoiceInfo
+} from '../voice'
 import type { SetupPath } from './SetupWizard'
 
 /**
@@ -29,7 +41,7 @@ import type { SetupPath } from './SetupWizard'
  * extensions, security. A grouped navigation says what each section is for,
  * and the pane shows one section at a time.
  */
-type DrawerSection = 'language' | 'models' | 'remote' | 'plugins' | 'project' | 'skills' | 'permissions' | 'instructions'
+type DrawerSection = 'language' | 'voice' | 'models' | 'remote' | 'plugins' | 'project' | 'skills' | 'permissions' | 'instructions'
 
 interface DrawerGroup {
   label: string
@@ -45,6 +57,12 @@ const DRAWER_GROUPS: DrawerGroup[] = [
         label: t("Lingua"),
         hint: t("Lingua dell’interfaccia e delle risposte."),
         glyph: '◎'
+      },
+      {
+        id: 'voice',
+        label: t("Voce"),
+        hint: t("Annunci vocali a inizio e fine turno."),
+        glyph: '♪'
       }
     ]
   },
@@ -183,6 +201,10 @@ export function SettingsDrawer({
     id: string
     name: string
   } | null>(null)
+  const [voiceEnabled, setVoiceEnabled] = useState(() => readVoiceEnabled())
+  const [voiceURI, setVoiceURI] = useState(() => readVoicePreference())
+  const [voices, setVoices] = useState<VoiceInfo[]>(() => getSystemVoices())
+  const [voiceSupported, setVoiceSupported] = useState(() => isSpeechSupported())
   const drawerRef = useRef<HTMLDivElement>(null)
 
   const activeSection = DRAWER_SECTIONS.find((section) => section.id === tab) ?? DRAWER_SECTIONS[0]!
@@ -242,6 +264,19 @@ export function SettingsDrawer({
     void refreshAutoApprove()
     void refreshRouting()
   }, [refreshPlugins, refreshSkills, refreshAutoApprove, refreshRouting])
+
+  // Some engines fill the voice list asynchronously and announce it with an
+  // event; without it the picker would stay empty until the drawer is reopened.
+  useEffect(() => {
+    const refreshVoices = (): void => {
+      setVoiceSupported(isSpeechSupported())
+      setVoices(getSystemVoices())
+    }
+    refreshVoices()
+    const synth = typeof window === 'undefined' ? undefined : window.speechSynthesis
+    synth?.addEventListener?.('voiceschanged', refreshVoices)
+    return () => synth?.removeEventListener?.('voiceschanged', refreshVoices)
+  }, [tab])
 
   const saveKey = useCallback(
     async (providerId: string): Promise<void> => {
@@ -958,6 +993,72 @@ export function SettingsDrawer({
                       </option>
                     ))}
                   </select>
+                </div>
+              </>
+            )}
+
+            {tab === 'voice' && (
+              <>
+                <h3 id="set-voice">{t("Voce")}</h3>
+                <p className="muted small">
+                  {t("Charlie legge ad alta voce un breve annuncio quando inizia un turno, quando lo finisce e quando serve un permesso. Usa le voci di sistema del computer: nessun audio lascia la macchina.")}
+                </p>
+                <div className="voice-settings">
+                  <label className="provider-toggle small-toggle">
+                    <input
+                      type="checkbox"
+                      checked={voiceEnabled}
+                      onChange={(event) => {
+                        const next = event.target.checked
+                        setVoiceEnabled(next)
+                        saveVoiceEnabled(next)
+                      }}
+                    />
+                    <span>{t("Leggi ad alta voce gli annunci")}</span>
+                  </label>
+                  {!voiceSupported ? (
+                    <p className="muted small">
+                      {t("Questo computer non offre voci di sistema per la lettura ad alta voce.")}
+                    </p>
+                  ) : (
+                    <>
+                      <label className="language-picker-label" htmlFor="settings-voice">
+                        {t("Voce di sistema")}
+                      </label>
+                      <select
+                        id="settings-voice"
+                        className="select language-select"
+                        value={voiceURI}
+                        onChange={(event) => {
+                          setVoiceURI(event.target.value)
+                          saveVoicePreference(event.target.value)
+                        }}
+                      >
+                        <option value="">{t("Automatica")}</option>
+                        {voices.map((voice) => (
+                          <option key={voiceKey(voice)} value={voiceKey(voice)}>
+                            {voice.name}
+                            {voice.lang ? ` (${voice.lang})` : ''}
+                          </option>
+                        ))}
+                      </select>
+                      <div className="setup-actions">
+                        <button
+                          className="ghost"
+                          onClick={() => {
+                            speakText(t("Ciao, sono Charlie. Leggerò qui i miei annunci."), {
+                              ...(voiceURI ? { voiceURI } : {})
+                            })
+                          }}
+                        >
+                          {t("Prova")}
+                        </button>
+                        <button className="ghost" onClick={() => stopSpeaking()}>
+                          {t("Ferma")}
+                        </button>
+                      </div>
+                    </>
+                  )}
                 </div>
               </>
             )}

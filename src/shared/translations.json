@@ -1829,5 +1829,18 @@
   "Come funziona CharlieCode?": "How does CharlieCode work?",
   "Installa questa skill: ": "Install this skill: ",
   "Installa una skill da un link": "Install a skill from a link",
-  "Impossibile riprovare: nessuna richiesta precedente in questa chat.": "Cannot retry: there is no previous request in this chat."
+  "Impossibile riprovare: nessuna richiesta precedente in questa chat.": "Cannot retry: there is no previous request in this chat.",
+  "Voce": "Voice",
+  "Annunci vocali a inizio e fine turno.": "Spoken announcements at turn start and end.",
+  "Charlie legge ad alta voce un breve annuncio quando inizia un turno, quando lo finisce e quando serve un permesso. Usa le voci di sistema del computer: nessun audio lascia la macchina.": "Charlie reads a short announcement aloud when a turn starts, when it ends and when a permission is needed. It uses the computer's system voices: no audio leaves the machine.",
+  "Leggi ad alta voce gli annunci": "Read announcements aloud",
+  "Questo computer non offre voci di sistema per la lettura ad alta voce.": "This computer offers no system voices for text-to-speech.",
+  "Voce di sistema": "System voice",
+  "Ciao, sono Charlie. Leggerò qui i miei annunci.": "Hi, I am Charlie. I will read my announcements here.",
+  "Charlie si mette al lavoro.": "Charlie is getting to work.",
+  "Fatto. Charlie ha finito il turno.": "Done. Charlie finished the turn.",
+  "Charlie non ha completato il turno. Controlla l’errore.": "Charlie did not complete the turn. Check the error.",
+  "Serve un permesso: {0}": "A permission is needed: {0}",
+  "Inquadra il codice con la fotocamera del telefono: la PWA si apre già col codice inserito.": "Scan the code with the phone camera: the PWA opens with the code already filled in.",
+  "Codice QR non disponibile.": "QR code not available."
 }

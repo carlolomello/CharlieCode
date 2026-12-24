@@ -56,3 +56,29 @@ self.addEventListener('fetch', (event) => {
     )
   }
 })
+
+// Payload-less push: the relay wakes the phone up, the text is fixed and local.
+// Nothing from the chat, the code or the diff ever travels in the notification.
+self.addEventListener('push', (event) => {
+  event.waitUntil(
+    self.registration.showNotification('CharlieCode', {
+      body: 'C’è qualcosa da controllare nella PWA.',
+      icon: '/app/icon-192.png',
+      badge: '/app/icon-192.png',
+      tag: 'charliecode-remote',
+      renotify: true
+    })
+  )
+})
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
+      for (const client of windows) {
+        if (client.url.includes('/app/') && 'focus' in client) return client.focus()
+      }
+      return self.clients.openWindow('/app/')
+    })
+  )
+})

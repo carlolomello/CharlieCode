@@ -1,3 +1,10 @@
+## Changes in 0.6.0
+
+- **Codice QR di collegamento:** in **Impostazioni → Lavoro remoto** il link della PWA diventa anche un codice QR, disegnato sul computer. Inquadri col telefono e la PWA si apre già col codice inserito.
+- **Voce di Charlie:** nuova sezione **Voce** nelle impostazioni. Charlie legge un breve annuncio quando inizia un turno, quando finisce (riuscito o no) e quando serve un permesso. Usa le voci di sistema del computer: nessuna chiave, nessun audio inviato. È spenta di default.
+- **PWA installabile:** la PWA remota ha banner e guida di installazione (Chrome/Edge con un tocco, Safari/Firefox con le istruzioni), scorciatoia «Nuova chat» nel manifest e icona piena su iOS.
+- **Avvisi sul telefono:** con un tocco sulla campanella della PWA ricevi una notifica quando un turno finisce o serve un permesso, anche ad app chiusa. La notifica non contiene testo: nessun messaggio, codice o diff lascia il desktop. Richiede i segreti push sul Worker (`node scripts/vapid.mjs` per generarli) e la migrazione D1 `0002_push.sql`; senza di essi l'interruttore non compare.
+
 ## Changes in 0.5.1
 
 - **Ragionamento comprimibile:** il blocco «Ragionamento» ha ora una freccetta a chevron per comprimerlo ed espanderlo con un clic. Resta aperto mentre la CLI pensa e si richiude da solo a fine turno.
