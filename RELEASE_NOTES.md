@@ -1,3 +1,7 @@
+## Changes in 0.6.1
+
+- **Correzioni di sicurezza:** la rimozione di skill e plugin ora risolve il percorso prima di controllarlo, quindi un percorso con `..` non può più cancellare cartelle fuori dalle cartelle dedicate. La scheda del codice accetta solo progetti aperti davvero, e un progetto può rientrare tra i recenti solo se esiste già o è quello di una chat salvata. Annullare una modifica chiede prima a git cosa è cambiato: un file tracciato non può essere cancellato dichiarandolo nuovo.
+
 ## Changes in 0.6.0
 
 - **Codice QR di collegamento:** in **Impostazioni → Lavoro remoto** il link della PWA diventa anche un codice QR, disegnato sul computer. Inquadri col telefono e la PWA si apre già col codice inserito.

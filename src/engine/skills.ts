@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs'
-import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
-import { join, sep } from 'node:path'
+import { lstat, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { dirname, join, resolve } from 'node:path'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import type { Platform } from './platform'
@@ -278,10 +278,15 @@ export async function removeSkill(
   skill: Pick<SkillInfo, 'dir' | 'source'>,
   workspace?: string
 ): Promise<void> {
-  const root = skill.source === 'project' ? projectSkillsDir(workspace ?? '') : globalSkillsDir(platform)
-  // Never delete outside the skills directories, whatever the renderer sends.
-  // The separator matters: `<skills>-evil` starts with `<skills>` but is not inside it.
-  const prefix = root.endsWith(sep) ? root : root + sep
-  if (!skill.dir.startsWith(prefix)) throw new Error(tr("Percorso skill non valido."))
-  await rm(skill.dir, { recursive: true, force: true })
+  const root = resolve(
+    skill.source === 'project' ? projectSkillsDir(workspace ?? '') : globalSkillsDir(platform)
+  )
+  const target = resolve(skill.dir)
+  // Resolve both sides before comparing: a raw `<skills>/../altro` passed the
+  // old string-prefix check and turned a remove into an arbitrary recursive
+  // delete. Only a direct child of the skills folder can go, and not a link.
+  if (dirname(target) !== root) throw new Error(tr("Percorso skill non valido."))
+  const info = await lstat(target).catch(() => undefined)
+  if (!info?.isDirectory()) throw new Error(tr("Percorso skill non valido."))
+  await rm(target, { recursive: true, force: true })
 }

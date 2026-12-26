@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs'
 import { mkdir, mkdtemp, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -122,6 +123,21 @@ describe('removeSkill', () => {
     await expect(
       removeSkill(platform(), { dir: sibling, source: 'global' }, workspace)
     ).rejects.toThrow(/non valido/)
+  })
+
+  it('rifiuta una risalita con .. e non tocca il disco', async () => {
+    const victim = join(home, '.charliecode', 'importante')
+    await mkdir(victim, { recursive: true })
+    await writeFile(join(victim, 'file.txt'), 'x', 'utf8')
+
+    await expect(
+      removeSkill(
+        platform(),
+        { dir: `${globalSkillsDir(platform())}/../importante`, source: 'global' },
+        workspace
+      )
+    ).rejects.toThrow(/non valido/)
+    expect(existsSync(join(victim, 'file.txt'))).toBe(true)
   })
 })
 

@@ -111,6 +111,24 @@ describe('changes', () => {
     expect(renamed?.from).toBe('b.ts')
   })
 
+  it('restores a tracked file even when the renderer calls it untracked', async () => {
+    await writeFile(join(repo, 'a.ts'), 'modificato\n', 'utf8')
+
+    // The payload status is not trusted: git says `modified`, so the file must
+    // come back from HEAD instead of being deleted.
+    await revertChange(repo, { path: 'a.ts', status: 'untracked' })
+
+    const restored = await readFile(join(repo, 'a.ts'), 'utf8')
+    expect(restored.replace(/\r\n/g, '\n')).toBe('export const a = 1\n')
+  })
+
+  it('refuses to revert a file git does not report as changed', async () => {
+    await expect(revertChange(repo, { path: 'a.ts', status: 'untracked' })).rejects.toThrow(
+      /Nessuna modifica/
+    )
+    expect(existsSync(join(repo, 'a.ts'))).toBe(true)
+  })
+
   it('refuses a path outside the workspace', () => {
     expect(() => workspacePath(repo, '../segreto.txt')).toThrow(/fuori dal progetto/)
     expect(() => workspacePath(repo, '/etc/passwd')).toThrow(/fuori dal progetto/)

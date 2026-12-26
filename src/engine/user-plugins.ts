@@ -1,8 +1,8 @@
 import { existsSync } from 'node:fs'
-import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { lstat, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
-import { basename, join, sep } from 'node:path'
+import { basename, dirname, join, resolve } from 'node:path'
 import type { Platform } from './platform'
 import type { CharlieCodeConfig } from './types'
 import { tr } from './i18n'
@@ -394,11 +394,14 @@ export async function removeUserPlugin(
   workspace: string | undefined,
   plugin: { dir: string; source: PluginTarget }
 ): Promise<void> {
-  const root = await rootFor(platform, workspace, plugin.source)
-  // Never delete outside the plugins directories, whatever the renderer sends.
-  const prefix = root.endsWith(sep) ? root : root + sep
-  if (!plugin.dir.startsWith(prefix)) throw new Error(tr("Percorso plugin non valido."))
-  await rm(plugin.dir, { recursive: true, force: true })
+  const root = resolve(await rootFor(platform, workspace, plugin.source))
+  const target = resolve(plugin.dir)
+  // Same reason as skills: resolve first so `..` inside a string that starts
+  // with the plugins folder cannot escape it, and only a direct child folder.
+  if (dirname(target) !== root) throw new Error(tr("Percorso plugin non valido."))
+  const info = await lstat(target).catch(() => undefined)
+  if (!info?.isDirectory()) throw new Error(tr("Percorso plugin non valido."))
+  await rm(target, { recursive: true, force: true })
 }
 
 /** The config key of the plugin in a folder, before the folder is removed. */

@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs'
 import { writeFile } from 'node:fs/promises'
+import { resolve } from 'node:path'
 import { BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import { globalAgentsPath } from '../../engine/agents'
 import {
@@ -10,6 +11,7 @@ import {
   workspacePath
 } from '../../engine/changes'
 import { loadConfig, saveConfig } from '../../engine/config'
+import { listSessions } from '../../engine/sessions'
 import { listWorkspaceDir, readWorkspaceFile } from '../../engine/workspace-files'
 import type {
   WorkspaceChange,
@@ -54,11 +56,24 @@ export function registerWorkspaceIpc(): void {
     'charliecode:workspace:use',
     async (_event, path: string): Promise<{ path?: string }> => {
       if (!path) return {}
-      // `useWorkspace` is how a project enters the recent list (a session can
-      // point at a folder older than the last eight), so it checks that the
-      // folder exists. The dangerous handlers check the allow-list.
       const valid = await assertDirectory(path)
       const { config } = await loadConfig(platform)
+      // A stored session can point at a folder older than the last eight, so it
+      // may enter the recent list again. Any other folder must already be
+      // known: accepting an arbitrary existing directory here let the renderer
+      // widen the allow-list by itself.
+      const known = [config.workspace, ...config.recentWorkspaces]
+        .filter((entry): entry is string => Boolean(entry))
+        .map((entry) => resolve(entry))
+      if (!known.includes(resolve(valid))) {
+        const sessions = await listSessions(platform)
+        const fromSession = sessions.some(
+          (session) =>
+            typeof session.workspacePath === 'string' &&
+            resolve(session.workspacePath) === resolve(valid)
+        )
+        if (!fromSession) throw new Error(tr("Progetto non valido o non aperto di recente."))
+      }
       await saveConfig(platform, rememberWorkspace(config, valid))
       return { path: valid }
     }
@@ -83,7 +98,9 @@ export function registerWorkspaceIpc(): void {
   ipcMain.handle(
     'charliecode:workspace:tree',
     async (_event, workspace: string, path?: string): Promise<WorkspaceDirListing> => {
-      const root = await assertDirectory(workspace)
+      // The renderer is untrusted: browsing and reading require a project the
+      // user actually opened, not just any folder that exists on disk.
+      const root = await assertWorkspace(workspace)
       return listWorkspaceDir(root, path ?? '')
     }
   )
@@ -91,7 +108,7 @@ export function registerWorkspaceIpc(): void {
   ipcMain.handle(
     tr("charliecode:workspace:file"),
     async (_event, workspace: string, path: string): Promise<WorkspaceFile> => {
-      const root = await assertDirectory(workspace)
+      const root = await assertWorkspace(workspace)
       return readWorkspaceFile(root, path)
     }
   )

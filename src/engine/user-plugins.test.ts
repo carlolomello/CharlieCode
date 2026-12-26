@@ -218,6 +218,21 @@ describe('removeUserPlugin', () => {
     ).rejects.toThrow(/Percorso plugin non valido/)
     expect(existsSync(outside)).toBe(true)
   })
+
+  it('rifiuta una risalita con .. invece di cancellare fuori dalla cartella plugin', async () => {
+    const victim = join(workspace, 'importante')
+    await mkdir(victim, { recursive: true })
+    await writeFile(join(victim, 'file.txt'), 'x', 'utf8')
+    const plugins = join(workspace, '.charliecode', 'plugins')
+
+    await expect(
+      removeUserPlugin(platform, workspace, {
+        dir: `${plugins}/../../importante`,
+        source: 'project'
+      })
+    ).rejects.toThrow(/Percorso plugin non valido/)
+    expect(existsSync(join(victim, 'file.txt'))).toBe(true)
+  })
 })
 
 describe('pluginToolName', () => {

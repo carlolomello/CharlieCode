@@ -300,9 +300,18 @@ export async function revertChange(
   workspace: string,
   change: Pick<WorkspaceChange, 'path' | 'status' | 'from'>
 ): Promise<void> {
-  const absolute = workspacePath(workspace, change.path)
+  // `status` arrives from the renderer and is a claim, not proof: asking git
+  // first stops a tracked file reported as "untracked" from being deleted
+  // instead of restored. The real status and rename source win.
+  const actual = (await listChanges(workspace)).changes.find(
+    (entry) => entry.path === change.path
+  )
+  if (!actual) {
+    throw new Error(tr("Nessuna modifica da annullare per {0}", [change.path]))
+  }
+  const absolute = workspacePath(workspace, actual.path)
 
-  if (change.status === 'untracked') {
+  if (actual.status === 'untracked') {
     await rm(absolute, { force: true })
     return
   }
@@ -310,23 +319,23 @@ export async function revertChange(
   // A file that only exists in the index has nothing to restore from HEAD: the
   // old code removed it and then fell through to a failing `git restore`, so
   // the UI reported an error even though the file was already gone.
-  if (change.status === 'added') {
-    await git(workspace, ['restore', '--staged', '--', change.path])
+  if (actual.status === 'added') {
+    await git(workspace, ['restore', '--staged', '--', actual.path])
     await rm(absolute, { force: true })
     return
   }
 
-  if (change.status === 'renamed' && change.from) {
-    await git(workspace, ['restore', '--staged', '--', change.path])
+  if (actual.status === 'renamed' && actual.from) {
+    await git(workspace, ['restore', '--staged', '--', actual.path])
     const restored = await git(workspace, [
       'restore',
       '--source=HEAD',
       '--staged',
       '--worktree',
       '--',
-      change.from
+      actual.from
     ])
-    if (!restored.ok) throw new Error(restored.stderr || tr("Non riesco a ripristinare {0}", [change.from]))
+    if (!restored.ok) throw new Error(restored.stderr || tr("Non riesco a ripristinare {0}", [actual.from]))
     await rm(absolute, { force: true })
     return
   }
@@ -337,7 +346,7 @@ export async function revertChange(
     '--staged',
     '--worktree',
     '--',
-    change.path
+    actual.path
   ])
-  if (!result.ok) throw new Error(result.stderr || tr("Non riesco a ripristinare {0}", [change.path]))
+  if (!result.ok) throw new Error(result.stderr || tr("Non riesco a ripristinare {0}", [actual.path]))
 }
