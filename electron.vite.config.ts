@@ -2,6 +2,17 @@ import { builtinModules } from 'node:module'
 import { resolve } from 'node:path'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'electron-vite'
+import type { Plugin } from 'vite'
+
+// React Fast Refresh injects an inline module in dev only; the built HTML has
+// no inline script, so production keeps script-src 'self'.
+const devInlineScript: Plugin = {
+  name: 'dev-csp-inline-script',
+  apply: 'serve',
+  transformIndexHtml(html) {
+    return html.replace("script-src 'self'", "script-src 'self' 'unsafe-inline'")
+  }
+}
 
 // Electron is provided by the runtime; node builtins are never bundled.
 const nodeExternals = ['electron', ...builtinModules, ...builtinModules.map((m) => `node:${m}`)]
@@ -48,6 +59,6 @@ export default defineConfig({
         input: { index: resolve(__dirname, 'src/renderer/index.html') }
       }
     },
-    plugins: [react()]
+    plugins: [react(), devInlineScript]
   }
 })

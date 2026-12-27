@@ -11,6 +11,7 @@ import {
   writeAudit
 } from './auth'
 import { DeviceChannel } from './channel'
+import { hitLimit, limitBucket } from './rate-limit'
 import {
   endpointFingerprint,
   pushConfig,
@@ -42,6 +43,13 @@ function error(status: number, message: string): Response {
   return json({ error: message }, { status })
 }
 
+function rateLimited(retryAfter: number): Response {
+  return json(
+    { error: 'Troppi tentativi. Riprova più tardi.' },
+    { status: 429, headers: { 'retry-after': String(retryAfter) } }
+  )
+}
+
 async function readJson<T>(request: Request): Promise<T | undefined> {
   try {
     const text = await request.text()
@@ -57,6 +65,12 @@ async function channelFor(env: Env, desktopId: string): Promise<DurableObjectStu
 }
 
 async function registerDesktop(request: Request, env: Env): Promise<Response> {
+  const limit = await hitLimit(
+    env.DB,
+    await limitBucket(request, 'desktop-register'),
+    { limit: 10, windowSeconds: 3600 }
+  )
+  if (!limit.allowed) return rateLimited(limit.retryAfter)
   const body = await readJson<{ name?: unknown }>(request)
   const name =
     typeof body?.name === 'string' && body.name.trim()
@@ -90,6 +104,12 @@ async function startPairing(request: Request, env: Env): Promise<Response> {
 }
 
 async function claimPairing(request: Request, env: Env): Promise<Response> {
+  const clientLimit = await hitLimit(
+    env.DB,
+    await limitBucket(request, 'pair-claim'),
+    { limit: 10, windowSeconds: 300 }
+  )
+  if (!clientLimit.allowed) return rateLimited(clientLimit.retryAfter)
   const body = await readJson<{ code?: unknown; name?: unknown }>(request)
   const code = typeof body?.code === 'string' ? body.code.replace(/\D/g, '') : ''
   if (code.length !== 6) return error(400, 'Codice non valido.')
@@ -98,6 +118,10 @@ async function claimPairing(request: Request, env: Env): Promise<Response> {
       ? body.name.trim().slice(0, 60)
       : 'Telefono'
   const hash = await sha256Hex(code)
+  // Six digits are easy to guess: the code itself also has a ceiling, so many
+  // addresses cannot split the guessing between them.
+  const codeLimit = await hitLimit(env.DB, `pair-code:${hash}`, { limit: 5, windowSeconds: 300 })
+  if (!codeLimit.allowed) return rateLimited(codeLimit.retryAfter)
   const now = new Date().toISOString()
   const pairing = await env.DB.prepare(
     `SELECT id, desktop_id, expires_at FROM pairings
@@ -336,11 +360,39 @@ async function unsubscribePush(request: Request, env: Env): Promise<Response> {
   return json({ ok: true })
 }
 
-function withSecurityHeaders(response: Response): Response {
+/**
+ * The site and the PWA get a strict policy from the Worker: the PWA talks only
+ * to its own origin (plus the WebSocket on the same host), the site also reads
+ * the GitHub API for the download buttons.
+ */
+function contentSecurityPolicy(pathname: string, origin: string): string {
+  const app = pathname === '/app' || pathname.startsWith('/app/')
+  const connect = app
+    ? `'self' ${origin.replace(/^http/, 'ws')}`
+    : "'self' https://api.github.com"
+  return [
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self'",
+    "img-src 'self' data:",
+    `connect-src ${connect}`,
+    "manifest-src 'self'",
+    app ? "worker-src 'self'" : "worker-src 'none'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    app ? "form-action 'self'" : "form-action 'none'",
+    "frame-ancestors 'none'"
+  ].join('; ')
+}
+
+function withSecurityHeaders(response: Response, request: Request): Response {
+  const url = new URL(request.url)
   const headers = new Headers(response.headers)
   headers.set('x-content-type-options', 'nosniff')
   headers.set('referrer-policy', 'strict-origin-when-cross-origin')
   headers.set('x-frame-options', 'DENY')
+  headers.set('content-security-policy', contentSecurityPolicy(url.pathname, url.origin))
+  headers.set('permissions-policy', 'camera=(), microphone=(), geolocation=(), payment=()')
   return new Response(response.body, {
     status: response.status,
     statusText: response.statusText,
@@ -389,7 +441,7 @@ export default {
       console.error('[charliecode-cloud]', cause)
       response = error(500, 'Errore interno del relay.')
     }
-    return withSecurityHeaders(response)
+    return withSecurityHeaders(response, request)
   }
 }
 

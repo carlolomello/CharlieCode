@@ -1,3 +1,8 @@
+## Changes in 0.6.2
+
+- **Limiti sul relay:** il relay ora limita i tentativi di collegamento (10 ogni 5 minuti per dispositivo, 5 per codice) e la registrazione di nuovi desktop (10 ogni ora). Oltre il limite risponde `429` con `Retry-After`; i contatori sono hash, nessun indirizzo IP in chiaro. Il relay aggiornato richiede la migrazione D1 `0003_rate_limits.sql` prima del deploy.
+- **Difese in profondità:** il relay confronta hash e firme a tempo costante; sito e PWA ricevono una Content-Security-Policy restrittiva dal Worker; la finestra dell'app non ammette più script inline; i link a indirizzi locali aperti da un contenuto ora chiedono conferma invece di aprirsi da soli.
+
 ## Changes in 0.6.1
 
 - **Correzioni di sicurezza:** la rimozione di skill e plugin ora risolve il percorso prima di controllarlo, quindi un percorso con `..` non può più cancellare cartelle fuori dalle cartelle dedicate. La scheda del codice accetta solo progetti aperti davvero, e un progetto può rientrare tra i recenti solo se esiste già o è quello di una chat salvata. Annullare una modifica chiede prima a git cosa è cambiato: un file tracciato non può essere cancellato dichiarandolo nuovo.

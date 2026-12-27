@@ -80,8 +80,9 @@ const OPEN_EXTERNAL_HOSTS = [
 function isAllowedExternal(url: string): boolean {
   try {
     const parsed = new URL(url)
-    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return false
-    if (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1') return true
+    // Local addresses are never on the silent list: a link to localhost could
+    // trigger a GET on a local service, so it always asks first.
+    if (parsed.protocol !== 'https:') return false
     return OPEN_EXTERNAL_HOSTS.some(
       (host) => parsed.hostname === host || parsed.hostname.endsWith(`.${host}`)
     )
@@ -91,9 +92,10 @@ function isAllowedExternal(url: string): boolean {
 }
 
 /**
- * Links the user clicked are untrusted content. Known documentation hosts open
- * directly; anything else asks first, with the full URL visible. Silently
- * refusing a link (the old allowlist) looked like a broken click.
+ * Links the user clicked are untrusted content. Known documentation hosts over
+ * HTTPS open directly; anything else, including local addresses, asks first
+ * with the full URL visible. Silently refusing a link (the old allowlist)
+ * looked like a broken click.
  */
 async function openExternalWithConsent(rawUrl: string): Promise<boolean> {
   let url: URL

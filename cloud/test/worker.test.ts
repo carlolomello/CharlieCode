@@ -2,6 +2,7 @@
 import { env, SELF } from 'cloudflare:test'
 import { describe, expect, it } from 'vitest'
 import { serializeRelayMessage, type RelayMessage } from '../../src/shared/remote'
+import { constantTimeEqual } from '../worker/auth'
 import {
   endpointFingerprint,
   openEndpoint,
@@ -140,6 +141,84 @@ describe('Cloudflare relay', () => {
       body
     })
     expect(second.status).toBe(404)
+  })
+
+  it('compares hashes and signatures in constant time', () => {
+    expect(constantTimeEqual('abc123', 'abc123')).toBe(true)
+    expect(constantTimeEqual('abc123', 'abc124')).toBe(false)
+    expect(constantTimeEqual('abc', 'abcd')).toBe(false)
+    expect(constantTimeEqual('', '')).toBe(true)
+  })
+
+  it('limits pairing claims and desktop registrations per client', async () => {
+    const registerIp = { 'cf-connecting-ip': '203.0.113.9' }
+    for (let index = 0; index < 10; index += 1) {
+      const response = await SELF.fetch(`${BASE}/api/desktop/register`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', ...registerIp },
+        body: JSON.stringify({ name: `Desktop ${index}` })
+      })
+      expect(response.status).toBe(200)
+    }
+    const blockedRegister = await SELF.fetch(`${BASE}/api/desktop/register`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...registerIp },
+      body: JSON.stringify({ name: 'Troppi' })
+    })
+    expect(blockedRegister.status).toBe(429)
+    expect(Number(blockedRegister.headers.get('retry-after'))).toBeGreaterThan(0)
+    expect(((await blockedRegister.json()) as { error: string }).error).toContain('Troppi tentativi')
+
+    // The same wrong code gets five tries, then the code itself is blocked even
+    // from another address than the ones already counted.
+    const codeStatuses: number[] = []
+    for (let index = 0; index < 6; index += 1) {
+      const claim = await SELF.fetch(`${BASE}/api/pair/claim`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'cf-connecting-ip': '203.0.113.10' },
+        body: JSON.stringify({ code: '000001', name: 'Telefono' })
+      })
+      codeStatuses.push(claim.status)
+    }
+    expect(codeStatuses).toEqual([404, 404, 404, 404, 404, 429])
+
+    // One client that keeps guessing hits its own ceiling, even with a valid
+    // code in hand.
+    const desktop = await register('Limiti pairing')
+    const start = await SELF.fetch(`${BASE}/api/pair/start`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${desktop.token}` }
+    })
+    const { code } = (await start.json()) as { code: string }
+    const guessIp = { 'cf-connecting-ip': '203.0.113.11' }
+    for (let index = 0; index < 10; index += 1) {
+      const guess = await SELF.fetch(`${BASE}/api/pair/claim`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', ...guessIp },
+        body: JSON.stringify({ code: String(200000 + index), name: 'Telefono' })
+      })
+      expect(guess.status).toBe(404)
+    }
+    const blockedClaim = await SELF.fetch(`${BASE}/api/pair/claim`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...guessIp },
+      body: JSON.stringify({ code, name: 'Telefono' })
+    })
+    expect(blockedClaim.status).toBe(429)
+    expect(blockedClaim.headers.get('retry-after')).toBeTruthy()
+  })
+
+  it('sends a strict content security policy', async () => {
+    const site = await SELF.fetch(`${BASE}/`)
+    const sitePolicy = site.headers.get('content-security-policy') ?? ''
+    expect(sitePolicy).toContain("script-src 'self'")
+    expect(sitePolicy).toContain('https://api.github.com')
+    expect(sitePolicy).not.toContain('unsafe-inline')
+    const app = await SELF.fetch(`${BASE}/app/`)
+    const appPolicy = app.headers.get('content-security-policy') ?? ''
+    expect(appPolicy).toContain("script-src 'self'")
+    expect(appPolicy).toContain('wss://example.com')
+    expect(appPolicy).not.toContain('https://api.github.com')
   })
 
   it('rejects API calls without valid credentials', async () => {

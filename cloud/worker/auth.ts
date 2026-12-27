@@ -37,6 +37,19 @@ async function hmacHex(secret: string, value: string): Promise<string> {
   return [...new Uint8Array(signature)].map((byte) => byte.toString(16).padStart(2, '0')).join('')
 }
 
+/**
+ * Compares two strings without leaking, through timing, how many leading
+ * characters matched. Hashes and signatures are compared with this.
+ */
+export function constantTimeEqual(a: string, b: string): boolean {
+  const length = Math.max(a.length, b.length)
+  let diff = a.length ^ b.length
+  for (let index = 0; index < length; index += 1) {
+    diff |= (a.charCodeAt(index) || 0) ^ (b.charCodeAt(index) || 0)
+  }
+  return diff === 0
+}
+
 export function randomId(prefix: string): string {
   return `${prefix}_${crypto.randomUUID()}`
 }
@@ -98,7 +111,7 @@ export async function authenticateDesktop(
     .prepare('SELECT id, name, secret_hash FROM desktops WHERE id = ?')
     .bind(desktopId)
     .first<{ id: string; name: string; secret_hash: string }>()
-  if (!row || row.secret_hash !== hash) return undefined
+  if (!row || !constantTimeEqual(row.secret_hash, hash)) return undefined
   return { id: row.id, name: row.name }
 }
 
@@ -119,7 +132,7 @@ export async function authenticateMobile(
   if (signatureAt < 0) return undefined
   const token = cookie.slice(0, signatureAt)
   const signature = cookie.slice(signatureAt + 1)
-  if (await hmacHex(signingSecret, token) !== signature) return undefined
+  if (!constantTimeEqual(await hmacHex(signingSecret, token), signature)) return undefined
   if (!token.startsWith('ccm_')) return undefined
   const separator = token.indexOf('.')
   if (separator < 0) return undefined
@@ -139,7 +152,7 @@ export async function authenticateMobile(
       token_hash: string
       revoked_at: string | null
     }>()
-  if (!row || row.revoked_at || row.token_hash !== hash) return undefined
+  if (!row || row.revoked_at || !constantTimeEqual(row.token_hash, hash)) return undefined
   return { deviceId: row.id, desktopId: row.desktop_id, name: row.name }
 }
 
